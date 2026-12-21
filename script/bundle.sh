@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds ".build/PRty.app": a release build with an icon, signed ad hoc so macOS
-# runs it on this machine. It needs Xcode 16 or newer, and nothing of assist itself.
+# runs it on this machine. It needs Xcode 16 or newer.
 #
 #   script/bundle.sh            build the bundle
 #   script/bundle.sh --install  also copy it to /Applications

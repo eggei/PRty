@@ -90,13 +90,6 @@ private func run(_ program: String, _ arguments: [String]) throws -> String {
     ])
     func whichRepository(_ remote: String, _ isIt: Bool) { #expect(isRepo("acme/web", [remote]) == isIt) }
 
-    @Test func assistKnowsItsFolders() {
-        #expect(watchedFolders("repos = [\n    \"/a/b\",\n    # old\n    '/c d',\n]\npoll = [\"x\"]\n") == ["/a/b", "/c d"])
-        #expect(watchedFolders(#"repos = ["/a \"b\"]"]"#) == [#"/a "b"]"#])
-        #expect(watchedFolders("repos = []\nother = [\"/a\"]").isEmpty)
-        #expect(watchedFolders("active_repo = \"/a\"").isEmpty)
-    }
-
     @Test func aChatFromBeforeFoldersStillLoads() throws {
         let old = try JSONDecoder().decode(Chat.self, from: Data(#"{"startedAt": 0, "session": "0B5C1F6E-8E0A-4E7E-9B57-1D8D6E0C7A11"}"#.utf8))
         #expect(old.session == id)

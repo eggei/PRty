@@ -52,7 +52,7 @@ A menu bar and notch app that shows which pull requests are waiting on you, and 
 - Under the title: author, PR number, and a stack mark if it is in a stack. No repository, no time, no "2 of 3".
 - **A commit never notifies.** It does not change the count, glow, or bring a PR back.
 - Your own comments and comments from bots do not count.
-- Review requests to a team do not count, as in assist.
+- Review requests to a team do not count.
 - "Reviewed" means a submitted review. A draft review you never submitted does not count, so a request on that PR stays a first review request.
 
 ### Acknowledging
@@ -153,7 +153,7 @@ Right-click a row, with two fingers or with Control, or press `⌘.` on the sele
 ### Chat
 
 - Opens a terminal in your local checkout of the PR's repository and starts `claude` and tells it to wait, so nothing happens before you ask: `Context only. Reply "OK" and wait for my instructions.`, then the link of the PR and, if GitHub has it in a stack, `It is part of the stack #12.`
-- The checkout is one of the repositories assist watches, found by its git remotes. If assist does not have it, PRty asks where it is and remembers the folder. If it is gone later, it asks again.
+- The first chat about a repository asks where its checkout is, and checks by its git remotes that it is one. PRty remembers the folder. If it is gone later, or no longer a checkout of the repository, it asks again.
 - Once a PR has a chat, the menu says **Resume Chat**. If its window is still open, that window comes to the front. If not, `claude --resume` goes on with the same session, in the folder it started in.
 - Settings can name another command. It gets the same text as its last argument. PRty cannot resume those, so the menu says Resume Chat only while the window is open.
 - The list closes, unless it is pinned, because the terminal takes over. If the terminal does not open, the list comes back and says why, with a button to Settings.
@@ -267,7 +267,7 @@ Or every 1, 2 or 5 minutes, as chosen in Settings. Never faster than 30 s: four 
 
 When one counter runs low, the wait is 2 minutes, or the chosen one if that is longer. A failed check tries again after 10 s while the last good check is less than the interval and 45 s ago; after that the list says it is old. So a long interval alone never makes it look old.
 
-**Do not use GraphQL for the refresh loop.** GitHub keeps separate hourly counters, and `gh pr` and assist mostly spend the GraphQL one. Use the others:
+**Do not use GraphQL for the refresh loop.** GitHub keeps separate hourly counters, and `gh pr` and other tools mostly spend the GraphQL one. Use the others:
 
 | Request | Counter | Cost, measured 2026-12-12 |
 |---|---|---|
@@ -329,13 +329,6 @@ The glow is worked out point by point in a small bitmap, 20 times a second. Blur
 The open list casts a large, soft shadow in three layers, strongest below it. It is a window of its own behind the list, under the menu bar, and clicks go through it. It follows the height of the list in every frame. The list is the same rounded shape wherever it stands, so nothing about it changes when you move it.
 
 `prty --pictures folder` draws every state with made-up PRs into PNG files, to check a change to the looks. `PRTY_HOME` moves the saved list, to try the app without touching yours.
-
-## With assist
-
-- Two apps in one repository: `lite/` is a Swift package, assist stays in Rust. Neither needs the other to build, install or run.
-- PRty opens at login: it is most useful while assist is closed.
-- The count at the notch is PRty's alone; assist shows nothing there.
-- Later: an `assist://` link, so a row can offer "Open in assist".
 
 ## Decided by default, easy to change
 

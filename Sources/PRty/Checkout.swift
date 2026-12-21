@@ -3,16 +3,10 @@ import PRtyCore
 
 /// The folder a repository is checked out in on this Mac.
 enum Checkout {
-    /// The one you chose, or the one assist uses.
+    /// The one you chose, while it is still a checkout of the repository.
     static func find(_ repo: String, chosen: String?) async -> String? {
-        for folder in (chosen.map { [$0] } ?? []) + watched where await holds(repo, in: folder) { return folder }
-        return nil
-    }
-
-    private static var watched: [String] {
-        let home = ProcessInfo.processInfo.environment["ASSIST_HOME"].map { URL(fileURLWithPath: $0, isDirectory: true) }
-        let file = (home ?? .homeDirectory.appending(path: ".assist")).appending(path: "config.toml")
-        return (try? String(contentsOf: file, encoding: .utf8)).map(watchedFolders) ?? []
+        guard let chosen, await holds(repo, in: chosen) else { return nil }
+        return chosen
     }
 
     private static func holds(_ repo: String, in folder: String) async -> Bool {

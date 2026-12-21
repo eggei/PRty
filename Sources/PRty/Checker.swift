@@ -1,8 +1,8 @@
 import Foundation
 import PRtyCore
 
-/// Asks GitHub what is waiting. Uses the search and REST counters only: `gh` and assist spend the
-/// GraphQL one.
+/// Asks GitHub what is waiting. Uses the search and REST counters only: the GitHub CLI and other tools
+/// spend the GraphQL one.
 actor Checker {
     struct Result: Sendable {
         var login: String
