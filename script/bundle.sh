@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Builds "lite/.build/assist lite.app": a release build with an icon, signed ad hoc so macOS
+# Builds ".build/assist lite.app": a release build with an icon, signed ad hoc so macOS
 # runs it on this machine. It needs Xcode 16 or newer, and nothing of assist itself.
 #
-#   script/bundle-lite.sh            build the bundle
-#   script/bundle-lite.sh --install  also copy it to /Applications
+#   script/bundle.sh            build the bundle
+#   script/bundle.sh --install  also copy it to /Applications
 #
 # Set SIGN_IDENTITY to a Developer ID to sign for other machines (notarizing is up to you).
 # Set BUNDLE_ID to change the bundle identifier.
 set -euo pipefail
 
-cd "$(dirname "$0")/../lite"
+cd "$(dirname "$0")/.."
 NAME="assist lite"
 BINARY=assist-lite
 BUNDLE_ID=${BUNDLE_ID:-local.assist.lite}
@@ -65,7 +65,7 @@ PLIST
 
 codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$APP"
 codesign --verify "$APP"
-echo "Built lite/$APP ($VERSION)"
+echo "Built $APP ($VERSION)"
 
 if [[ "${1:-}" == "--install" ]]; then
   # A running copy would keep the old version on screen.

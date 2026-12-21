@@ -1,6 +1,6 @@
 # assist lite
 
-A menu bar and notch app that shows which pull requests are waiting on you, and what is new on your own. This is what it does and why. The code is in [`lite/`](../lite): the rules in `Sources/LiteCore`, with tests, and the app in `Sources/AssistLite`.
+A menu bar and notch app that shows which pull requests are waiting on you, and what is new on your own. This is what it does and why. The rules are in `Sources/LiteCore`, with tests in `Tests`, and the app is in `Sources/AssistLite`.
 
 ## Two tabs
 

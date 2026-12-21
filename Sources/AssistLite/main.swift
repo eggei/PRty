@@ -33,7 +33,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
 
 switch arguments.first {
 case "--icon":
-    // For script/bundle-lite.sh.
+    // For script/bundle.sh.
     guard let path = arguments.dropFirst().first, let icon = Hoop.appIcon() else { exit(1) }
     try icon.write(to: URL(fileURLWithPath: path))
 case "--pictures":
