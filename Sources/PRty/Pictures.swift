@@ -93,6 +93,10 @@ enum Pictures {
         try panel("settings-recording") { $0.page = .settings; $0.pretend(recording: .waiting) }
         try panel("settings-refused") { $0.page = .settings; $0.pretend(recording: .refused("Apps use **⌘K** themselves. Add ⌃ or ⌥.")) }
         try panel("settings-scrolls", maxHeight: 600) { $0.page = .settings }
+        try panel("settings-checkouts", maxHeight: 1400) {
+            $0.page = .settings
+            $0.pretend(folders: ["acme/web": URL.homeDirectory.appending(path: "code/web").path, "acme/api": "/Volumes/Work/api", "octocat/hello-world": URL.homeDirectory.appending(path: "code/hello").path])
+        }
         try panel("settings-own-terminal") { $0.page = .settings; $0.use(.own) }
         try panel("settings-no-notch") { $0.page = .settings; $0.hasNotch = false }
         try panel("settings-every-5-minutes", maxHeight: 1200) { $0.page = .settings; $0.interval = .fiveMinutes }

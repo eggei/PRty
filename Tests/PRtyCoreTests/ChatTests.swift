@@ -90,6 +90,19 @@ private func run(_ program: String, _ arguments: [String]) throws -> String {
     ])
     func whichRepository(_ remote: String, _ isIt: Bool) { #expect(isRepo("acme/web", [remote]) == isIt) }
 
+    @Test func aCheckoutNamesItsGitHubRepositories() {
+        #expect(gitHubRepos(["git@github.com:acme/web.git"]) == ["acme/web"])
+        #expect(gitHubRepos(["https://github.com/dana/web", "git@github.com:acme/web.git"]) == ["dana/web", "acme/web"], "a fork and the one it came from")
+        #expect(gitHubRepos(["https://github.com/acme/web.git/", "ssh://git@github.com/Acme/Web.git", "git@github-work:acme/web.git"]) == ["acme/web"], "once")
+        #expect(gitHubRepos(["https://token@github.com:443/acme/web"]) == ["acme/web"])
+        #expect(gitHubRepos(["git@gitlab.com:acme/web.git", "/srv/git/web.git", "web", "", "https://github.com/acme"]).isEmpty)
+    }
+
+    @Test func aKeptCheckoutIsFoundInAnyCase() {
+        #expect(checkout(of: "acme/web", in: ["Acme/Web": "/a"]) == "/a")
+        #expect(checkout(of: "acme/web", in: ["acme/web-app": "/a"]) == nil)
+    }
+
     @Test func aChatFromBeforeFoldersStillLoads() throws {
         let old = try JSONDecoder().decode(Chat.self, from: Data(#"{"startedAt": 0, "session": "0B5C1F6E-8E0A-4E7E-9B57-1D8D6E0C7A11"}"#.utf8))
         #expect(old.session == id)

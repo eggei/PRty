@@ -78,6 +78,8 @@ final class AppModel {
     }
     /// Why the last chat did not open.
     private(set) var chatTrouble: String?
+    /// Where chats about each repository start, by "owner/repo": chosen when a chat asked, or in Settings.
+    private(set) var folders: [String: String] { didSet { saved.memory.folders = folders } }
     /// The chats whose window is still open.
     private var openChats: Set<Key> = []
 
@@ -123,6 +125,7 @@ final class AppModel {
         nap = Nap(rawValue: defaults.integer(forKey: "nap")) ?? .day
         interval = Interval(rawValue: defaults.integer(forKey: "interval")) ?? .standard
         checker = Checker(login: saved.login, snapshot: saved.snapshot)
+        folders = saved.memory.folders
         login = saved.login
         checkedAt = saved.checkedAt
         (tab, folded) = (saved.memory.tab, saved.memory.folded)
@@ -619,10 +622,10 @@ final class AppModel {
         Task {
             if await Terminal.show(key, else: terminal) { return }
             var folder = old?.folder
-            if folder == nil { folder = await Checkout.find(key.repo, chosen: saved.memory.folders[key.repo]) }
+            if folder == nil { folder = await Checkout.find(key.repo, chosen: checkout(of: key.repo, in: folders)) }
             if folder == nil {
                 folder = await Checkout.ask(key.repo)
-                saved.memory.folders[key.repo] = folder
+                keep(folder, for: key.repo)
             }
             guard let folder else { return comeBack(to: key, on: tab) }
             let chat = Chat(startedAt: .now, session: command.resumes ? old?.session ?? UUID() : nil, folder: folder)
@@ -645,10 +648,10 @@ final class AppModel {
         withdrawOffer()
         close()
         Task {
-            var folder = await Checkout.find(repo, chosen: saved.memory.folders[repo])
+            var folder = await Checkout.find(repo, chosen: checkout(of: repo, in: folders))
             if folder == nil {
                 folder = await Checkout.ask(repo)
-                saved.memory.folders[repo] = folder
+                keep(folder, for: repo)
             }
             guard let folder else { return comeBack(to: keys[0], on: tab) }
             do {
@@ -659,6 +662,26 @@ final class AppModel {
             }
         }
     }
+
+    /// Keeps a folder under the spelling already kept, so a repository is listed once. Nil forgets it.
+    private func keep(_ folder: String?, for repo: String) {
+        let name = folders.keys.first { $0.lowercased() == repo.lowercased() } ?? repo
+        folders[name] = folder
+        write()
+    }
+
+    /// Settings: choose a checkout, and keep it for every repository its remotes name.
+    func addCheckout() {
+        close()
+        Task {
+            if let (folder, repos) = await Checkout.choose() { for repo in repos { keep(folder, for: repo) } }
+            open()
+            page = .settings
+        }
+    }
+
+    /// Settings: the next chat about the repository asks again.
+    func removeCheckout(_ repo: String) { keep(nil, for: repo) }
 
     private func comeBack(to key: Key, on tab: Tab) {
         open()
@@ -919,6 +942,8 @@ final class AppModel {
     // MARK: For the pictures of every state
 
     /// Selects rows as ⌘→ would.
+    func pretend(folders: [String: String]) { self.folders = folders }
+
     func pretend(keyedTo stop: Stop) { (selected, isByKey) = (stop, true) }
 
     func pretend(selecting keys: [Key], refused: String? = nil) {

@@ -59,6 +59,7 @@ struct SettingsPage: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 9)
             terminal
+            checkouts
             HStack(spacing: 16) {
                 name("Snooze for", "Then the PR comes back, with a dot if it waits on you.").frame(maxWidth: .infinity, alignment: .leading)
                 choice("Snooze for", model.nap.name) {
@@ -151,6 +152,37 @@ struct SettingsPage: View {
                 }
             }
             if model.terminal == .own { field("Terminal command", text: $model.ownTerminal, hint: "wezterm start -- {chat}") }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 9)
+    }
+
+    /// The folders chats start in, one for each repository.
+    private var checkouts: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 16) {
+                name("Checkouts", "A chat starts in the folder of its repository. The first chat about one asks where it is.")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button("Add…") { model.addCheckout() }.look(PushStyle())
+            }
+            if !model.folders.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(model.folders.sorted { $0.key.lowercased() < $1.key.lowercased() }, id: \.key) { repo, folder in
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(repo).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                                Text((folder as NSString).abbreviatingWithTildeInPath).font(.system(size: 11)).foregroundStyle(theme.muted)
+                                    .lineLimit(1).truncationMode(.middle)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading).help(folder).accessibilityElement(children: .combine)
+                            Button { model.removeCheckout(repo) } label: { Icon(kind: .cross, size: 12, weight: .semibold).frame(width: 24, height: 24) }
+                                .look(QuietStyle.icon).help("Remove. The next chat about \(repo) asks again.").accessibilityLabel("Remove \(repo)")
+                        }
+                        .padding(.leading, 10).padding(.trailing, 4).padding(.vertical, 5)
+                        .overlay(alignment: .top) { if repo != model.folders.keys.min(by: { $0.lowercased() < $1.lowercased() }) { theme.line.frame(height: 1) } }
+                    }
+                }
+                .background(theme.button, in: .rect(cornerRadius: 7)).overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(theme.keyLine) }
+            }
         }
         .padding(.horizontal, 16).padding(.vertical, 9)
     }

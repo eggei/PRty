@@ -154,6 +154,7 @@ Right-click a row, with two fingers or with Control, or press `⌘.` on the sele
 
 - Opens a terminal in your local checkout of the PR's repository and starts `claude` and tells it to wait, so nothing happens before you ask: `Context only. Reply "OK" and wait for my instructions.`, then the link of the PR and, if GitHub has it in a stack, `It is part of the stack #12.`
 - The first chat about a repository asks where its checkout is, and checks by its git remotes that it is one. PRty remembers the folder. If it is gone later, or no longer a checkout of the repository, it asks again.
+- Settings lists the folders under **Checkouts**. **Add…** takes any checkout and keeps it for every GitHub repository its remotes name, such as a fork and the one it came from. A folder that is not a checkout of a GitHub repository is refused. Removing one makes the next chat about it ask again.
 - Once a PR has a chat, the menu says **Resume Chat**. If its window is still open, that window comes to the front. If not, `claude --resume` goes on with the same session, in the folder it started in.
 - Settings can name another command. It gets the same text as its last argument. PRty cannot resume those, so the menu says Resume Chat only while the window is open.
 - The list closes, unless it is pinned, because the terminal takes over. If the terminal does not open, the list comes back and says why, with a button to Settings.
