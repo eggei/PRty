@@ -254,7 +254,7 @@ private struct ListPage: View {
         let comes = model.motion != nil
         func arrives(_ wait: TimeInterval) -> Arrives { Arrives(y: 6, blur: 4, animation: comes ? Motion.glide(0.3).delay(wait) : nil) }
         return VStack(spacing: 12) {
-            HoopView(size: 64, ink: theme.ink).opacity(0.3).modifier(arrives(0.08))
+            LogoView(size: 64, ink: theme.ink).opacity(0.3).modifier(arrives(0.08))
             Text(text).lineSpacing(2).foregroundStyle(theme.muted).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 // Two lines of about the same length.
                 .frame(width: 250).modifier(arrives(0.18))

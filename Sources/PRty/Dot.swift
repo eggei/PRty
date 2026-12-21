@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The indicator at the notch and in the menu bar: the ring of the hoop with a dot of light in it, on a 100-unit grid.
+/// The indicator at the notch and in the menu bar: a ring with a dot of light in it, on a 100-unit grid.
 enum Dot {
     /// Something waits on you.
     case waiting
@@ -15,7 +15,7 @@ enum Dot {
     /// From the middle of the dot to its edge. The last one is also the color of the halo.
     private var shades: [NSColor] {
         switch self {
-        case .waiting: [NSColor(hex: 0xffe3cd), NSColor(hex: 0xff8a3d), Hoop.ball]
+        case .waiting: [NSColor(hex: 0xffe3cd), NSColor(hex: 0xff8a3d), Logo.accent]
         case .clear: [NSColor(hex: 0xd9ffe6), NSColor(hex: 0x46dc78), NSColor(hex: 0x2fb35c)]
         case .stale, .none: []
         }
