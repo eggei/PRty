@@ -1,9 +1,13 @@
 # PRty
 
+<div align="center">
+
 ### $\color{orange}\textit{All the PRs you should care about, in one place. Let's PRty.}$
 
 ![A raccoon in orange and teal](docs/prty.gif)\
 <sub>GIF by enayatperak, GIPHY</sub>
+
+</div>
 
 No new accounts or tokens. Uses `gh` and the LLM agent CLI you already have.
 
