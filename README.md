@@ -5,7 +5,7 @@
 ### $\color{orange}\textit{All the PRs you should care about, in one place. Let's PRty.}$
 
 ![A raccoon in orange and teal](docs/prty.gif)\
-<sub>GIF by enayatperak, GIPHY</sub>
+<sub>$\color{gray}\textsf{GIF by enayatperak, GIPHY}$</sub>
 
 </div>
 
