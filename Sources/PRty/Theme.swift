@@ -42,7 +42,7 @@ struct Theme {
         edgeOver: Edge(ring: .white.opacity(0.17), near: .black.opacity(0.3)),
         cap: Edge(ring: .white.opacity(0.24), width: 0.5, near: .black.opacity(0.4)))
 
-    static let orange = Color(nsColor: Hoop.ball)
+    static let orange = Color(nsColor: Logo.accent)
     /// The light of a selected row.
     static let teal = Color(hex: 0x00b4c5)
     static let red = Color(hex: 0xc4302b)
