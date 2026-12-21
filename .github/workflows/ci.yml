@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dependabot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate Dependabot config
+        run: pipx run check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yaml
+
+  # The rules in PRtyCore use nothing but Foundation, so they run on Linux. The app itself needs
+  # macOS; build it locally with script/bundle.sh.
+  rules:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v7
+      - name: Security rules
+        run: script/check-rules.sh
+      - name: Test
+        run: swift test
