@@ -1,25 +1,21 @@
 # PRty
 
-### $\color{orange}\textit{Your PRs, all in one place. Let's PRty.}$
+### $\color{orange}\textit{All the PRs you should care about, in one place. Let's PRty.}$
 
-I built PRty because I got bored of managing PRs in my browser, where I can't keep a fluid list of them. Now they live at the notch of my Mac: a number, a glow when something new comes in, and a list I can sort, fold, snooze and chat about. Let's PRty.
-
-## Run
+No new accounts or tokens. Uses `gh` and the LLM agent CLI you already have.
 
 ```sh
-script/bundle.sh --install  # build PRty.app and copy it to /Applications
+script/bundle.sh --install  # builds PRty.app and copies it to /Applications
 ```
 
-You need macOS 14, Xcode 16 to build it, and `gh`, logged in. To chat about a PR you also need the `claude` CLI.
+Opens from anywhere with a shortcut.\
+Your hands never leave the keyboard.
 
-## What it does
+I couldn't keep up with my PRs in the browser anymore. Every one was a separate tab, with a separate AI chat somewhere else. So I built a single place to see them, talk them through, and start reviewing.
 
-- **Reviews** lists the PRs that ask for you. Re-review requests, comments and mentions go on top. Commits never bother you.
-- **Mine** lists your own open PRs, with new reviews, comments, failed checks and conflicts on top.
-- **Chat** opens your terminal in the PR's checkout, with `claude` ready to talk about it.
-- Snooze a review, clear the news, pin the list, select a few PRs at once. `⌃⌥⌘P` opens it from any app, and `?` shows every key.
+To be clear: this is NOT another AI PR reviewer that serves you delicious slop. You do the reviewing.
 
-It checks GitHub every 30 seconds through REST, so it leaves the GraphQL points `gh pr` needs alone. Every rule is in [docs/rules.md](docs/rules.md).
+It needs macOS 14 and Xcode 16 to build. Every rule of what it shows and why is in [docs/rules.md](docs/rules.md).
 
 ## Development
 
