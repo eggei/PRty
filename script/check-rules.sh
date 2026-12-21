@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fails when assist lite's code has something its security rules in SECURITY.md never allow. The
+# Fails when PRty's code has something its security rules in SECURITY.md never allow. The
 # tests in Tests check what the code does; this is only a list of what must never appear.
 # Plain grep, so it runs on macOS and Linux with nothing installed: script/check-rules.sh
 cd "$(dirname "$0")/.." || exit 1
@@ -18,7 +18,7 @@ never 1 "the code of a PR is fetched" 'pr"?,? +"?checkout|refs/pull|pull/[^ ]*/h
 # Rule 2: the GitHub token stays in memory and goes only to api.github.com.
 never 2 "a secret in the keychain, or a token for other programs" 'SecItem|SecKeychain|kSecClass|GH_TOKEN|GITHUB_TOKEN'
 never 2 "the code that holds the token logs or saves something" 'print\(|NSLog|os_log|Logger|UserDefaults|\.write\(|createFile|forWriting' \
-  "Sources/AssistLite/GitHub.swift Sources/LiteCore/Requests.swift"
+  "Sources/PRty/GitHub.swift Sources/PRtyCore/Requests.swift"
 
 # Rule 3: it only reads from GitHub, never writes.
 never 3 "a request that is not a plain GET" 'httpMethod|httpBody|[uU]pload|webSocket|"(POST|PUT|PATCH|DELETE)"'
@@ -44,5 +44,5 @@ never 6 "the screen is captured, which needs Screen Recording" \
   'ScreenCaptureKit|SCStream|SCShareable|SCScreenshot|CGWindowListCreateImage|CGDisplayCreateImage|CGDisplayStream|ScreenCaptureAccess'
 never 6 "a privacy setting is opened or read" 'Privacy_|com\.apple\.TCC|TCC\.db|x-apple\.systempreferences'
 
-[ "$failed" = 0 ] || { echo "See the rules of assist lite in SECURITY.md."; exit 1; }
-echo "Nothing on the list of assist lite's rules was found."
+[ "$failed" = 0 ] || { echo "See the rules of PRty in SECURITY.md."; exit 1; }
+echo "Nothing on the list of PRty's rules was found."

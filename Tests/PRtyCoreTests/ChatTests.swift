@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import LiteCore
+@testable import PRtyCore
 
 private let link = URL(string: "https://github.com/acme/web/pull/2")!
 private let id = UUID(uuidString: "0B5C1F6E-8E0A-4E7E-9B57-1D8D6E0C7A11")!
@@ -67,7 +67,7 @@ private func run(_ program: String, _ arguments: [String]) throws -> String {
     }
 
     @Test func theScriptRunsTheNextLineOnlyAfterAFailure() throws {
-        let note = FileManager.default.temporaryDirectory.appending(path: "assist lite's note \(UUID())").path
+        let note = FileManager.default.temporaryDirectory.appending(path: "PRty's note \(UUID())").path
         func said(_ lines: [String]) throws -> String { try run("/bin/sh", ["-c", chatScript(lines, in: folder, shell: "/bin/bash", note: note)]) }
         let folder = FileManager.default.temporaryDirectory.appending(path: "it's a repo \(UUID())").path
         // Which error depends on the shell: 1 on a Mac, 2 on Linux.

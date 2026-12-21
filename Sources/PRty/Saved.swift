@@ -1,5 +1,5 @@
 import Foundation
-import LiteCore
+import PRtyCore
 
 /// The last list and what you have seen of it, so a restart shows it right away.
 struct Saved: Codable {
@@ -8,10 +8,10 @@ struct Saved: Codable {
     var memory = Memory()
     var checkedAt: Date?
 
-    /// `ASSIST_LITE_HOME` moves it, for tests.
+    /// `PRTY_HOME` moves it, for tests.
     static var folder: URL {
-        if let path = ProcessInfo.processInfo.environment["ASSIST_LITE_HOME"] { return URL(fileURLWithPath: path, isDirectory: true) }
-        return URL.applicationSupportDirectory.appending(path: "assist lite", directoryHint: .isDirectory)
+        if let path = ProcessInfo.processInfo.environment["PRTY_HOME"] { return URL(fileURLWithPath: path, isDirectory: true) }
+        return URL.applicationSupportDirectory.appending(path: "PRty", directoryHint: .isDirectory)
     }
 
     private static var file: URL { folder.appending(path: "state.json") }

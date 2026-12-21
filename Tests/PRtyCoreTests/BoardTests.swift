@@ -1,12 +1,12 @@
 import Foundation
 import Testing
 
-@testable import LiteCore
+@testable import PRtyCore
 
 private let start = Date(timeIntervalSince1970: 1_800_000_000)
 private func at(_ minutes: Double) -> Date { start.addingTimeInterval(minutes * 60) }
 
-/// GitHub as assist lite last saw it, and what you have seen of it.
+/// GitHub as PRty last saw it, and what you have seen of it.
 private struct World {
     var snapshot = Snapshot()
     var memory = Memory()

@@ -1,5 +1,5 @@
 import Foundation
-import LiteCore
+import PRtyCore
 
 /// Asks GitHub what is waiting. Uses the search and REST counters only: `gh` and assist spend the
 /// GraphQL one.

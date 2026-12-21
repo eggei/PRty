@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import LiteCore
+@testable import PRtyCore
 
 /// The laptop, 1800 by 1130 under its menu bar, with a lower screen on its right.
 private let laptop = CGRect(x: 0, y: 0, width: 1800, height: 1130), right = CGRect(x: 1800, y: 200, width: 1600, height: 875)

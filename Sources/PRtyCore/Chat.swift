@@ -58,7 +58,7 @@ public func chatPrompt(_ url: URL, stack: Int?) -> String {
 public func chatScript(_ lines: [String], in folder: String, shell: String, note: String, title: String? = nil) -> String {
     """
     #!/bin/sh
-    # Written by assist lite for one chat, and again for the next one.
+    # Written by PRty for one chat, and again for the next one.
     printf '%s %s\\n' "$$" "$(tty)" > \(shellQuoted(note))\(title.map { "\nprintf '\\033]0;%s\\007' \(shellQuoted($0))" } ?? "")
     trap 'rm -f \(shellQuoted(note).replacingOccurrences(of: "'", with: "'\\''"))' EXIT
     trap : INT

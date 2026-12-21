@@ -1,5 +1,5 @@
 import Foundation
-import LiteCore
+import PRtyCore
 
 /// Why a check did not work.
 enum Trouble: Error, Equatable {
@@ -23,7 +23,7 @@ actor GitHub {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 20
         config.httpAdditionalHeaders = [
-            "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "assist-lite",
+            "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "prty",
         ]
         config.urlCache = nil
         session = URLSession(configuration: config)

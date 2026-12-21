@@ -1,6 +1,6 @@
 import Accessibility
 import AppKit
-import LiteCore
+import PRtyCore
 import Network
 import Observation
 import ServiceManagement
@@ -24,7 +24,7 @@ protocol ListWindow: AnyObject {
 @MainActor @Observable
 final class AppModel {
     enum Page { case list, settings }
-    typealias Tab = LiteCore.Tab
+    typealias Tab = PRtyCore.Tab
     enum Recording: Equatable { case off, waiting, refused(String) }
 
     private(set) var board = Board()
@@ -150,8 +150,8 @@ final class AppModel {
     var selectedRow: Row? { walk.first { $0.id == selected?.row } }
     func isFolded(_ repository: String) -> Bool { folded[tab]?.contains(repository) == true }
     var summary: String {
-        if trouble == .noCLI { return "assist lite: GitHub CLI is missing" }
-        if isSignedOut { return "assist lite: GitHub CLI is signed out" }
+        if trouble == .noCLI { return "PRty: GitHub CLI is missing" }
+        if isSignedOut { return "PRty: GitHub CLI is signed out" }
         let parts = [
             board.waiting.isEmpty ? nil : "\(board.waiting.count) waiting on you", board.news.isEmpty ? nil : "\(board.news.count) of your PRs with news",
         ].compactMap { $0 }

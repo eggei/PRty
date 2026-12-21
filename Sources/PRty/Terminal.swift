@@ -1,5 +1,5 @@
 import AppKit
-import LiteCore
+import PRtyCore
 import UniformTypeIdentifiers
 
 /// Where a chat opens.
@@ -42,8 +42,8 @@ enum Terminal {
 
     /// Without a space in the path, so it also fits in a command of your own.
     private static var folder: URL {
-        if ProcessInfo.processInfo.environment["ASSIST_LITE_HOME"] != nil { return Saved.folder.appending(path: "chats") }
-        return URL.cachesDirectory.appending(path: "assist-lite/chats")
+        if ProcessInfo.processInfo.environment["PRTY_HOME"] != nil { return Saved.folder.appending(path: "chats") }
+        return URL.cachesDirectory.appending(path: "prty/chats")
     }
     /// Without a dot, or macOS would not see a script in it. An owner never has two dashes. A chat about several PRs has all their numbers.
     private static func file(_ keys: [Key]) -> URL {

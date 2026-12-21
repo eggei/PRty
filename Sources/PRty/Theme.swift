@@ -129,7 +129,7 @@ struct PushStyle: ReachingStyle {
 
 /// Quits the app, from the bottom right of the list and of Settings. It has no key, so nothing quits by accident.
 struct QuitButton: View {
-    var body: some View { Button("Quit") { NSApp.terminate(nil) }.look(Style()).help("Quit assist lite").accessibilityLabel("Quit assist lite") }
+    var body: some View { Button("Quit") { NSApp.terminate(nil) }.look(Style()).help("Quit PRty").accessibilityLabel("Quit PRty") }
 
     private struct Style: ReachingStyle {
         let reach = Reach(y: 6)

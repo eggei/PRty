@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds ".build/assist lite.app": a release build with an icon, signed ad hoc so macOS
+# Builds ".build/PRty.app": a release build with an icon, signed ad hoc so macOS
 # runs it on this machine. It needs Xcode 16 or newer, and nothing of assist itself.
 #
 #   script/bundle.sh            build the bundle
@@ -10,9 +10,9 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-NAME="assist lite"
-BINARY=assist-lite
-BUNDLE_ID=${BUNDLE_ID:-local.assist.lite}
+NAME="PRty"
+BINARY=prty
+BUNDLE_ID=${BUNDLE_ID:-local.prty}
 SIGN_IDENTITY=${SIGN_IDENTITY:--}
 VERSION=0.1.0
 APP=".build/$NAME.app"

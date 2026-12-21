@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-@testable import LiteCore
+@testable import PRtyCore
 
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
 private let api = "acme/api", web = "acme/web"

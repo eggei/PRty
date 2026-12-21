@@ -1,22 +1,22 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// The rules (LiteCore) use nothing but Foundation, so CI tests them on Linux. The app needs macOS.
+// The rules (PRtyCore) use nothing but Foundation, so CI tests them on Linux. The app needs macOS.
 let package = Package(
-    name: "assist-lite",
+    name: "prty",
     platforms: [.macOS(.v14)],
     targets: [
-        .target(name: "LiteCore"),
-        .testTarget(name: "LiteCoreTests", dependencies: ["LiteCore"]),
+        .target(name: "PRtyCore"),
+        .testTarget(name: "PRtyCoreTests", dependencies: ["PRtyCore"]),
     ]
 )
 
 #if os(macOS)
 package.targets.append(
     .executableTarget(
-        name: "assist-lite",
-        dependencies: ["LiteCore"],
-        path: "Sources/AssistLite",
+        name: "prty",
+        dependencies: ["PRtyCore"],
+        path: "Sources/PRty",
         linkerSettings: [.linkedFramework("Carbon")]
     ))
 #endif

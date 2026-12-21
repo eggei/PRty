@@ -1,5 +1,5 @@
 import AppKit
-import LiteCore
+import PRtyCore
 import SwiftUI
 
 /// The panel under the notch or the menu bar icon.
@@ -157,7 +157,7 @@ private struct ListPage: View {
     private var header: some View {
         HStack(spacing: 8) {
             if model.isSignedOut || model.isFirstCheck {
-                Text(model.isFirstCheck && model.trouble == nil ? "Checking GitHub…" : "assist lite").font(.system(size: 14, weight: .semibold)).padding(.leading, 4).accessibilityAddTraits(.isHeader)
+                Text(model.isFirstCheck && model.trouble == nil ? "Checking GitHub…" : "PRty").font(.system(size: 14, weight: .semibold)).padding(.leading, 4).accessibilityAddTraits(.isHeader)
             } else {
                 TabSwitch(model: model)
             }
@@ -221,10 +221,10 @@ private struct ListPage: View {
     @ViewBuilder private var content: some View {
         VStack(spacing: 0) {
             if model.trouble == .signedOut {
-                SetupView(title: "GitHub CLI is signed out", text: "assist lite uses its login. Sign in from a terminal, then check again.", commands: ["gh auth login"], check: model.refresh)
+                SetupView(title: "GitHub CLI is signed out", text: "PRty uses its login. Sign in from a terminal, then check again.", commands: ["gh auth login"], check: model.refresh)
             } else if model.trouble == .noCLI {
                 SetupView(
-                    title: "GitHub CLI is missing", text: "assist lite uses its login. Install it and sign in from a terminal, then check again.",
+                    title: "GitHub CLI is missing", text: "PRty uses its login. Install it and sign in from a terminal, then check again.",
                     commands: ["brew install gh", "gh auth login"], check: model.refresh)
             } else if model.isFirstCheck {
                 Placeholder()
@@ -517,7 +517,7 @@ private struct RepositoryHeading: View {
 
 /// The line over a stack. All of it opens the stack on GitHub, if GitHub has a number for it.
 private struct StackHeading: View {
-    var group: LiteCore.Group
+    var group: PRtyCore.Group
     var stack: StackPlace
     var isMine: Bool
     var open: (Int) -> Void
@@ -553,7 +553,7 @@ private struct StackHeading: View {
 /// A stack, or one row.
 private struct GroupView: View {
     var model: AppModel
-    var group: LiteCore.Group
+    var group: PRtyCore.Group
     @Environment(\.theme) private var theme
     private var isMine: Bool { model.tab == .mine }
 

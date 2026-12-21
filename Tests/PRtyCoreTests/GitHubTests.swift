@@ -5,7 +5,7 @@ import Testing
 import FoundationNetworking
 #endif
 
-@testable import LiteCore
+@testable import PRtyCore
 
 @Suite struct Mentions {
     @Test(arguments: ["@dana", "hey @Dana, look", "(@dana)", "cc @sam @dana.", "`x` @dana", "a ` b @dana"])
@@ -139,7 +139,7 @@ import FoundationNetworking
     }
 }
 
-/// Rule 3 in SECURITY.md: assist lite only reads from GitHub.
+/// Rule 3 in SECURITY.md: PRty only reads from GitHub.
 @Suite struct OnlyReading {
     @Test(arguments: ["\"abc\"", nil])
     func aPlainGet(_ tag: String?) throws {
@@ -150,7 +150,7 @@ import FoundationNetworking
     }
 }
 
-/// Rule 4 in SECURITY.md: assist lite contacts only GitHub. Profile pictures come from *.githubusercontent.com.
+/// Rule 4 in SECURITY.md: PRty contacts only GitHub. Profile pictures come from *.githubusercontent.com.
 @Suite struct OnlyGitHub {
     @Test(arguments: ["https://avatars.githubusercontent.com/u/1?v=4", "https://avatars.githubusercontent.com/octocat"])
     func pictures(_ address: String) throws { #expect(isAvatar(try #require(URL(string: address)))) }

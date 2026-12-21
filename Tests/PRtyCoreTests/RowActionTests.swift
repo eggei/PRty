@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import LiteCore
+@testable import PRtyCore
 
 @Suite struct RowActions {
     private func row(_ reason: Reason? = nil, isNew: Bool = false, stack: Int? = nil, snooze: Snooze? = nil) -> Row {

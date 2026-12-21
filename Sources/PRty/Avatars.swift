@@ -1,5 +1,5 @@
 import AppKit
-import LiteCore
+import PRtyCore
 import Observation
 import SwiftUI
 

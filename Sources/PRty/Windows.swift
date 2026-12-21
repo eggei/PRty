@@ -1,5 +1,5 @@
 import AppKit
-import LiteCore
+import PRtyCore
 import Observation
 import SwiftUI
 
@@ -199,7 +199,7 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
         panel.hidesOnDeactivate = false
         panel.animationBehavior = .none
         panel.collectionBehavior = Windows.everywhere
-        panel.title = "assist lite"
+        panel.title = "PRty"
         // Clicks go through it.
         shade.ignoresMouseEvents = true
         shade.contentView = ShadeView()

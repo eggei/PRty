@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import LiteCore
+@testable import PRtyCore
 
 @Suite struct Selecting {
     private let web = (1...5).map { Key("acme/web", $0) }

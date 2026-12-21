@@ -15,14 +15,14 @@ public struct Memory: Codable, Sendable {
         public var seen: Bool
     }
 
-    /// When assist lite first looked. What was waiting by then gets no dot.
+    /// When PRty first looked. What was waiting by then gets no dot.
     public var startedAt: Date?
     /// Comments and mentions up to this time are acknowledged.
     public var acknowledged: [Key: Date] = [:]
     public var requests: [Key: Request] = [:]
     /// New things the notch has glowed for.
     public var announced: Set<String> = []
-    /// When assist lite first looked at your own PRs. What happened on them before is no news.
+    /// When PRty first looked at your own PRs. What happened on them before is no news.
     public var mineSince: Date?
     /// What is wrong with your own PRs now, by `PullState.problems`.
     public var problems: [Key: [String: Problem]] = [:]

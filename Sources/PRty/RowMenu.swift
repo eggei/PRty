@@ -1,5 +1,5 @@
 import AppKit
-import LiteCore
+import PRtyCore
 import SwiftUI
 
 /// Over each row, to open its menu. SwiftUI has menus too, but does not say when one opens, and the row has to be selected then.

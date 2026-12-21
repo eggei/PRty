@@ -1,8 +1,8 @@
 import AppKit
-import LiteCore
+import PRtyCore
 import SwiftUI
 
-/// Draws every state with made-up PRs into PNG files: `assist-lite --pictures folder`.
+/// Draws every state with made-up PRs into PNG files: `prty --pictures folder`.
 @MainActor
 enum Pictures {
     private static let me = "octocat", now = Date.now, width = PanelView.width + 48
@@ -11,8 +11,8 @@ enum Pictures {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         Motion.isStill = true
         // Opening a row saves the list. Keep the made-up one away from yours.
-        let home = FileManager.default.temporaryDirectory.appending(path: "assist-lite-pictures-\(ProcessInfo.processInfo.processIdentifier)")
-        setenv("ASSIST_LITE_HOME", home.path, 1)
+        let home = FileManager.default.temporaryDirectory.appending(path: "prty-pictures-\(ProcessInfo.processInfo.processIdentifier)")
+        setenv("PRTY_HOME", home.path, 1)
         defer { try? FileManager.default.removeItem(at: home) }
         // Settings changed for a picture are not for the next one.
         defer { UserDefaults().removePersistentDomain(forName: "pictures") }

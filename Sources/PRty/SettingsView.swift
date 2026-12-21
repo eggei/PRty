@@ -1,4 +1,4 @@
-import LiteCore
+import PRtyCore
 import SwiftUI
 
 struct SettingsPage: View {
@@ -37,7 +37,7 @@ struct SettingsPage: View {
         .scrollBounceBehavior(.basedOnSize).frame(height: min(contentHeight, maxHeight - SettingsPage.frame))
 
         HStack {
-            Text("assist lite \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0")").foregroundStyle(theme.muted)
+            Text("PRty \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0")").foregroundStyle(theme.muted)
             Spacer()
             QuitButton()
         }

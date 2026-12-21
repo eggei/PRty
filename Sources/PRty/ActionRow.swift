@@ -1,4 +1,4 @@
-import LiteCore
+import PRtyCore
 import SwiftUI
 
 /// A row that opens with a click, and shows what else you can do with it with a right-click. ⌘-click selects it, ⇧-click the rows up to it.

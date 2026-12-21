@@ -1,6 +1,6 @@
-# assist lite
+# PRty
 
-A menu bar and notch app that shows which pull requests are waiting on you, and what is new on your own. This is what it does and why. The rules are in `Sources/LiteCore`, with tests in `Tests`, and the app is in `Sources/AssistLite`.
+A menu bar and notch app that shows which pull requests are waiting on you, and what is new on your own. This is what it does and why. The rules are in `Sources/PRtyCore`, with tests in `Tests`, and the app is in `Sources/PRty`.
 
 ## Two tabs
 
@@ -97,7 +97,7 @@ A newer comment or mention brings the PR back to "Needs your attention". A merge
 - Your own comment or reply answers every review and comment before it. Reading the PR in GitHub's inbox does too.
 - A commit is never news. Comments and reviews by bots are not either.
 - Failed checks are news only when all CI runs of the commit are finished: one failed job says nothing while others still run. They are news once per result, and leave by themselves when a new run starts. Conflicts are news until they are solved, then again if they come back.
-- What happened before assist lite first looked at your PRs is no news.
+- What happened before PRty first looked at your PRs is no news.
 
 **Where a PR stands**, the first that fits: Draft, Changes requested, Checks failed, Conflicts with main, Ready to merge, Waiting for Priya and Omar, Approved, Checks running, No reviewer yet.
 
@@ -153,13 +153,13 @@ Right-click a row, with two fingers or with Control, or press `⌘.` on the sele
 ### Chat
 
 - Opens a terminal in your local checkout of the PR's repository and starts `claude` and tells it to wait, so nothing happens before you ask: `Context only. Reply "OK" and wait for my instructions.`, then the link of the PR and, if GitHub has it in a stack, `It is part of the stack #12.`
-- The checkout is one of the repositories assist watches, found by its git remotes. If assist does not have it, assist lite asks where it is and remembers the folder. If it is gone later, it asks again.
+- The checkout is one of the repositories assist watches, found by its git remotes. If assist does not have it, PRty asks where it is and remembers the folder. If it is gone later, it asks again.
 - Once a PR has a chat, the menu says **Resume Chat**. If its window is still open, that window comes to the front. If not, `claude --resume` goes on with the same session, in the folder it started in.
-- Settings can name another command. It gets the same text as its last argument. assist lite cannot resume those, so the menu says Resume Chat only while the window is open.
+- Settings can name another command. It gets the same text as its last argument. PRty cannot resume those, so the menu says Resume Chat only while the window is open.
 - The list closes, unless it is pinned, because the terminal takes over. If the terminal does not open, the list comes back and says why, with a button to Settings.
 - **Terminal**: "Automatic" is the app that opens scripts on your Mac. You can pick another app, or write your own command: the chat goes where it says `{chat}`, or at the end.
 - In Ghostty a chat is a new tab of the front window, or a window if there is none. In other terminals it is whatever they do with a script, mostly a window: opening a tab would take separate code for each app.
-- Ghostty is told to open the chat through AppleScript, and Terminal and iTerm to bring its window back, so macOS asks once if assist lite may control them. Other apps open the script as a file.
+- Ghostty is told to open the chat through AppleScript, and Terminal and iTerm to bring its window back, so macOS asks once if PRty may control them. Other apps open the script as a file.
 
 ### Snooze
 
@@ -328,13 +328,13 @@ The glow is worked out point by point in a small bitmap, 20 times a second. Blur
 
 The open list casts a large, soft shadow in three layers, strongest below it. It is a window of its own behind the list, under the menu bar, and clicks go through it. It follows the height of the list in every frame. The list is the same rounded shape wherever it stands, so nothing about it changes when you move it.
 
-`assist-lite --pictures folder` draws every state with made-up PRs into PNG files, to check a change to the looks. `ASSIST_LITE_HOME` moves the saved list, to try the app without touching yours.
+`prty --pictures folder` draws every state with made-up PRs into PNG files, to check a change to the looks. `PRTY_HOME` moves the saved list, to try the app without touching yours.
 
 ## With assist
 
 - Two apps in one repository: `lite/` is a Swift package, assist stays in Rust. Neither needs the other to build, install or run.
-- assist lite opens at login: it is most useful while assist is closed.
-- The count at the notch is assist lite's alone; assist shows nothing there.
+- PRty opens at login: it is most useful while assist is closed.
+- The count at the notch is PRty's alone; assist shows nothing there.
 - Later: an `assist://` link, so a row can offer "Open in assist".
 
 ## Decided by default, easy to change

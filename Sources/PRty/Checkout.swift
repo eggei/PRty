@@ -1,5 +1,5 @@
 import AppKit
-import LiteCore
+import PRtyCore
 
 /// The folder a repository is checked out in on this Mac.
 enum Checkout {
