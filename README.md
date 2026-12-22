@@ -33,6 +33,8 @@ script/check-rules.sh    # what the security rules never allow
 
 Set `PRTY_HOME` to an empty folder to try the app without touching your saved list.
 
+The bundle ID is now `io.github.eggei.prty` (it was `local.prty`). If you built PRty before, quit it before you install this one: its settings start fresh once and Open at login has to be turned on again. Your saved list stays.
+
 ## License
 
 [MIT License](LICENSE). To report a security problem, or to read the rules PRty keeps, see [SECURITY.md](SECURITY.md).

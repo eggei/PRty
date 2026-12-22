@@ -14,7 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME="PRty"
 BINARY=prty
-BUNDLE_ID=${BUNDLE_ID:-local.prty}
+BUNDLE_ID=${BUNDLE_ID:-io.github.eggei.prty}
 SIGN_IDENTITY=${SIGN_IDENTITY:--}
 VERSION=${VERSION:-0.1.0}
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION must look like 1.2.3, not $VERSION" >&2; exit 1; }
