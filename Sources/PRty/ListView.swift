@@ -114,7 +114,6 @@ private struct ListPage: View {
     var model: AppModel
     var maxHeight: CGFloat
     @Environment(\.theme) private var theme
-    @Environment(\.colorScheme) private var scheme
     /// For each tab: the one that goes away is measured once more, with the folds of the one that comes.
     @State private var contentHeights: [AppModel.Tab: CGFloat] = [:]
     @State private var bannerHeight: CGFloat = 0
@@ -309,32 +308,25 @@ private struct ListPage: View {
                     }
                     .modifier(Dims(isDim: isOther(repository.id))).geometryGroup().transition(Soft.row)
                 }
-                if repositories.isEmpty {
-                    empty(
-                        model.tab == .mine
-                            ? "Your open PRs show up here, with new reviews and comments on top."
-                            : "New review requests, comments and mentions show up here.")
-                }
+                if repositories.isEmpty { empty }
                 if !model.board.done(model.tab).isEmpty { done }
             }
         }
     }
 
-    private func empty(_ text: String) -> some View {
+    private var empty: some View {
         // It seldom gets empty, so here one comes after the other. A list that is empty from the start is just there.
         let comes = model.motion != nil
         func arrives(_ wait: TimeInterval) -> Arrives {
             Arrives(y: 6, blur: 4, animation: comes ? Motion.glide(0.3).delay(wait) : nil)
         }
-        return VStack(spacing: 12) {
-            FaceView(width: 80, isDark: scheme == .dark).foregroundStyle(theme.ink).opacity(0.3).modifier(arrives(0.08))
-            Text(text).lineSpacing(2).foregroundStyle(theme.muted).multilineTextAlignment(.center).fixedSize(
-                horizontal: false, vertical: true
-            )
-            // Two lines of about the same length.
-            .frame(width: 250).modifier(arrives(0.18))
+        return VStack(spacing: 2) {
+            Text("Nothing! Let’s PRty!").font(.system(size: 17, weight: .bold)).frame(height: 22)
+                .accessibilityAddTraits(.isHeader).modifier(arrives(0.08))
+            PartyView(isPinned: model.isPinned).modifier(arrives(0.18))
         }
-        .padding(.init(top: 32, leading: 40, bottom: 26, trailing: 40)).frame(maxWidth: .infinity)
+        // The floor goes from side to side.
+        .padding(.init(top: 24, leading: -6, bottom: 2, trailing: -6))
     }
 
     /// The section at the bottom: Reviewed, or Merged on Mine.

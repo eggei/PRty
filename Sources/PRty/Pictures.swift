@@ -210,12 +210,15 @@ enum Pictures {
             $0.pretend(trouble: .offline, checkedAt: nil)
         }
         let empty = AppModel(saved: Saved(login: me, checkedAt: now), defaults: UserDefaults(suiteName: "pictures")!)
-        try draw(
-            PanelView(model: empty, maxHeight: 1000).padding(24), width: width, to: folder.appending(path: "empty.png"))
-        empty.show(.mine)
-        try draw(
-            PanelView(model: empty, maxHeight: 1000).padding(24), width: width,
-            to: folder.appending(path: "mine-empty.png"))
+        for tab in [AppModel.Tab.reviews, .mine] {
+            empty.show(tab)
+            for dark in [false, true] {
+                let name = (tab == .mine ? "mine-empty" : "empty") + (dark ? "-dark" : "")
+                try draw(
+                    PanelView(model: empty, maxHeight: 1000).padding(24), width: width, dark: dark,
+                    to: folder.appending(path: name + ".png"))
+            }
+        }
         empty.toggleKeys()
         try draw(
             PanelView(model: empty, maxHeight: 1000).padding(24), width: width,

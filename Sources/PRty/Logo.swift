@@ -109,18 +109,6 @@ struct Drawing: Shape {
     }
 }
 
-/// The raccoon alone, in one color.
-struct FaceView: View {
-    var width: CGFloat
-    var isDark: Bool
-
-    var body: some View {
-        Drawing(path: Logo.face(isDark: isDark), box: Logo.faceBox).frame(
-            width: width, height: width * Logo.faceBox.height / Logo.faceBox.width
-        ).accessibilityHidden(true)
-    }
-}
-
 /// The logo with the name.
 struct LogoView: View {
     var height: CGFloat
