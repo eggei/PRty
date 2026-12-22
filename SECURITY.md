@@ -19,7 +19,9 @@ list only finds what it names, so together they catch common breaks but prove no
 2. **The GitHub token stays in memory and goes only to `api.github.com`.**
 3. **It only reads from GitHub, never writes.** Your `gh` login can write to GitHub; PRty only
    uses it to read. To check that in the code: `GitHub.swift` makes every request to the API in one
-   function, `send`, as a plain `GET`, and the only `gh` command PRty runs is `gh auth token`.
+   function, `send`, as a plain `GET`. The updater in a release makes its requests in one function too,
+   `get` in `Updater.swift`, as a plain `GET` without the token. The only `gh` command PRty runs is
+   `gh auth token`.
    The first of these finds nothing, the second every place that names `gh`:
 
    ```sh
