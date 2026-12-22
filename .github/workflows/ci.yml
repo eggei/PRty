@@ -42,10 +42,10 @@ jobs:
       - name: Test
         run: swift test
 
-  # The app needs macOS. GitHub's Macs are free for public repositories only, so while this one is
-  # private the job is skipped: run script/bundle.sh yourself, or use the hook in script/hooks.
+  # The app needs macOS. A free Mac can take long to get, so PRs do not wait for one: this runs on main,
+  # after the merge. Before it, run script/bundle.sh yourself, or use the hook in script/hooks.
   app:
-    if: ${{ !github.event.repository.private }}
+    if: ${{ github.event_name == 'push' && !github.event.repository.private }}
     runs-on: macos-26
     timeout-minutes: 20
     steps:

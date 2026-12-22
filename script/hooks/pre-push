@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks what CI cannot while the repository is private: that the app builds. Turn it on with
+# Checks what CI only does after the merge: that the app builds. Turn it on with
 #
 #   git config core.hooksPath script/hooks
 #
