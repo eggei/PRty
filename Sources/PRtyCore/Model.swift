@@ -42,7 +42,10 @@ public struct Subject: Hashable, Codable, Sendable {
     /// Nil for one that is open, or in an older saved list.
     public var mergedAt: Date?
 
-    public init(key: Key, title: String, author: Person, url: URL, isPull: Bool = true, createdAt: Date, updatedAt: Date, mentionsMe: Bool = false, mergedAt: Date? = nil) {
+    public init(
+        key: Key, title: String, author: Person, url: URL, isPull: Bool = true, createdAt: Date, updatedAt: Date,
+        mentionsMe: Bool = false, mergedAt: Date? = nil
+    ) {
         self.key = key
         self.title = title
         self.author = author
@@ -144,8 +147,10 @@ public struct Snapshot: Codable, Sendable {
     public var pulls: [String: [PullRef]]
 
     public init(
-        requested: Set<Key> = [], reviewed: Set<Key> = [], mentioned: Set<Key> = [], mine: Set<Key> = [], merged: Set<Key> = [],
-        subjects: [Key: Subject] = [:], details: [Key: Details] = [:], states: [Key: PullState] = [:], pulls: [String: [PullRef]] = [:]
+        requested: Set<Key> = [], reviewed: Set<Key> = [], mentioned: Set<Key> = [], mine: Set<Key> = [],
+        merged: Set<Key> = [],
+        subjects: [Key: Subject] = [:], details: [Key: Details] = [:], states: [Key: PullState] = [:],
+        pulls: [String: [PullRef]] = [:]
     ) {
         self.requested = requested
         self.reviewed = reviewed
@@ -196,7 +201,9 @@ public struct Snapshot: Codable, Sendable {
     public func needDetails(since floor: Date) -> [Key] {
         reviewed.union(mentioned).union(mine)
             .filter { key in
-                guard let subject = subjects[key], details[key]?.readFor != subject.updatedAt || mine.contains(key) && states[key] == nil else { return false }
+                guard let subject = subjects[key],
+                    details[key]?.readFor != subject.updatedAt || mine.contains(key) && states[key] == nil
+                else { return false }
                 return reviewed.contains(key) || mine.contains(key) || subject.updatedAt > floor
             }
             .sorted { $0.description < $1.description }
@@ -206,7 +213,8 @@ public struct Snapshot: Codable, Sendable {
     public mutating func forgetRest() {
         // For a moment one search can still list a PR as open while another already knows it is merged.
         mine.subtract(merged)
-        let keys = keys, open = open
+        let keys = keys
+        let open = open
         subjects = subjects.filter { keys.contains($0.key) }
         details = details.filter { open.contains($0.key) }
         states = states.filter { mine.contains($0.key) }

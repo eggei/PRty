@@ -15,7 +15,9 @@ public struct Undo: Sendable {
         var woken: Date?
 
         init(_ key: Key, in memory: Memory) {
-            (request, acknowledged, problems) = (memory.requests[key], memory.acknowledged[key], memory.problems[key] ?? [:])
+            (request, acknowledged, problems) = (
+                memory.requests[key], memory.acknowledged[key], memory.problems[key] ?? [:]
+            )
             (snooze, woken) = (memory.snoozed[key], memory.woken[key])
         }
     }
@@ -37,14 +39,18 @@ public struct Undo: Sendable {
             if now.acknowledged == after.acknowledged { memory.acknowledged[key] = before.acknowledged }
             if now.snooze == after.snooze { memory.snoozed[key] = before.snooze }
             if now.woken == after.woken { memory.woken[key] = before.woken }
-            for (id, problem) in after.problems where now.problems[id] == problem { memory.problems[key]?[id] = before.problems[id] }
+            for (id, problem) in after.problems where now.problems[id] == problem {
+                memory.problems[key]?[id] = before.problems[id]
+            }
         }
     }
 }
 
 extension Nap {
     /// The footer after a snooze of so many PRs.
-    public func done(_ count: Int) -> String { count == 1 ? "Snoozed for \(name)" : "\(count) PRs snoozed for \(short)" }
+    public func done(_ count: Int) -> String {
+        count == 1 ? "Snoozed for \(name)" : "\(count) PRs snoozed for \(short)"
+    }
 }
 
 /// The footer after the news of a row was cleared, or of several selected ones.

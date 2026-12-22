@@ -2,7 +2,11 @@ import Foundation
 
 /// How long your merged PRs stay on Mine, chosen in Settings.
 public enum MergedFor: Int, CaseIterable, Sendable {
-    case never = 0, day = 24, twoDays = 48, threeDays = 72, week = 168
+    case never = 0
+    case day = 24
+    case twoDays = 48
+    case threeDays = 72
+    case week = 168
 
     public static let standard = MergedFor.twoDays
 

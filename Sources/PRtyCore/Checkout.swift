@@ -14,7 +14,8 @@ public func gitHubRepos(_ remotes: [String]) -> [String] {
     var repos: [String] = []
     for remote in remotes {
         let address = Substring(remote.trimmingCharacters(in: .whitespaces))
-        let host: Substring, path: Substring
+        let host: Substring
+        let path: Substring
         if let scheme = address.range(of: "://") {
             let rest = address[scheme.upperBound...]
             guard let slash = rest.firstIndex(of: "/") else { continue }

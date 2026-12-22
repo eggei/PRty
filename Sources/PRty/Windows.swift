@@ -1,6 +1,6 @@
 import AppKit
-import PRtyCore
 import Observation
+import PRtyCore
 import SwiftUI
 
 private struct Pill: View {
@@ -69,9 +69,11 @@ private final class ShadeView: NSView {
     }
 
     private func draw() {
-        let m = ShadeView.margin, list = CGRect(x: m, y: bounds.height - m - height, width: bounds.width - 2 * m, height: height)
+        let m = ShadeView.margin
+        let list = CGRect(x: m, y: bounds.height - m - height, width: bounds.width - 2 * m, height: height)
         guard list.width > 28, list.height > 28 else { return }
-        let path = CGPath(roundedRect: list, cornerWidth: 14, cornerHeight: 14, transform: nil), around = CGMutablePath()
+        let path = CGPath(roundedRect: list, cornerWidth: 14, cornerHeight: 14, transform: nil)
+        let around = CGMutablePath()
         around.addRect(bounds)
         around.addPath(path)
         CATransaction.begin()
@@ -95,10 +97,19 @@ private enum Entrance {
     static func play(_ view: NSView?, top: CGFloat = 0, leaving: Bool = false) {
         guard let view, let layer = view.layer else { return }
         // Around the middle of the top edge of the list.
-        let x = view.frame.midX - layer.position.x, y = view.frame.maxY - top - layer.position.y, size = leaving ? 0.985 : 0.97
-        let small = CATransform3DTranslate(CATransform3DScale(CATransform3DMakeTranslation(x, y, 0), size, size, 1), -x, -y, 0)
-        let scale = CABasicAnimation(keyPath: "transform"), fade = CABasicAnimation(keyPath: "opacity"), both = CAAnimationGroup()
-        if leaving { (scale.toValue, fade.toValue) = (small, 0) } else { (scale.fromValue, fade.fromValue) = (small, 0) }
+        let x = view.frame.midX - layer.position.x
+        let y = view.frame.maxY - top - layer.position.y
+        let size = leaving ? 0.985 : 0.97
+        let small = CATransform3DTranslate(
+            CATransform3DScale(CATransform3DMakeTranslation(x, y, 0), size, size, 1), -x, -y, 0)
+        let scale = CABasicAnimation(keyPath: "transform")
+        let fade = CABasicAnimation(keyPath: "opacity")
+        let both = CAAnimationGroup()
+        if leaving {
+            (scale.toValue, fade.toValue) = (small, 0)
+        } else {
+            (scale.fromValue, fade.fromValue) = (small, 0)
+        }
         both.animations = [scale, fade]
         both.duration = leaving ? leaves : comes
         both.timingFunction = leaving ? CAMediaTimingFunction(name: .easeOut) : Motion.timing
@@ -117,7 +128,9 @@ private final class Farewell {
     private var isDone = false
 
     init?(of panel: NSPanel, shade: NSPanel, in window: NSPanel) {
-        guard let view = panel.contentView, let look = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+        guard let view = panel.contentView, let look = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+            return nil
+        }
         view.cacheDisplay(in: view.bounds, to: look)
         (self.window, self.shade) = (window, shade)
         let host = NSView(frame: view.bounds)
@@ -156,7 +169,8 @@ private final class Farewell {
 @MainActor
 final class Windows: NSObject, NSWindowDelegate, ListWindow {
     private let model: AppModel
-    private let panel = KeyPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+    private let panel = KeyPanel(
+        contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
     private let pill = Windows.overlay(), glow = Windows.overlay(), shade = Windows.overlay(), last = Windows.overlay()
     private var item: NSStatusItem?
     /// How often the list waited for a new icon.
@@ -185,7 +199,9 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
     private var shape: CGRect? {
         guard model.usesNotch, let notch else { return nil }
         let wing = PillView.wing(model.indicator.mark)
-        return CGRect(x: notch.frame.minX - wing, y: notch.frame.minY, width: notch.frame.width + wing, height: notch.frame.height)
+        return CGRect(
+            x: notch.frame.minX - wing, y: notch.frame.minY, width: notch.frame.width + wing, height: notch.frame.height
+        )
     }
 
     init(model: AppModel) {
@@ -204,12 +220,19 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
         shade.ignoresMouseEvents = true
         shade.contentView = ShadeView()
 
-        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.findNotch(); self?.update() }
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.findNotch()
+                self?.update()
+            }
         }
         // Clicks in other apps close the list, unless it is pinned. Keys belong to the list while it is open.
         monitors = [
-            NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in self?.model.close() },
+            NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+                self?.model.close()
+            },
             NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
                 guard let self, event.window === panel else { return event }
                 return MenuArea.press(event) || model.press(event) ? nil : event
@@ -226,11 +249,14 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
     }
 
     /// On every desktop, and in place during Mission Control. All windows share it: macOS would hide the list there and leave its shadow.
-    private static let everywhere: NSWindow.CollectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+    private static let everywhere: NSWindow.CollectionBehavior = [
+        .canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle,
+    ]
 
     /// A window that lies over the menu bar on every desktop.
     private static func overlay() -> NSPanel {
-        let window = OverlayPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        let window = OverlayPanel(
+            contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = false
@@ -242,9 +268,14 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
 
     private func findNotch() {
         let found = NSScreen.screens.lazy.compactMap { screen -> Notch? in
-            guard screen.safeAreaInsets.top > 0, let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea else { return nil }
+            guard screen.safeAreaInsets.top > 0, let left = screen.auxiliaryTopLeftArea,
+                let right = screen.auxiliaryTopRightArea
+            else { return nil }
             let height = screen.safeAreaInsets.top
-            return Notch(frame: CGRect(x: left.maxX, y: screen.frame.maxY - height, width: right.minX - left.maxX, height: height), screen: screen.frame)
+            return Notch(
+                frame: CGRect(
+                    x: left.maxX, y: screen.frame.maxY - height, width: right.minX - left.maxX, height: height),
+                screen: screen.frame)
         }.first
         if found != notch {
             notch = found
@@ -265,7 +296,9 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
 
     /// Calls `update` now and after every change of what it read.
     private func watch() {
-        withObservationTracking { update() } onChange: { [weak self] in
+        withObservationTracking {
+            update()
+        } onChange: { [weak self] in
             Task { @MainActor in self?.watch() }
         }
     }
@@ -293,7 +326,8 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
             glow.contentView = nil
             return
         }
-        let m = GlowView.margin, frame = CGRect(x: shape.minX - m, y: shape.minY - m, width: shape.width + 2 * m, height: shape.height + m)
+        let m = GlowView.margin
+        let frame = CGRect(x: shape.minX - m, y: shape.minY - m, width: shape.width + 2 * m, height: shape.height + m)
         guard glow.frame != frame || (glow.contentView as? GlowView)?.tabs != model.glowing else { return }
         glow.setFrame(frame, display: false)
         glow.contentView = GlowView(shape: shape.size, tabs: model.glowing)
@@ -313,7 +347,8 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
         button.imagePosition = .imageLeading
         // A hair space: with the 2 pt of the button itself and 1 pt in the icon, the number is 4 pt from the raccoon.
         button.attributedTitle = NSAttributedString(
-            string: indicator.mark.map { "\u{200A}\($0)" } ?? "", attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .bold)])
+            string: indicator.mark.map { "\u{200A}\($0)" } ?? "",
+            attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .bold)])
         button.alphaValue = indicator.isDim ? Indicator.dimmed : 1
         button.setAccessibilityLabel(model.summary)
         button.toolTip = model.summary
@@ -380,7 +415,11 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
     }
 
     private var panelView: PanelView {
-        PanelView(model: model, maxHeight: space) { [weak self] height in self?.resize(height) } drawn: { [weak shade = shade.contentView as? ShadeView] height in shade?.height = height }
+        PanelView(model: model, maxHeight: space) { [weak self] height in
+            self?.resize(height)
+        } drawn: { [weak shade = shade.contentView as? ShadeView] height in
+            shade?.height = height
+        }
     }
 
     private func resize(_ height: CGFloat) {
@@ -413,9 +452,13 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
             space = place.space
             (panel.contentView as? PanelHost<PanelView>)?.rootView = panelView
         }
-        func frame(_ height: CGFloat) -> CGRect { CGRect(x: place.corner.x, y: place.corner.y - height, width: PanelView.width, height: height) }
+        func frame(_ height: CGFloat) -> CGRect {
+            CGRect(x: place.corner.x, y: place.corner.y - height, width: PanelView.width, height: height)
+        }
         // The shade always has room for the tallest list.
-        let room = max(space, panelHeight), all = frame(room).insetBy(dx: -ShadeView.margin, dy: -ShadeView.margin), list = frame(isRoomy ? room : panelHeight)
+        let room = max(space, panelHeight)
+        let all = frame(room).insetBy(dx: -ShadeView.margin, dy: -ShadeView.margin)
+        let list = frame(isRoomy ? room : panelHeight)
         if list != panel.frame { panel.setFrame(list, display: true) }
         if all != shade.frame { shade.setFrame(all, display: true) }
     }
@@ -427,7 +470,8 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
             let spot = spot(corner)
             return (spot.corner, spot.height)
         }
-        let anchor: CGRect, screen: CGRect
+        let anchor: CGRect
+        let screen: CGRect
         if let shape, let notch {
             (anchor, screen) = (shape, notch.screen)
         } else if let window = item?.button?.window, let on = window.screen ?? NSScreen.main {
@@ -441,18 +485,21 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
         } else {
             return nil
         }
-        let hang = Hang(under: anchor, isAtNotch: shape != nil, width: PanelView.width, on: screen).keeping(hang), top = anchor.minY - 8
+        let hang = Hang(under: anchor, isAtNotch: shape != nil, width: PanelView.width, on: screen).keeping(hang)
+        let top = anchor.minY - 8
         self.hang = hang
         return (CGPoint(x: hang.x, y: top), max(300, top - screen.minY - 24))
     }
 
     private func spot(_ corner: CGPoint) -> Spot {
         // The menu bar can hide itself, the notch cannot.
-        Spot(corner, width: PanelView.width, on: NSScreen.screens.map { screen in
-            var free = screen.visibleFrame
-            free.size.height = min(free.maxY, screen.frame.maxY - screen.safeAreaInsets.top) - free.minY
-            return free
-        })
+        Spot(
+            corner, width: PanelView.width,
+            on: NSScreen.screens.map { screen in
+                var free = screen.visibleFrame
+                free.size.height = min(free.maxY, screen.frame.maxY - screen.safeAreaInsets.top) - free.minY
+                return free
+            })
     }
 
     // MARK: Where you put the list
@@ -462,7 +509,8 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
     func focus() { panel.makeKeyAndOrderFront(nil) }
 
     func drag() {
-        let mouse = NSEvent.mouseLocation, corner = corner
+        let mouse = NSEvent.mouseLocation
+        let corner = corner
         let grip = grip ?? CGSize(width: mouse.x - corner.x, height: mouse.y - corner.y)
         self.grip = grip
         model.corner = spot(CGPoint(x: (mouse.x - grip.width).rounded(), y: (mouse.y - grip.height).rounded())).corner

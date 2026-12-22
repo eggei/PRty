@@ -1,6 +1,6 @@
 # PRty
 
-A menu bar and notch app that shows which pull requests are waiting on you, and what is new on your own. This is what it does and why. The rules are in `Sources/PRtyCore`, with tests in `Tests`, and the app is in `Sources/PRty`.
+A menu bar and notch app that shows which pull requests are waiting on you, and what is new on your own. This is what it does and why. The rules are in `Sources/PRtyCore` and the app is in `Sources/PRty`, both with tests in `Tests`.
 
 ## Two tabs
 
@@ -346,6 +346,14 @@ Things move to show what happened, and stay out of the way of your keys.
 - Nothing moves for the cursor, the tabs, the keys that show while `⌘` is held, the menus, or opening with the shortcut. You do those all day.
 - Every movement starts from where things are, so the next key never waits for the last one.
 - With Reduce Motion in System Settings, everything goes to its place at once.
+
+## Security
+
+The rules are in `SECURITY.md`. This is how the app keeps some of them.
+
+- `script/bundle.sh` signs the app with the hardened runtime, so other programs can't load their code into it (rule 7). Its one entitlement, `com.apple.security.automation.apple-events`, lets Chat drive the terminal with AppleScript. Without it, macOS would not let Chat do that.
+- Only pages on `https://github.com` open in the browser (rule 8): a PR, a comment, a stack, and the page for feedback. Every link goes through `isGitHubPage` in `Browser.swift`, the one place that opens links. Another scheme, host or port, or a name before the host, is refused, and the footer says "Only links to GitHub open" for a moment. `api.github.com` and `gist.github.com` are refused too: neither has a page PRty needs.
+- The requests with the token follow a redirect only to `api.github.com`, and those for profile pictures only to `*.githubusercontent.com` (rules 2 and 4). Any other redirect is refused, and the request fails. Pictures are kept in memory while the app runs, never on disk.
 
 ## Stack
 
