@@ -6,8 +6,10 @@ cd "$(dirname "$0")/.." || exit 1
 code="Sources Package.swift" failed=0
 
 # report RULE REASON FOUND: prints the rule that is broken and where.
+# shellcheck disable=SC2001 # sed indents every line, which ${variable//} cannot.
 report() { printf 'Rule %s is broken: %s\n%s\n' "$1" "$2" "$(sed 's/^/  /' <<<"$3")"; failed=1; }
 # never RULE REASON PATTERN [FILES]: the rule is broken where PATTERN (grep -E) is in the Swift code.
+# shellcheck disable=SC2086 # FILES and $code are lists, so they must be split.
 never() { local found; found=$(grep -rnHE --include='*.swift' -e "$3" ${4:-$code}); [ $? = 1 ] || report "$1" "$2" "$found"; }
 
 # Rule 1: Chat never checks out a branch or runs anything from a PR.
