@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 
 let arguments = CommandLine.arguments.dropFirst()
 let app = App.shared
@@ -38,6 +39,11 @@ case "--icon":
     // For script/bundle.sh.
     guard let path = arguments.dropFirst().first, let icon = Logo.appIcon() else { exit(1) }
     try icon.write(to: URL(fileURLWithPath: path))
+case "--forget-login":
+    // For script/uninstall.sh: only the app itself can turn off its login item. No UI starts.
+    let login = SMAppService.mainApp
+    guard login.status != .notRegistered, login.status != .notFound else { exit(0) }
+    exit((try? login.unregister()) == nil ? 1 : 0)
 case "--pictures":
     guard let path = arguments.dropFirst().first else { exit(1) }
     app.setActivationPolicy(.prohibited)

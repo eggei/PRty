@@ -2,7 +2,7 @@
 /// with its private key, which never leaves the maintainer's Keychain, is installed.
 ///
 /// Empty means PRty never looks for updates. The maintainer fills it in once with what
-/// `script/release.sh --make-key` prints (that script comes with the release scripts).
+/// `script/release.sh --make-key` prints.
 public enum UpdateKey {
     public static let publicKey = ""
 }
