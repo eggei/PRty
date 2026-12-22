@@ -377,6 +377,12 @@ final class AppModel {
         close()
     }
 
+    /// Without GitHub CLI: its page on how to install it, in the browser.
+    func installGitHubCLI() {
+        guard visit(gitHubCLIInstall) else { return refuseLink() }
+        close()
+    }
+
     static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0" }
 
     func write() {

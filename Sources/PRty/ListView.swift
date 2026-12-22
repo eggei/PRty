@@ -290,7 +290,7 @@ private struct ListPage: View {
                 SetupView(
                     title: "GitHub CLI is missing",
                     text: "PRty uses its login. Install it and sign in from a terminal, then check again.",
-                    commands: ["brew install gh", "gh auth login"], check: model.refresh)
+                    commands: ["gh auth login"], install: model.installGitHubCLI, check: model.refresh)
             } else if model.isFirstCheck {
                 Placeholder()
             } else {
@@ -921,6 +921,8 @@ private struct SetupView: View {
     var title: String
     var text: String
     var commands: [String]
+    /// Opens GitHub's page on how to install GitHub CLI, for every system and package manager.
+    var install: (() -> Void)? = nil
     var check: () -> Void
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var isStill
@@ -931,6 +933,22 @@ private struct SetupView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.system(size: 15, weight: .bold))
                 Text(text).lineSpacing(2).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            if let install {
+                HStack {
+                    Text("Install GitHub CLI").font(.system(size: 12))
+                    Spacer()
+                    Button(action: install) {
+                        HStack(spacing: 6) {
+                            Text("How to install")
+                            Icon(kind: .open, size: 12)
+                        }
+                    }
+                    .look(PushStyle(end: 9)).environment(\.theme, theme.onNote).help(
+                        "Opens GitHub CLI’s page on GitHub")
+                }
+                .padding(.init(top: 6, leading: 12, bottom: 6, trailing: 6)).background(
+                    theme.note, in: .rect(cornerRadius: 13))
             }
             ForEach(commands, id: \.self) { command in
                 HStack {

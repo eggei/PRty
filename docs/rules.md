@@ -363,7 +363,7 @@ The rules are in `SECURITY.md`. This is how the app keeps some of them.
 
 - `script/bundle.sh` signs the app with the hardened runtime, so other programs can't load their code into it, and with no entitlements, so it asks for no special permissions (rule 7).
 - Chat hands the script to your terminal the way Finder would, so PRty never needs to control another app, and never asks to (rule 9). `script/check-rules.sh` fails on AppleScript and Apple events in the code.
-- Only pages on `https://github.com` open in the browser (rule 8): a PR, a comment, a stack, and the page for feedback. Every link goes through `isGitHubPage` in `Browser.swift`, the one place that opens links. Another scheme, host or port, or a name before the host, is refused, and the footer says "Only links to GitHub open" for a moment. `api.github.com` and `gist.github.com` are refused too: neither has a page PRty needs.
+- Only pages on `https://github.com` open in the browser (rule 8): a PR, a comment, a stack, the page for feedback, and GitHub CLI's page on how to install it. Every link goes through `isGitHubPage` in `Browser.swift`, the one place that opens links. Another scheme, host or port, or a name before the host, is refused, and the footer says "Only links to GitHub open" for a moment. `api.github.com` and `gist.github.com` are refused too: neither has a page PRty needs.
 - The requests with the token follow a redirect only to `api.github.com`, and those for profile pictures only to `*.githubusercontent.com` (rules 2 and 4). Any other redirect is refused, and the request fails. Pictures are kept in memory while the app runs, never on disk.
 
 ## Stack

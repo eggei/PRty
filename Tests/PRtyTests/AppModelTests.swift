@@ -429,3 +429,14 @@ private final class Desk {
         #expect(desk.registered.isEmpty)
     }
 }
+
+@MainActor @Suite struct WithoutGitHubCLI {
+    /// GitHub CLI's own page says how to install it, with any package manager or none.
+    @Test func itsPageOpensInTheBrowser() {
+        let desk = Desk()
+        desk.model.open()
+        desk.model.installGitHubCLI()
+        #expect(desk.visited.map(\.absoluteString) == ["https://github.com/cli/cli#installation"])
+        #expect(!desk.model.isOpen)
+    }
+}

@@ -17,7 +17,7 @@ code they call, and the list only finds what it names, so together they catch co
 prove nothing.
 
 1. **Chat never checks out a branch or runs anything from a PR.** It opens your checkout as it is and
-   gives Claude the link.
+   gives your chat command the link.
 2. **The GitHub token stays in memory and goes only to `api.github.com`.** Its requests follow a
    redirect only to `api.github.com`.
 3. **It only reads from GitHub, never writes.** Your `gh` login can write to GitHub; PRty only
@@ -31,7 +31,7 @@ prove nothing.
    ```
 4. **It contacts only GitHub, and has no analytics.** The API is `api.github.com`, and profile
    pictures come from `*.githubusercontent.com`. A redirect for a picture is followed only to there,
-   and pictures stay in memory. Your browser and `claude` make their own connections.
+   and pictures stay in memory. Your browser and your chat command make their own connections.
 5. **No third-party packages.**
 6. **It never watches your typing in other apps,** and never asks for Accessibility, Input Monitoring,
    Screen Recording or Full Disk Access.

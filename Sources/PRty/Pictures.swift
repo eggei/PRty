@@ -139,7 +139,7 @@ enum Pictures {
         }
         try panel("chat-trouble") {
             $0.pretend(
-                chatTrouble: "Ghostty didn’t open. Choose another terminal, or open Ghostty and try the chat again.")
+                chatTrouble: "Terminal didn’t open. Choose another terminal, or open Terminal and try the chat again.")
         }
         try panel("login-question") { $0.pretend(asksForLogin: true) }
         try panel("login-question-dark", dark: true) { $0.pretend(asksForLogin: true) }
