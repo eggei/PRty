@@ -5,6 +5,24 @@
 cd "$(dirname "$0")/.." || exit 1
 code="Sources Package.swift" failed=0
 
+# The formatter puts the parts of a long call on lines of their own. Search a copy where each call is
+# on its first line again, with empty lines after it so that the line numbers stay right.
+# A list, and a closure that ended, are no part of the call that comes next.
+[ ! -e Package.resolved ] || resolved=Package.resolved
+copy=$(mktemp -d) || exit 1
+trap 'rm -rf "$copy"' EXIT
+# shellcheck disable=SC2086 # $code is a list, so it must be split.
+find $code -name '*.swift' >"$copy/files" || exit 1
+while IFS= read -r file; do
+  mkdir -p "$copy/$(dirname "$file")" && awk '
+    function flush() { if (open) { print text; while (gaps-- > 0) print "" } open = 0 }
+    { line = $0
+      if (open) { sub(/^[ \t]+/, "", line); text = text " " line; gaps++ } else { text = line; gaps = 0; open = 1 }
+      if ($0 ~ /^[ \t]*\/\// || $0 !~ /[(\[,][ \t]*$/ || $0 ~ /(= \[|},)[ \t]*$/) flush() }
+    END { flush() }' "$file" >"$copy/$file" || exit 1
+done <"$copy/files"
+cd "$copy" || exit 1
+
 # report RULE REASON FOUND: prints the rule that is broken and where.
 # shellcheck disable=SC2001 # sed indents every line, which ${variable//} cannot.
 report() { printf 'Rule %s is broken: %s\n%s\n' "$1" "$2" "$(sed 's/^/  /' <<<"$3")"; failed=1; }
@@ -35,7 +53,7 @@ found=$(grep -rnoHE --include='*.swift' '[a-z]+://[^/"\\ ]+' Sources | grep -vE 
 
 # Rule 5: no third-party packages.
 never 5 "Package.swift takes in a package, a binary or flags of its own" '\.package\(|binaryTarget|unsafeFlags'
-[ ! -e Package.resolved ] || report 5 "there is a list of downloaded packages" Package.resolved
+[ -z "${resolved:-}" ] || report 5 "there is a list of downloaded packages" "$resolved"
 
 # Rule 6: it never watches your typing in other apps, and never asks for Accessibility, Input
 # Monitoring, Screen Recording or Full Disk Access.
