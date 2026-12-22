@@ -87,11 +87,15 @@ release() {
         public=$stored
     fi
 
-    say "Checking the rules and running the tests"
-    script/check-rules.sh
-    swift test
-    say "Building PRty $version"
-    VERSION="$version" RELEASE=1 script/bundle.sh
+    # bundle.sh runs script/check.sh first: the security rules and every test, also the app's own. Its
+    # "All N tests passed." has to be in the output, so nothing is signed or published without it.
+    say "Checking and building PRty $version"
+    local log tests
+    log=$(mktemp)
+    VERSION="$version" RELEASE=1 script/bundle.sh 2>&1 | tee "$log"
+    tests=$(sed -nE 's/^All ([0-9]+) tests passed\.$/\1/p' "$log")
+    rm -f "$log"
+    [[ "$tests" =~ ^[1-9][0-9]*$ ]] || die "script/check.sh didn't say that the tests passed, so this is no release"
     local app=.build/PRty.app plist=.build/PRty.app/Contents/Info.plist
     [[ "$(plutil -extract CFBundleIdentifier raw -o - "$plist")" == io.github.eggei.prty ]] || die "the bundle ID is wrong"
     [[ "$(plutil -extract CFBundleShortVersionString raw -o - "$plist")" == "$version" ]] || die "the version is wrong"
@@ -119,18 +123,26 @@ release() {
         git tag -d "$tag" >/dev/null
         die "could not push the tag $tag, so nothing was published. Run this again."
     fi
-    local notes
-    notes=$(cat <<EOF
+    local notes="$OUT/notes.md"
+    cat >"$notes" <<EOF
 Install or update:
 
     curl -fsSL https://raw.githubusercontent.com/eggei/PRty/main/script/install.sh | bash
 
 Or click Restart & Install in PRty.
+
+Checked before it was built, from $(git rev-parse --short HEAD) on main: the security rules and all $tests tests,
+also the app's own on macOS (script/check.sh). PRty.zip is signed with PRty's release key.
 EOF
-)
-    if ! gh release create "$tag" --verify-tag --title "PRty $version" --notes "$notes" \
-        "$OUT/PRty.zip" "$OUT/PRty.zip.sig" "$OUT/PRty.zip.sha256"; then
-        die "the tag $tag is pushed, but the release wasn't made. Run the gh release create above again, or delete the tag."
+    # With files, gh makes a draft, uploads them and only then publishes. A published release can't be
+    # changed (immutable releases), so all three files are in it from the start. If anything fails, gh
+    # deletes the draft and only the tag is left.
+    local files=("$OUT/PRty.zip" "$OUT/PRty.zip.sig" "$OUT/PRty.zip.sha256")
+    if ! gh release create "$tag" --verify-tag --title "PRty $version" --notes-file "$notes" "${files[@]}"; then
+        printf 'release: the tag %s is pushed, but the release was not published. If it is not on\n' "$tag" >&2
+        printf 'https://github.com/eggei/PRty/releases, publish it with the same files:\n' >&2
+        printf '  gh release create %s --verify-tag --title "PRty %s" --notes-file %s %s\n' "$tag" "$version" "$notes" "${files[*]}" >&2
+        exit 1
     fi
     say "Published $tag"
 }

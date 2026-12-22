@@ -2,6 +2,8 @@
 
 <div align="center">
 
+[![Tested release](https://img.shields.io/github/v/release/eggei/PRty?label=tested%20release)](https://github.com/eggei/PRty/releases/latest)
+
 ### All the PRs you should care about, in one place. $\color{orange}\pmb{\textsf{Let's PRty.}}$
 
 ![A raccoon in orange and teal](docs/prty.gif)\
@@ -81,7 +83,7 @@ For the maintainer.
 
 1. Once: `script/release.sh --make-key`. It makes the signing key, keeps the private key in your login Keychain ("PRty release signing key") and prints the line with the public key for `Sources/PRtyCore/UpdateKey.swift`. Commit that line.
 2. Back up the key right away: in Keychain Access, copy the password of "PRty release signing key" into your password manager. If the key is lost, no copy of PRty can update any more and everyone has to install again by hand.
-3. `script/release.sh 0.2.0 --dry-run` checks, tests, builds, signs and verifies a release in `.build/dist`. Without `--dry-run` it then asks, tags `v0.2.0`, and publishes the GitHub release with `PRty.zip`, `PRty.zip.sig` and `PRty.zip.sha256`. Release from `main` as it is on GitHub, with nothing uncommitted.
+3. `script/release.sh 0.2.0 --dry-run` builds through `script/bundle.sh`, which runs `script/check.sh` first, then signs and verifies a release in `.build/dist`. Nothing is signed unless every check and test passed. Without `--dry-run` it then asks, tags `v0.2.0`, and publishes the GitHub release with `PRty.zip`, `PRty.zip.sig` and `PRty.zip.sha256`, all attached before it's published, since a published release can't be changed. Release from `main` as it is on GitHub, with nothing uncommitted. The "tested release" badge at the top shows the newest release.
 
 ## License
 
