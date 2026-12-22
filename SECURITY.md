@@ -35,10 +35,11 @@ prove nothing.
 5. **No third-party packages.**
 6. **It never watches your typing in other apps,** and never asks for Accessibility, Input Monitoring,
    Screen Recording or Full Disk Access.
-7. **The app is signed so other programs can't load their code into it.** `script/bundle.sh` signs
-   it with the hardened runtime. Its only entitlement lets Chat drive the terminal with AppleScript.
-   To check: the first shows `runtime` in its flags, such as `flags=0x10002(adhoc,runtime)`, and the
-   second lists only `com.apple.security.automation.apple-events`:
+7. **The app is signed with the hardened runtime and asks for no special permissions (no
+   entitlements).** `script/bundle.sh` signs it so other programs can't load their code into it, and
+   `script/check-rules.sh` fails if it is signed with entitlements or a file of them is added. To check:
+   the first shows `runtime` in its flags, such as `flags=0x10002(adhoc,runtime)`, and the second shows
+   only the `Executable=` line, with no entitlements after it:
 
    ```sh
    codesign -dv /Applications/PRty.app
@@ -47,7 +48,11 @@ prove nothing.
 8. **GitHub text is never run as a command, and only `https://github.com` links open.** A title or a
    comment never goes into a command. Chat gives your chat command its first message, the links and a
    stack number only as variables, `"$PRTY_PROMPT"` and `"$PRTY_URL"`, which PRty quotes itself. The
-   tests try text such as `$(touch ran)` in `sh`, `bash`, `zsh` and, if it is installed, `fish`. Every link PRty opens goes
-   through one check, `isGitHubPage`, in one place, `Browser.swift`: `https`, the host `github.com`
-   and nothing else, no name or password before it, and no other port. A link that fails it does not
-   open, and the list says so.
+   tests try text such as `$(touch ran)` in `sh`, `bash`, `zsh` and, if it is installed, `fish`.
+   Every link PRty opens goes through one check, `isGitHubPage`, in one place, `Browser.swift`:
+   `https`, the host `github.com` and nothing else, no name or password before it, and no other port.
+   A link that fails it does not open, and the list says so.
+9. **It never scripts or controls other apps.** Your terminal opens the chat the normal way, with its
+   own questions. PRty hands it the chat's script as Finder would, and only brings it to the front.
+   `script/check-rules.sh` fails on `osascript`, AppleScript and Apple events in the code, and without
+   the entitlement for Apple events (rule 7) macOS would refuse them anyway.

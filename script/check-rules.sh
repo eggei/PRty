@@ -67,13 +67,16 @@ never 6 "the screen is captured, which needs Screen Recording" \
   'ScreenCaptureKit|SCStream|SCShareable|SCScreenshot|CGWindowListCreateImage|CGDisplayCreateImage|CGDisplayStream|ScreenCaptureAccess'
 never 6 "a privacy setting is opened or read" 'Privacy_|com\.apple\.TCC|TCC\.db|x-apple\.systempreferences'
 
-# Rule 7: the app is signed so other programs can't load their code into it. These are scripts, not in the copy.
+# Rule 7: the app is signed with the hardened runtime and no entitlements. These are scripts, not in the copy.
 signs=$(grep -nE '(^|[^[:alnum:]])codesign .*(--sign|-s) ' "$root/script/bundle.sh")
 [ -n "$signs" ] || report 7 "script/bundle.sh does not sign the app" script/bundle.sh
 found=$(grep -vE -- '--options[ =]runtime' <<<"$signs")
 [ -z "$found" ] || report 7 "the app is signed without the hardened runtime" "$found"
-found=$(cd "$root" && grep -nHE 'com\.apple\.security\.(cs\.|get-task-allow)' script/*.entitlements 2>/dev/null)
-[ -z "$found" ] || report 7 "an entitlement lets other programs in" "$found"
+found=$(cd "$root" && grep -rnHF --exclude=check-rules.sh -- --entitlements script)
+[ -z "$found" ] || report 7 "the app is signed with entitlements" "$found"
+# Not in hidden folders, such as .build, or other checkouts in .claude/worktrees.
+found=$(cd "$root" && find . -name '.?*' -prune -o -name '*.entitlements' -print)
+[ -z "$found" ] || report 7 "there is a file of entitlements" "$found"
 
 # Rule 8: GitHub text is never run as a command, and only https://github.com links open.
 # Browser.swift checks each link before it opens it. Terminal.swift opens the chat's own script.
@@ -81,6 +84,10 @@ found=$(grep -rnHE --include='*.swift' \
   'NSWorkspace\.shared\.open([^[:alnum:]]|$)|NSWorkspace(\.shared)?([^.[:alnum:]]|$)|openURL|OpenURLAction|(^|[^[:alnum:]])Link\(|LSOpen|/usr/bin/open' Sources |
   grep -v '^Sources/PRty/Browser\.swift:' | grep -vF 'NSWorkspace.shared.open([script], withApplicationAt: app,')
 [ -z "$found" ] || report 8 "a link can open without the check in Browser.swift" "$found"
+
+# Rule 9: it never scripts or controls other apps. Your terminal opens the chat the normal way.
+never 9 "another app is scripted or sent Apple events" \
+  'osascript|NSAppleScript|OSAScript|NSAppleEventDescriptor|AESend|ScriptingBridge|SBApplication'
 
 [ "$failed" = 0 ] || { echo "See the rules of PRty in SECURITY.md."; exit 1; }
 echo "The code keeps the security rules."

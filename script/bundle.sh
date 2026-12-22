@@ -2,9 +2,8 @@
 # Builds ".build/PRty.app": a release build with an icon, signed ad hoc so macOS
 # runs it on this machine. It needs Xcode 16 or newer. script/check.sh has to pass first.
 #
-# It is signed with the hardened runtime, so other programs can't load their code into it
-# (rule 7 in SECURITY.md). Its one entitlement, in script/PRty.entitlements, lets Chat drive
-# the terminal with AppleScript.
+# It is signed with the hardened runtime, so other programs can't load their code into it,
+# and with no entitlements, so it asks for no special permissions (rule 7 in SECURITY.md).
 #
 #   script/bundle.sh            build the bundle
 #   script/bundle.sh --install  also copy it to /Applications
@@ -45,7 +44,6 @@ cp "$built" "$APP/Contents/MacOS/$BINARY"
 iconutil -c icns "$iconset" -o "$APP/Contents/Resources/$BINARY.icns"
 
 # LSUIElement: no Dock icon and no menus, only the notch or the menu bar.
-# NSAppleEventsUsageDescription: without it macOS refuses to let Chat control the terminal.
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -64,12 +62,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSAppleEventsUsageDescription</key><string>Chat opens a window in your terminal, and brings it back to the front.</string>
 </dict>
 </plist>
 PLIST
 
-codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --options runtime --entitlements script/PRty.entitlements "$APP"
+codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --options runtime "$APP"
 codesign --verify "$APP"
 echo "Built $APP ($VERSION)"
 

@@ -283,9 +283,11 @@ struct SettingsPage: View {
             case .automatic:
                 (
                     "Automatic",
-                    standard.map { "Your Mac opens scripts with \($0)." } ?? "No terminal was found on this Mac."
+                    standard.map { "Your Mac opens scripts with \($0). Some terminals ask before they run one." }
+                        ?? "No terminal was found on this Mac."
                 )
-            case .app(let app): (Terminal.name(app), "Every chat opens here.")
+            case .app(let app):
+                (Terminal.name(app), "Every chat opens here. Some terminals ask before they run a script.")
             case .own: ("My command", "Write {chat} where the chat goes, or it goes at the end.")
             }
         VStack(spacing: 8) {

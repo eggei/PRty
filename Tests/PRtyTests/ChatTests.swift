@@ -60,7 +60,7 @@ import Testing
         let chats = home.appending(path: "chats")
         try FileManager.default.createDirectory(at: chats, withIntermediateDirectories: true)
         let file = chats.appending(path: "acme--web-\(number).window")
-        try "\(process) /dev/ttys001\n".write(to: file, atomically: true, encoding: .utf8)
+        try "\(process)\n".write(to: file, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
     }
 
