@@ -39,6 +39,8 @@ jobs:
           persist-credentials: false
       - name: Security rules
         run: script/check-rules.sh
+      - name: Format
+        run: swift format lint --strict -r Sources Tests Package.swift
       - name: Test
         run: swift test
 

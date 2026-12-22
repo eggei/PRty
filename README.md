@@ -31,7 +31,9 @@ swift test               # the rules in Sources/PRtyCore
 script/check-rules.sh    # what the security rules never allow
 script/bundle.sh         # builds the app
 
-git config core.hooksPath script/hooks  # optional: all three before every push
+swift format -i -r Sources Tests Package.swift  # formats the code, which CI checks
+
+git config core.hooksPath script/hooks  # optional: all checks before every push
 ```
 
 Set `PRTY_HOME` to an empty folder to try the app without touching your saved list.

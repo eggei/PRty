@@ -81,15 +81,17 @@ struct Soft: Transition {
 
     func body(content: Content, phase: TransitionPhase) -> some View {
         let isIn = phase.isIdentity
-        content.transaction({ change in
-            guard change.animation != nil else { return }
-            change.animation =
-                isIn ? Motion.glide(0.2).delay(isRow ? 0.09 + (change.waits ? Motion.wait : 0) : 0) : Motion.leave
-        }) {
-            $0.opacity(isIn ? 1 : 0).scaleEffect(isIn ? 1 : scale).offset(
-                y: isIn ? 0 : phase == .willAppear ? from : to
-            ).blur(radius: isIn ? 0 : blur)
-        }
+        content.transaction(
+            { change in
+                guard change.animation != nil else { return }
+                change.animation =
+                    isIn ? Motion.glide(0.2).delay(isRow ? 0.09 + (change.waits ? Motion.wait : 0) : 0) : Motion.leave
+            },
+            body: {
+                $0.opacity(isIn ? 1 : 0).scaleEffect(isIn ? 1 : scale).offset(
+                    y: isIn ? 0 : phase == .willAppear ? from : to
+                ).blur(radius: isIn ? 0 : blur)
+            })
     }
 }
 
