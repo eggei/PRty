@@ -10,7 +10,9 @@ struct Saved: Codable {
 
     /// `PRTY_HOME` moves it, for tests.
     static var folder: URL {
-        if let path = ProcessInfo.processInfo.environment["PRTY_HOME"] { return URL(fileURLWithPath: path, isDirectory: true) }
+        if let path = ProcessInfo.processInfo.environment["PRTY_HOME"] {
+            return URL(fileURLWithPath: path, isDirectory: true)
+        }
         return URL.applicationSupportDirectory.appending(path: "PRty", directoryHint: .isDirectory)
     }
 
@@ -21,7 +23,8 @@ struct Saved: Codable {
     }
 
     func write() {
-        try? FileManager.default.createDirectory(at: Saved.folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try? FileManager.default.createDirectory(
+            at: Saved.folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         try? JSONEncoder().encode(self).write(to: Saved.file, options: .atomic)
     }
 }

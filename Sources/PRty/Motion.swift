@@ -12,10 +12,14 @@ enum Motion {
 
     /// Fast at first, with a soft end.
     static let curve: (Double, Double, Double, Double) = (0.2, 0, 0, 1)
-    static func glide(_ seconds: TimeInterval) -> Animation { .timingCurve(curve.0, curve.1, curve.2, curve.3, duration: seconds) }
+    static func glide(_ seconds: TimeInterval) -> Animation {
+        .timingCurve(curve.0, curve.1, curve.2, curve.3, duration: seconds)
+    }
 
     /// The same for what is not SwiftUI.
-    static var timing: CAMediaTimingFunction { CAMediaTimingFunction(controlPoints: Float(curve.0), Float(curve.1), Float(curve.2), Float(curve.3)) }
+    static var timing: CAMediaTimingFunction {
+        CAMediaTimingFunction(controlPoints: Float(curve.0), Float(curve.1), Float(curve.2), Float(curve.3))
+    }
 
     /// Rows and the end of the list going to their new places.
     static let close: TimeInterval = 0.22
@@ -51,7 +55,10 @@ extension View {
     func isCursor(_ isOn: Bool) -> some View { opacity(isOn ? 1 : 0).animation(nil, value: isOn) }
 
     /// A number that rolls up or down to its new value.
-    func rolls(_ count: Int) -> some View { contentTransition(.numericText(value: Double(count))).animation(Motion.isOff ? nil : Motion.glide(0.2), value: count) }
+    func rolls(_ count: Int) -> some View {
+        contentTransition(.numericText(value: Double(count))).animation(
+            Motion.isOff ? nil : Motion.glide(0.2), value: count)
+    }
 }
 
 /// Fades in and out, a little blurred and out of place.
@@ -74,12 +81,17 @@ struct Soft: Transition {
 
     func body(content: Content, phase: TransitionPhase) -> some View {
         let isIn = phase.isIdentity
-        content.transaction({ change in
-            guard change.animation != nil else { return }
-            change.animation = isIn ? Motion.glide(0.2).delay(isRow ? 0.09 + (change.waits ? Motion.wait : 0) : 0) : Motion.leave
-        }) {
-            $0.opacity(isIn ? 1 : 0).scaleEffect(isIn ? 1 : scale).offset(y: isIn ? 0 : phase == .willAppear ? from : to).blur(radius: isIn ? 0 : blur)
-        }
+        content.transaction(
+            { change in
+                guard change.animation != nil else { return }
+                change.animation =
+                    isIn ? Motion.glide(0.2).delay(isRow ? 0.09 + (change.waits ? Motion.wait : 0) : 0) : Motion.leave
+            },
+            body: {
+                $0.opacity(isIn ? 1 : 0).scaleEffect(isIn ? 1 : scale).offset(
+                    y: isIn ? 0 : phase == .willAppear ? from : to
+                ).blur(radius: isIn ? 0 : blur)
+            })
     }
 }
 

@@ -109,7 +109,8 @@ public struct Board: Sendable {
         var stacks: [String: [Int: StackPlace]] = [:]
         for (repo, pulls) in snapshot.pulls { stacks[repo] = stackPlaces(pulls) }
         let floor = memory.floor(now: .distantPast)
-        var review: [Row] = [], snoozed: [Row] = []
+        var review: [Row] = []
+        var snoozed: [Row] = []
 
         for key in snapshot.open where !snapshot.mine.contains(key) {
             guard let subject = snapshot.subjects[key] else { continue }
@@ -122,8 +123,12 @@ public struct Board: Sendable {
             // Your own reply or review answers everything before it.
             let mine = notes.filter { $0.author.isSame(as: me) }.map(\.at).max() ?? .distantPast
             let seen = max(mine, last?.at ?? .distantPast, memory.acknowledged[key] ?? .distantPast, floor)
-            let unseen = notes.filter { $0.at > seen && !$0.author.isBot && !$0.author.isSame(as: me) }.sorted { $0.at < $1.at }
-            let described = subject.mentionsMe && subject.createdAt > seen && !subject.author.isBot && !subject.author.isSame(as: me)
+            let unseen = notes.filter { $0.at > seen && !$0.author.isBot && !$0.author.isSame(as: me) }.sorted {
+                $0.at < $1.at
+            }
+            let described =
+                subject.mentionsMe && subject.createdAt > seen && !subject.author.isBot
+                && !subject.author.isSame(as: me)
             let mention = unseen.first(where: \.mentionsMe)
 
             var row = Row(
@@ -133,7 +138,10 @@ public struct Board: Sendable {
             func put(_ section: WritableKeyPath<Board, [Row]>?) {
                 if let snooze = memory.snoozed[key] {
                     // It opens the PR itself, whatever happened on it.
-                    snoozed.append(Row(subject: subject, url: subject.url, isNew: false, at: snooze.since, stack: row.stack, snooze: snooze, signature: "\(key) snoozed"))
+                    snoozed.append(
+                        Row(
+                            subject: subject, url: subject.url, isNew: false, at: snooze.since, stack: row.stack,
+                            snooze: snooze, signature: "\(key) snoozed"))
                     return
                 }
                 if section != \.reviewed, let time = memory.woken[key] {
@@ -152,9 +160,13 @@ public struct Board: Sendable {
             }
 
             if described {
-                attention(.mention(subject.author.login, inComment: false), url: subject.url, at: subject.createdAt, latest: subject.createdAt, id: "description")
+                attention(
+                    .mention(subject.author.login, inComment: false), url: subject.url, at: subject.createdAt,
+                    latest: subject.createdAt, id: "description")
             } else if let mention, let newest = unseen.last(where: \.mentionsMe) {
-                attention(.mention(mention.author.login, inComment: true), url: mention.url, at: mention.at, latest: newest.at, id: newest.id)
+                attention(
+                    .mention(mention.author.login, inComment: true), url: mention.url, at: mention.at,
+                    latest: newest.at, id: newest.id)
             } else if requested {
                 let request = memory.requests[key]
                 row.at = request?.since ?? subject.updatedAt
@@ -181,7 +193,9 @@ public struct Board: Sendable {
         addMine(snapshot, memory: memory, me: me, stacks: stacks)
         if let mergedSince {
             merged = snapshot.merged.subtracting(snapshot.open).compactMap { key in
-                guard let subject = snapshot.subjects[key], let at = subject.mergedAt, at >= mergedSince else { return nil }
+                guard let subject = snapshot.subjects[key], let at = subject.mergedAt, at >= mergedSince else {
+                    return nil
+                }
                 return Row(subject: subject, url: subject.url, isNew: false, at: at, signature: "\(key) merged")
             }.sorted(by: newestFirst)
         }
@@ -196,7 +210,10 @@ func grouped(_ rows: [Row]) -> [Group] {
     var singles: [Row] = []
     var done: Set<String> = []
     for row in rows {
-        guard let stack = row.stack else { singles.append(row); continue }
+        guard let stack = row.stack else {
+            singles.append(row)
+            continue
+        }
         let id = "\(row.id.repo) \(stack.id)"
         guard done.insert(id).inserted else { continue }
         let members = rows.filter { $0.id.repo == row.id.repo && $0.stack?.id == stack.id }

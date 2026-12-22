@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import PRtyCore
 
 @Suite struct Selecting {
@@ -145,12 +146,15 @@ import Testing
     private func row(_ repo: String, _ number: Int, stack: StackPlace? = nil) -> Row {
         let url = URL(string: "https://github.com/\(repo)/pull/\(number)")!
         return Row(
-            subject: Subject(key: Key(repo, number), title: "Title", author: Person("octocat"), url: url, createdAt: .distantPast, updatedAt: .distantPast),
+            subject: Subject(
+                key: Key(repo, number), title: "Title", author: Person("octocat"), url: url, createdAt: .distantPast,
+                updatedAt: .distantPast),
             url: url, isNew: false, at: .distantPast, stack: stack, signature: "")
     }
 
     @Test func aRepositoryIsOneBlockUnlessFolded() {
-        let web = Repository(id: "acme/web", news: [row("acme/web", 1)], groups: [Group(rows: [row("acme/web", 2), row("acme/web", 3)])])
+        let web = Repository(
+            id: "acme/web", news: [row("acme/web", 1)], groups: [Group(rows: [row("acme/web", 2), row("acme/web", 3)])])
         let api = Repository(id: "acme/api", news: [row("acme/api", 4)])
         let blocks = selectionBlocks([api, web], folded: ["acme/api"], done: [])
         #expect(blocks == [[1, 2, 3].map { Key("acme/web", $0) }])
@@ -159,16 +163,23 @@ import Testing
     /// Reviewed is not sorted by repository: rows next to each other in one repository go together.
     @Test func reviewedRowsGoTogetherByRepository() {
         let reviewed = [row("acme/web", 5), row("acme/web", 6), row("acme/api", 7), row("acme/web", 8)]
-        #expect(selectionBlocks([], folded: [], done: reviewed) == [[Key("acme/web", 5), Key("acme/web", 6)], [Key("acme/api", 7)], [Key("acme/web", 8)]])
+        #expect(
+            selectionBlocks([], folded: [], done: reviewed) == [
+                [Key("acme/web", 5), Key("acme/web", 6)], [Key("acme/api", 7)], [Key("acme/web", 8)],
+            ])
     }
 }
 
 @Suite struct SeveralRows {
     private func row(_ number: Int, isNew: Bool = false, stack: Int? = nil, snoozed: Bool = false) -> Row {
-        let key = Key("acme/web", number), url = URL(string: "https://github.com/acme/web/pull/\(number)")!
+        let key = Key("acme/web", number)
+        let url = URL(string: "https://github.com/acme/web/pull/\(number)")!
         return Row(
-            subject: Subject(key: key, title: "Title", author: Person("octocat"), url: url, createdAt: .distantPast, updatedAt: .distantPast),
-            url: url, isNew: isNew, at: .distantPast, stack: stack.map { StackPlace(id: $0, position: 1, size: 3, base: "main", number: $0) },
+            subject: Subject(
+                key: key, title: "Title", author: Person("octocat"), url: url, createdAt: .distantPast,
+                updatedAt: .distantPast),
+            url: url, isNew: isNew, at: .distantPast,
+            stack: stack.map { StackPlace(id: $0, position: 1, size: 3, base: "main", number: $0) },
             snooze: snoozed ? Snooze(since: .distantPast, until: .distantFuture) : nil, signature: "")
     }
 
@@ -179,8 +190,12 @@ import Testing
     }
 
     @Test func aRowAloneOffersSelect() {
-        let one = row(1), other = row(2)
-        #expect(Selection().actions(for: one, among: [one], on: .mine, canResume: false) == [.open, .chat, .clear, .copyLink, .select])
+        let one = row(1)
+        let other = row(2)
+        #expect(
+            Selection().actions(for: one, among: [one], on: .mine, canResume: false) == [
+                .open, .chat, .clear, .copyLink, .select,
+            ])
         let selected = selection([one])
         #expect(selected.actions(for: one, among: [one], on: .mine, canResume: false).last == .unselect)
         #expect(selected.actions(for: other, among: [one, other], on: .mine, canResume: false).last == .select)
@@ -196,7 +211,10 @@ import Testing
     @Test func severalRowsActTogether() {
         let rows = [row(1, isNew: true), row(2), row(3)]
         let selection = selection(rows)
-        #expect(selection.actions(for: rows[1], among: rows, on: .reviews, canResume: true) == [.open, .chat, .snooze, .clear, .copyLink, .unselect, .unselectAll])
+        #expect(
+            selection.actions(for: rows[1], among: rows, on: .reviews, canResume: true) == [
+                .open, .chat, .snooze, .clear, .copyLink, .unselect, .unselectAll,
+            ])
         #expect(selection.word(for: .open, among: rows, nap: .day) == "Open 3 PRs")
         #expect(selection.word(for: .chat, among: rows, nap: .day) == "Chat about 3 PRs")
         #expect(selection.word(for: .snooze, among: rows, nap: .day) == "Snooze 3 PRs, 24 hours")
@@ -232,21 +250,30 @@ import Testing
 
     @Test func openStackOnlyWhenAllAreInOne() {
         let same = [row(1, stack: 12), row(2, stack: 12)]
-        #expect(selection(same).actions(for: same[0], among: same, on: .mine, canResume: false).contains(.openStack(12)))
+        #expect(
+            selection(same).actions(for: same[0], among: same, on: .mine, canResume: false).contains(.openStack(12)))
         let mixed = [row(1, stack: 12), row(2, stack: 13)]
-        #expect(!selection(mixed).actions(for: mixed[0], among: mixed, on: .mine, canResume: false).contains { if case .openStack = $0 { true } else { false } })
+        #expect(
+            !selection(mixed).actions(for: mixed[0], among: mixed, on: .mine, canResume: false).contains {
+                if case .openStack = $0 { true } else { false }
+            })
         let some = [row(1, stack: 12), row(2)]
-        #expect(!selection(some).actions(for: some[0], among: some, on: .mine, canResume: false).contains(.openStack(12)))
+        #expect(
+            !selection(some).actions(for: some[0], among: some, on: .mine, canResume: false).contains(.openStack(12)))
     }
 
     @Test func theChatGetsAllLinks() {
         let urls = [1, 2].map { URL(string: "https://github.com/acme/web/pull/\($0)")! }
-        #expect(chatPrompt(urls) == "Context only. Reply \"OK\" and wait for my instructions.\n\nhttps://github.com/acme/web/pull/1\nhttps://github.com/acme/web/pull/2")
+        #expect(
+            chatPrompt(urls)
+                == "Context only. Reply \"OK\" and wait for my instructions.\n\nhttps://github.com/acme/web/pull/1\nhttps://github.com/acme/web/pull/2"
+        )
         #expect(chatTitle(count: 2, repo: "acme/web") == "2 PRs in acme/web")
     }
 
     @Test func aChatOfSeveralNamesItsWindow() {
-        let script = chatScript(["claude"], in: "/tmp", shell: "/bin/zsh", note: "/tmp/note", title: "2 PRs in acme/web")
+        let script = chatScript(
+            ["claude"], in: "/tmp", shell: "/bin/zsh", note: "/tmp/note", title: "2 PRs in acme/web")
         #expect(script.contains("printf '\\033]0;%s\\007' '2 PRs in acme/web'\n"))
         #expect(!chatScript(["claude"], in: "/tmp", shell: "/bin/zsh", note: "/tmp/note").contains("]0;"))
     }

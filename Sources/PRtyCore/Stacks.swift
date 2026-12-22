@@ -35,6 +35,9 @@ public func stackPlaces(_ pulls: [PullRef]) -> [Int: StackPlace] {
     let sizes = Dictionary(grouping: found.values, by: \.bottom.number).mapValues(\.count)
     return found.compactMapValues { place in
         let size = sizes[place.bottom.number] ?? 1
-        return size > 1 ? StackPlace(id: place.bottom.number, position: place.position, size: size, base: place.bottom.base, number: place.number) : nil
+        return size > 1
+            ? StackPlace(
+                id: place.bottom.number, position: place.position, size: size, base: place.bottom.base,
+                number: place.number) : nil
     }
 }

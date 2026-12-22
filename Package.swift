@@ -12,11 +12,11 @@ let package = Package(
 )
 
 #if os(macOS)
-package.targets.append(
-    .executableTarget(
-        name: "prty",
-        dependencies: ["PRtyCore"],
-        path: "Sources/PRty",
-        linkerSettings: [.linkedFramework("Carbon")]
-    ))
+    package.targets.append(
+        .executableTarget(
+            name: "prty",
+            dependencies: ["PRtyCore"],
+            path: "Sources/PRty",
+            linkerSettings: [.linkedFramework("Carbon")]
+        ))
 #endif

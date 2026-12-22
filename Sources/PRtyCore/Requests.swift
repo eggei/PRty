@@ -1,7 +1,7 @@
 import Foundation
 
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+    import FoundationNetworking
 #endif
 
 /// The requests to GitHub's REST API, which carry the token.
@@ -23,4 +23,6 @@ public enum GitHubAPI {
 }
 
 /// True for a profile picture's address, which is on GitHub's servers for pictures.
-public func isAvatar(_ url: URL) -> Bool { url.scheme == "https" && url.host?.hasSuffix(".githubusercontent.com") == true }
+public func isAvatar(_ url: URL) -> Bool {
+    url.scheme == "https" && url.host?.hasSuffix(".githubusercontent.com") == true
+}
