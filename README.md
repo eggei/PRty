@@ -2,7 +2,7 @@
 
 <div align="center">
 
-### $\color{orange}\textit{All the PRs you should care about, in one place. Let's PRty.}$
+### All the PRs you should care about, in one place. $\color{orange}\pmb{\textsf{Let's PRty.}}$
 
 ![A raccoon in orange and teal](docs/prty.gif)\
 <sub>$\color{gray}\textsf{GIF by enayatperak, GIPHY}$</sub>
