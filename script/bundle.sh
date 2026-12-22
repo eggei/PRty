@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds ".build/PRty.app": a release build for Apple silicon and Intel with an icon, signed
-# ad hoc so macOS runs it on this machine. It needs Xcode 16 or newer.
+# ad hoc so macOS runs it on this machine. It needs Xcode 16 or newer. script/check.sh has to pass first.
 #
 # It is signed with the hardened runtime, so other programs can't load their code into it
 # (rule 7 in SECURITY.md). Its one entitlement, in script/PRty.entitlements, lets Chat drive
@@ -24,6 +24,8 @@ VERSION=${VERSION:-0.1.0}
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION must look like 1.2.3, not $VERSION" >&2; exit 1; }
 UPDATES=$([[ "${RELEASE:-}" == 1 ]] && echo true || echo false)
 APP=".build/$NAME.app"
+
+script/check.sh
 
 arches=(--arch arm64 --arch x86_64)
 swift build -c release "${arches[@]}"

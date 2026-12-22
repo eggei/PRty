@@ -56,7 +56,7 @@ The cautious way to install: read the code and build it yourself. It needs Xcode
 
 ```sh
 git clone https://github.com/eggei/PRty.git && cd PRty
-script/bundle.sh --install  # builds PRty.app and copies it to /Applications
+script/bundle.sh --install  # tests and builds PRty.app, and copies it to /Applications
 ```
 
 A build from source never updates itself. Pull and build again to update.
@@ -64,9 +64,9 @@ A build from source never updates itself. Pull and build again to update.
 ## Development
 
 ```sh
-swift test               # the rules and, on a Mac, the app
-script/check-rules.sh    # what the security rules never allow
-script/bundle.sh         # builds the app
+swift test          # the tests: the rules and, on a Mac, the app
+script/check.sh     # those, and what the security rules never allow
+script/bundle.sh    # builds the app, after script/check.sh has passed
 
 swift format -i -r Sources Tests Package.swift  # formats the code, which CI checks
 
