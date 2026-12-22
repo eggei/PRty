@@ -12,11 +12,15 @@ private struct World {
     var memory = Memory()
 
     @discardableResult
-    mutating func add(_ number: Int, updated: Double = -60, created: Double = -600, author: String = "dana", mentionsMe: Bool = false, isPull: Bool = true) -> Key {
+    mutating func add(
+        _ number: Int, updated: Double = -60, created: Double = -600, author: String = "dana", mentionsMe: Bool = false,
+        isPull: Bool = true
+    ) -> Key {
         let key = Key("acme/web", number)
         let url = URL(string: "https://github.com/acme/web/pull/\(number)")!
         snapshot.subjects[key] = Subject(
-            key: key, title: "PR \(number)", author: Person(author), url: url, isPull: isPull, createdAt: at(created), updatedAt: at(updated), mentionsMe: mentionsMe)
+            key: key, title: "PR \(number)", author: Person(author), url: url, isPull: isPull, createdAt: at(created),
+            updatedAt: at(updated), mentionsMe: mentionsMe)
         snapshot.details[key] = Details(readFor: at(updated))
         return key
     }
@@ -39,7 +43,9 @@ private struct World {
     mutating func comment(_ key: Key, _ minutes: Double, by who: String = "dana", mentionsMe: Bool = false) {
         let id = "c\(Int(minutes))"
         snapshot.details[key]!.notes.append(
-            Note(id: id, author: Person(who), at: at(minutes), url: URL(string: "https://github.com/x#\(id)")!, mentionsMe: mentionsMe))
+            Note(
+                id: id, author: Person(who), at: at(minutes), url: URL(string: "https://github.com/x#\(id)")!,
+                mentionsMe: mentionsMe))
         snapshot.subjects[key]!.updatedAt = max(snapshot.subjects[key]!.updatedAt, at(minutes))
         if mentionsMe { snapshot.mentioned.insert(key) }
     }
@@ -308,7 +314,10 @@ private struct World {
     private func world(asked: [Int]) -> World {
         var world = World()
         for number in asked { world.request(number) }
-        world.snapshot.pulls["acme/web"] = (1...5).map { PullRef($0, base: $0 == 1 ? "main" : "b\($0 - 1)", head: "b\($0)") } + [PullRef(9, base: "main", head: "x")]
+        world.snapshot.pulls["acme/web"] =
+            (1...5).map { PullRef($0, base: $0 == 1 ? "main" : "b\($0 - 1)", head: "b\($0)") } + [
+                PullRef(9, base: "main", head: "x")
+            ]
         return world
     }
 
@@ -361,7 +370,8 @@ private struct World {
 
     @Test func theLatestSnoozeIsOnTop() {
         var world = World()
-        let first = world.request(1), second = world.request(2)
+        let first = world.request(1)
+        let second = world.request(2)
         world.refresh()
         world.memory.snooze(first, for: .week, now: at(1))
         world.memory.snooze(second, for: .fourHours, now: at(2))
@@ -481,7 +491,8 @@ private struct World {
 @Suite struct Clearing {
     @Test func whatOpeningWouldChangeCanBeCleared() {
         var world = World()
-        let old = world.request(1), talk = world.reviewedPull(2)
+        let old = world.request(1)
+        let talk = world.reviewedPull(2)
         world.comment(talk, -20)
         world.refresh()
         let fresh = world.request(3)
@@ -517,11 +528,14 @@ private struct World {
     @Test func clearedNewsComesBackWithItsDot() {
         var world = World()
         world.refresh()
-        let commented = world.reviewedPull(1), asked = world.request(2, updated: 1)
+        let commented = world.reviewedPull(1)
+        let asked = world.request(2, updated: 1)
         world.comment(commented, 2)
-        let before = world.refresh(3), rows = [commented, asked].map { before.row($0)! }
+        let before = world.refresh(3)
+        let rows = [commented, asked].map { before.row($0)! }
         #expect(rows.map(\.isNew) == [true, true])
-        let undo = undo(&world, rows.map(\.id)) { memory, snapshot in for row in rows { memory.open(row, in: snapshot) } }
+        let undo = undo(&world, rows.map(\.id)) { memory, snapshot in for row in rows { memory.open(row, in: snapshot) }
+        }
         #expect(world.board.attention.isEmpty)
         undo.putBack(in: &world.memory)
         #expect(world.board.row(commented) == rows[0])
@@ -545,7 +559,8 @@ private struct World {
     @Test func whatCameMeanwhileStays() {
         var world = World()
         world.refresh()
-        let cleared = world.reviewedPull(1), other = world.reviewedPull(2)
+        let cleared = world.reviewedPull(1)
+        let other = world.reviewedPull(2)
         world.comment(cleared, 2)
         let row = world.refresh(3).row(cleared)!
         let undo = undo(&world, [cleared]) { $0.open(row, in: $1) }
@@ -594,7 +609,8 @@ private struct World {
     private func age(_ seconds: Double) -> Age { Age(of: start, now: start.addingTimeInterval(seconds)) }
 
     @Test func theHeaderIsShort() {
-        #expect([2, 12, 250, 7300].map { age($0).short } == ["just now", "12s\u{a0}ago", "4m\u{a0}ago", "2h\u{a0}ago"])
+        #expect(
+            [2, 12, 250, 7300].map { age($0).short } == ["just now", "12s\u{a0}ago", "4m\u{a0}ago", "2h\u{a0}ago"])
         #expect([47, 49, 168].map { age($0 * 3600).short } == ["47h\u{a0}ago", "2d\u{a0}ago", "7d\u{a0}ago"])
         #expect(age(-3).short == "just now", "the clock of the Mac was set back")
     }

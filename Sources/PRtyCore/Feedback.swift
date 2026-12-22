@@ -11,7 +11,9 @@ public enum Feedback {
         guard !text.isEmpty else { return nil }
         let body = "\(text)\n\nPRty \(version), macOS \(system)"
         // Only letters and digits stay as they are, so nothing in the text can add to the address.
-        func escaped(_ text: String) -> String { text.addingPercentEncoding(withAllowedCharacters: .urlUnreserved) ?? "" }
+        func escaped(_ text: String) -> String {
+            text.addingPercentEncoding(withAllowedCharacters: .urlUnreserved) ?? ""
+        }
         let address = "https://github.com/eggei/PRty/issues/new?title=\(escaped(title(text)))&body=\(escaped(body))"
         return address.utf8.count > longest ? nil : URL(string: address)
     }
@@ -26,5 +28,6 @@ public enum Feedback {
 }
 
 extension CharacterSet {
-    fileprivate static let urlUnreserved = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
+    fileprivate static let urlUnreserved = CharacterSet(
+        charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
 }

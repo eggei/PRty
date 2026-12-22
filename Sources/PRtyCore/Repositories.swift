@@ -15,7 +15,9 @@ extension Board {
         return tabs(rows.filter { !own.contains($0.id) }, rows.filter { own.contains($0.id) })
     }
 
-    private func tabs(_ reviews: [Row], _ mine: [Row]) -> Set<Tab> { Set((reviews.isEmpty ? [] : [.reviews]) + (mine.isEmpty ? [] : [.mine])) }
+    private func tabs(_ reviews: [Row], _ mine: [Row]) -> Set<Tab> {
+        Set((reviews.isEmpty ? [] : [.reviews]) + (mine.isEmpty ? [] : [.mine]))
+    }
 }
 
 /// The PRs of one repository on a tab. The list shows each under a heading that folds.
@@ -58,8 +60,12 @@ extension Board {
     /// What a tab lists, by repository. They stand in the order of their names, so news does not move them around.
     public func repositories(_ tab: Tab) -> [Repository] {
         var found: [String: Repository] = [:]
-        for row in tab == .mine ? news : attention { found[row.id.repo, default: Repository(id: row.id.repo)].news.append(row) }
-        for group in tab == .mine ? mine : review { found[group.id.repo, default: Repository(id: group.id.repo)].groups.append(group) }
+        for row in tab == .mine ? news : attention {
+            found[row.id.repo, default: Repository(id: row.id.repo)].news.append(row)
+        }
+        for group in tab == .mine ? mine : review {
+            found[group.id.repo, default: Repository(id: group.id.repo)].groups.append(group)
+        }
         return found.values.sorted { ($0.id.lowercased(), $0.id) < ($1.id.lowercased(), $1.id) }
     }
 }
@@ -72,7 +78,9 @@ extension Board {
 extension [Repository] {
     /// Every heading, and the rows of those that are open.
     public func stops(folded: Set<String>) -> [Stop] {
-        flatMap { repository in [.repository(repository.id)] + (folded.contains(repository.id) ? [] : repository.rows.map { .row($0.id) }) }
+        flatMap { repository in
+            [.repository(repository.id)] + (folded.contains(repository.id) ? [] : repository.rows.map { .row($0.id) })
+        }
     }
 }
 

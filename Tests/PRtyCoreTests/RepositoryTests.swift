@@ -4,21 +4,28 @@ import Testing
 @testable import PRtyCore
 
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
-private let api = "acme/api", web = "acme/web"
+private let api = "acme/api"
+private let web = "acme/web"
 
 /// A PR that waits for your review, or one of yours.
 private func row(_ repo: String, _ number: Int, stack: StackPlace? = nil, isNew: Bool = false) -> Row {
-    let subject = Subject(key: Key(repo, number), title: "PR \(number)", author: Person("dana"), url: URL(string: "https://github.com/\(repo)/pull/\(number)")!, createdAt: now, updatedAt: now)
+    let subject = Subject(
+        key: Key(repo, number), title: "PR \(number)", author: Person("dana"),
+        url: URL(string: "https://github.com/\(repo)/pull/\(number)")!, createdAt: now, updatedAt: now)
     return Row(subject: subject, url: subject.url, isNew: isNew, at: now, stack: stack, signature: "")
 }
 
-private func place(_ position: Int, number: Int? = 12) -> StackPlace { StackPlace(id: 1, position: position, size: 2, base: "main", number: number) }
+private func place(_ position: Int, number: Int? = 12) -> StackPlace {
+    StackPlace(id: 1, position: position, size: 2, base: "main", number: number)
+}
 
 @Suite struct Repositories {
     private var board: Board {
         var board = Board()
         board.attention = [row(web, 9, isNew: true), row(api, 8)]
-        board.review = grouped([row(web, 1, stack: place(1)), row(web, 2, stack: place(2)), row(web, 5), row("Beta/app", 3, isNew: true)])
+        board.review = grouped([
+            row(web, 1, stack: place(1)), row(web, 2, stack: place(2)), row(web, 5), row("Beta/app", 3, isNew: true),
+        ])
         board.reviewed = [row("acme/old", 7)]
         board.news = [row(web, 20, isNew: true)]
         board.mine = grouped([row(api, 21), row(web, 22)])
@@ -40,7 +47,11 @@ private func place(_ position: Int, number: Int? = 12) -> StackPlace { StackPlac
 
     @Test func foldedRowsAreNoStops() {
         let stops = board.repositories(.reviews).stops(folded: [web, "acme/gone"])
-        #expect(stops == [.repository(api), .row(Key(api, 8)), .repository(web), .repository("Beta/app"), .row(Key("Beta/app", 3))])
+        #expect(
+            stops == [
+                .repository(api), .row(Key(api, 8)), .repository(web), .repository("Beta/app"),
+                .row(Key("Beta/app", 3)),
+            ])
     }
 
     @Test func spaceFoldsAHeadingAndElsewhereOpensTheBottomSection() {
@@ -71,7 +82,10 @@ private func place(_ position: Int, number: Int? = 12) -> StackPlace { StackPlac
     }
 
     @Test func aStackKnowsItsNumberOnGitHub() {
-        let places = stackPlaces([PullRef(1, base: "main", head: "a", stack: 12), PullRef(2, base: "a", head: "b", stack: 12), PullRef(3, base: "main", head: "c"), PullRef(4, base: "c", head: "d")])
+        let places = stackPlaces([
+            PullRef(1, base: "main", head: "a", stack: 12), PullRef(2, base: "a", head: "b", stack: 12),
+            PullRef(3, base: "main", head: "c"), PullRef(4, base: "c", head: "d"),
+        ])
         #expect(places[2]?.number == 12)
         #expect(places[4] != nil && places[4]?.number == nil)
         #expect(grouped([row(web, 1, stack: place(1, number: nil)), row(web, 2, stack: place(2))]).first?.number == 12)

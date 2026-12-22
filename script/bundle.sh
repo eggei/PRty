@@ -2,6 +2,10 @@
 # Builds ".build/PRty.app": a release build for Apple silicon and Intel with an icon, signed
 # ad hoc so macOS runs it on this machine. It needs Xcode 16 or newer.
 #
+# It is signed with the hardened runtime, so other programs can't load their code into it
+# (rule 7 in SECURITY.md). Its one entitlement, in script/PRty.entitlements, lets Chat drive
+# the terminal with AppleScript.
+#
 #   script/bundle.sh            build the bundle
 #   script/bundle.sh --install  also copy it to /Applications
 #
@@ -72,7 +76,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$APP"
+codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --options runtime --entitlements script/PRty.entitlements "$APP"
 codesign --verify "$APP"
 echo "Built $APP ($VERSION, updates: $UPDATES)"
 
