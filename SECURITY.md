@@ -8,11 +8,13 @@ You'll get a reply as soon as possible, and a fix or a plan within a few weeks.
 
 ## Security rules
 
-No change to PRty may break these rules, and only the maintainer changes a rule. CI checks
-them in two ways. Tests in [`Tests`](Tests) check what the code does, such as where a
-request may go. [`script/check-rules.sh`](script/check-rules.sh) fails when the code uses
-something on its list of what must never appear. The tests only see the code they call, and the
-list only finds what it names, so together they catch common breaks but prove nothing.
+No change to PRty may break these rules, and only the maintainer changes a rule. They are checked
+in two ways. Tests in [`Tests`](Tests) check what the code does, such as where a request may go.
+[`script/check-rules.sh`](script/check-rules.sh) fails when the code uses something on its list of
+what must never appear. Both have to pass on a Mac before PRty is built or released. CI runs them on
+every change too, but without the tests of the app itself, which need a Mac. The tests only see the
+code they call, and the list only finds what it names, so together they catch common breaks but
+prove nothing.
 
 1. **Chat never checks out a branch or runs anything from a PR.** It opens your checkout as it is and
    gives Claude the link.
