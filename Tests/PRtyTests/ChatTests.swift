@@ -32,7 +32,9 @@ import Testing
 
 @MainActor @Suite struct ChatWindows {
     private func start(_ number: Int, in choice: TerminalChoice = .own, own: String) async throws {
-        try await Terminal.start([key(number)], ["claude 'a b'"], folder: home.path, in: choice, own: own)
+        try await Terminal.start(
+            [key(number)], ChatCommand("claude {prompt}"), prompt: "a b",
+            urls: [URL(string: "https://github.com/acme/web/pull/\(number)")!], folder: home.path, in: choice, own: own)
     }
 
     @Test func yourOwnCommandGetsAScriptItCanRun() async throws {
@@ -54,11 +56,11 @@ import Testing
     }
 
     /// What the script of a chat writes down while its window is open.
-    private func note(_ number: Int, process: Int32, at date: Date = .now) throws {
+    private func note(_ number: Int, process: Int32, tty: String = "/dev/ttys001", at date: Date = .now) throws {
         let chats = home.appending(path: "chats")
         try FileManager.default.createDirectory(at: chats, withIntermediateDirectories: true)
         let file = chats.appending(path: "acme--web-\(number).window")
-        try "\(process) /dev/ttys001\n".write(to: file, atomically: true, encoding: .utf8)
+        try "\(process) \(tty)\n".write(to: file, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)
     }
 
@@ -72,6 +74,12 @@ import Testing
         ended.waitUntilExit()
         try note(3, process: ended.processIdentifier)
         #expect(!Terminal.isOpen(key(3)))
+    }
+
+    /// A script run without a terminal device writes "not a tty". Its window is open all the same.
+    @Test func areOpenWithoutATerminalDevice() throws {
+        try note(5, process: getpid(), tty: "not a tty")
+        #expect(Terminal.isOpen(key(5)))
     }
 
     /// macOS gives the number of a process again. PRty would bring some other window to the front.

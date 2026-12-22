@@ -33,6 +33,7 @@ import Testing
 
     @Test func theLinksPRtyMakesOpen() throws {
         #expect(isGitHubPage(try #require(Key("acme/web", 2).stackURL(12))))
+        #expect(isGitHubPage(gitHubCLIInstall))
         #expect(isGitHubPage(try #require(Feedback.url("It's broken & <odd>", version: "0.1.0", system: "14.0.0"))))
     }
 }

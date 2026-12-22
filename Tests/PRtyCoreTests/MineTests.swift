@@ -282,10 +282,10 @@ private struct World {
             return try JSONSerialization.data(withJSONObject: all)
         }
         let memory = try JSONDecoder().decode(
-            Memory.self, from: strip(world.memory, ["mineSince", "problems", "snoozed", "woken", "chats"]))
+            Memory.self, from: strip(world.memory, ["mineSince", "problems", "snoozed", "woken"]))
         #expect(memory.startedAt == world.memory.startedAt)
         #expect(memory.mineSince == nil)
-        #expect(memory.snoozed.isEmpty && memory.chats.isEmpty)
+        #expect(memory.snoozed.isEmpty)
         let snapshot = try JSONDecoder().decode(Snapshot.self, from: strip(world.snapshot, ["mine", "states"]))
         #expect(snapshot.requested == world.snapshot.requested)
         #expect(

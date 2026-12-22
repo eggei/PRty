@@ -153,10 +153,5 @@ extension Selection {
     }
 }
 
-/// The links of several PRs, one per line. Claude only takes them in, as for one PR.
-public func chatPrompt(_ urls: [URL]) -> String {
-    "Context only. Reply \"OK\" and wait for my instructions.\n\n" + urls.map(\.absoluteString).joined(separator: "\n")
-}
-
 /// The title of the terminal of a chat about several PRs.
 public func chatTitle(count: Int, repo: String) -> String { "\(count) PRs in \(repo)" }

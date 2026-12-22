@@ -265,16 +265,20 @@ import Testing
     @Test func theChatGetsAllLinks() {
         let urls = [1, 2].map { URL(string: "https://github.com/acme/web/pull/\($0)")! }
         #expect(
-            chatPrompt(urls)
+            chatPrompt(FirstMessage.standard, urls: urls)
                 == "Context only. Reply \"OK\" and wait for my instructions.\n\nhttps://github.com/acme/web/pull/1\nhttps://github.com/acme/web/pull/2"
         )
         #expect(chatTitle(count: 2, repo: "acme/web") == "2 PRs in acme/web")
     }
 
     @Test func aChatOfSeveralNamesItsWindow() {
-        let script = chatScript(
-            ["claude"], in: "/tmp", shell: "/bin/zsh", note: "/tmp/note", title: "2 PRs in acme/web")
-        #expect(script.contains("printf '\\033]0;%s\\007' '2 PRs in acme/web'\n"))
-        #expect(!chatScript(["claude"], in: "/tmp", shell: "/bin/zsh", note: "/tmp/note").contains("]0;"))
+        let urls = [1, 2].map { URL(string: "https://github.com/acme/web/pull/\($0)")! }
+        func script(_ title: String?) -> String {
+            chatScript(
+                ChatCommand("claude"), prompt: "", urls: urls, in: "/tmp", shell: "/bin/zsh", note: "/tmp/note",
+                title: title)
+        }
+        #expect(script("2 PRs in acme/web").contains("printf '\\033]0;%s\\007' '2 PRs in acme/web'\n"))
+        #expect(!script(nil).contains("]0;"))
     }
 }

@@ -29,7 +29,6 @@ public struct Memory: Codable, Sendable {
     public var snoozed: [Key: Snooze] = [:]
     /// PRs that came back from a snooze, and when. They have a dot until you open them.
     public var woken: [Key: Date] = [:]
-    public var chats: [Key: Chat] = [:]
     /// Where you said a repository is, by "owner/repo".
     public var folders: [String: String] = [:]
     /// The tab the list was last on. It opens there again.
@@ -50,10 +49,9 @@ public struct Memory: Codable, Sendable {
         // Missing in a list saved before your own PRs were on it.
         mineSince = try saved.decodeIfPresent(Date.self, forKey: .mineSince)
         problems = try saved.decodeIfPresent([Key: [String: Problem]].self, forKey: .problems) ?? [:]
-        // Missing in a list saved before chats and snoozes.
+        // Missing in a list saved before chats and snoozes. The chats an older list kept are left out.
         snoozed = try saved.decodeIfPresent([Key: Snooze].self, forKey: .snoozed) ?? [:]
         woken = try saved.decodeIfPresent([Key: Date].self, forKey: .woken) ?? [:]
-        chats = try saved.decodeIfPresent([Key: Chat].self, forKey: .chats) ?? [:]
         folders = try saved.decodeIfPresent([String: String].self, forKey: .folders) ?? [:]
         // Missing in a list saved before it was sorted by repository.
         tab = try saved.decodeIfPresent(Tab.self, forKey: .tab) ?? .reviews
@@ -90,7 +88,6 @@ public struct Memory: Codable, Sendable {
         // A PR that was merged, closed or no longer needs you takes its snooze with it.
         snoozed = snoozed.filter { keys.contains($0.key) }
         woken = woken.filter { keys.contains($0.key) }
-        chats = chats.filter { keys.contains($0.key) || now.timeIntervalSince($0.value.startedAt) < Chat.keep }
         wake(now: now)
     }
 

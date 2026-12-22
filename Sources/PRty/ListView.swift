@@ -145,12 +145,13 @@ private struct ListPage: View {
         header
         VStack(spacing: 0) {
             if let text = model.chatTrouble {
-                banner(text) { Button("Choose terminal") { model.turn(to: .settings) }.look(PushStyle()) }
+                banner(text) { Button("Chat settings") { model.turn(to: .settings) }.look(PushStyle()) }
             } else if let text = bannerText {
                 banner(text) { if case .limited = model.trouble {} else { checkNow } }
             } else {
                 Color.clear.frame(height: 0)
             }
+            if model.asksForLogin { LoginQuestion(model: model) }
         }
         .onGeometryChange(for: CGFloat.self) {
             $0.size.height
@@ -284,7 +285,7 @@ private struct ListPage: View {
                 SetupView(
                     title: "GitHub CLI is missing",
                     text: "PRty uses its login. Install it and sign in from a terminal, then check again.",
-                    commands: ["brew install gh", "gh auth login"], check: model.refresh)
+                    commands: ["gh auth login"], install: model.installGitHubCLI, check: model.refresh)
             } else if model.isFirstCheck {
                 Placeholder()
             } else {
@@ -905,10 +906,34 @@ private struct DoneRow: View {
 }
 
 /// How to sign in, with commands to copy.
+/// Asked once, at the top of the list: PRty never adds itself to the apps that open at login without asking.
+private struct LoginQuestion: View {
+    var model: AppModel
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Open PRty when you log in?").fontWeight(.semibold)
+                Text("You can change it in Settings.").font(.system(size: 12)).foregroundStyle(theme.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+            // Two plain buttons: neither answer is the expected one.
+            Button("Open at login") { model.answerLogin(opens: true) }.look(PushStyle())
+            Button("Not now") { model.answerLogin(opens: false) }.look(PushStyle())
+        }
+        .environment(\.theme, theme.onNote)
+        .padding(.init(top: 8, leading: 12, bottom: 8, trailing: 8)).background(theme.note, in: .rect(cornerRadius: 8))
+        .padding(.init(top: 6, leading: 6, bottom: 2, trailing: 6))
+    }
+}
+
 private struct SetupView: View {
     var title: String
     var text: String
     var commands: [String]
+    /// Opens GitHub's page on how to install GitHub CLI, for every system and package manager.
+    var install: (() -> Void)? = nil
     var check: () -> Void
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var isStill
@@ -919,6 +944,22 @@ private struct SetupView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.system(size: 15, weight: .bold))
                 Text(text).lineSpacing(2).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            if let install {
+                HStack {
+                    Text("Install GitHub CLI").font(.system(size: 12))
+                    Spacer()
+                    Button(action: install) {
+                        HStack(spacing: 6) {
+                            Text("How to install")
+                            Icon(kind: .open, size: 12)
+                        }
+                    }
+                    .look(PushStyle(end: 9)).environment(\.theme, theme.onNote).help(
+                        "Opens GitHub CLI’s page on GitHub")
+                }
+                .padding(.init(top: 6, leading: 12, bottom: 6, trailing: 6)).background(
+                    theme.note, in: .rect(cornerRadius: 13))
             }
             ForEach(commands, id: \.self) { command in
                 HStack {

@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <!-- Chat drives Terminal, iTerm and Ghostty with AppleScript, through osascript. -->
+  <!-- Chat selects a chat's tab in Ghostty, Terminal and iTerm, and opens chats in Ghostty, with AppleScript. -->
   <key>com.apple.security.automation.apple-events</key><true/>
 </dict>
 </plist>

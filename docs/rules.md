@@ -140,7 +140,7 @@ Right-click a row, with two fingers or with Control, or press `⌘.` on the sele
 | Entry | Key | When |
 |---|---|---|
 | **Open on GitHub**, or **Open the comment**, or **Open the mention** | `↵` | Always. The same as a click on the row |
-| **Chat**, or **Resume Chat** | `⌘↵` | Always |
+| **Chat**, or **Resume Chat** while its window is open | `⌘↵` | Always |
 | **Snooze 24 hours**, or **Wake now** on a snoozed row | `⌘⌫` | Reviews only, the rows of Reviewed too |
 | **Clear news** | `⌫` | Always, but dimmed if the row has nothing new |
 | **Copy link** | `⌘C` | Always, below a line |
@@ -160,15 +160,20 @@ Right-click a row, with two fingers or with Control, or press `⌘.` on the sele
 
 ### Chat
 
-- Opens a terminal in your local checkout of the PR's repository and starts `claude` and tells it to wait, so nothing happens before you ask: `Context only. Reply "OK" and wait for my instructions.`, then the link of the PR and, if GitHub has it in a stack, `It is part of the stack #12.`
+- Opens a terminal in your local checkout of the PR's repository and runs the chat command from Settings there.
+- The command is yours, such as `claude {prompt}`, `codex {prompt}` or `aider`. `{prompt}` is the first message and `{url}` the link of the PR. A command with neither gets the first message at the end, so `claude` alone works too.
+- Empty, as it is at first, the command is a plain shell in the checkout, with the link above it. PRty knows no chat CLI by name.
+- The first message is a setting too. At first it tells the chat to wait, so nothing happens before you ask: `Context only. Reply "OK" and wait for my instructions.`, then the link. `{url}` in it is the link, or the link goes at the end. If GitHub has the PR in a stack, `It is part of the stack #12.` follows. Empty, it is that first message again.
+- The first message and the link reach your shell only as variables, `"$PRTY_PROMPT"` and `"$PRTY_URL"`, never as part of the command (rule 8 in `SECURITY.md`). So a placeholder has to be a word of its own: Settings says so under a command like `claude '{prompt}'` or `aider --message={prompt}`, and no chat starts with it. The list says why.
 - The first chat about a repository asks where its checkout is, and checks by its git remotes that it is one. PRty remembers the folder. If it is gone later, or no longer a checkout of the repository, it asks again.
 - Settings lists the folders under **Checkouts**. **Add…** takes any checkout and keeps it for every GitHub repository its remotes name, such as a fork and the one it came from. A folder that is not a checkout of a GitHub repository is refused. Removing one makes the next chat about it ask again.
-- Once a PR has a chat, the menu says **Resume Chat**. If its window is still open, that window comes to the front. If not, `claude --resume` goes on with the same session, in the folder it started in.
-- Settings can name another command. It gets the same text as its last argument. PRty cannot resume those, so the menu says Resume Chat only while the window is open.
+- While the window of a PR's chat is open, the menu says **Resume Chat**. In Ghostty, Terminal and iTerm it selects the chat's tab, found by the terminal device (tty) the chat's script writes down, and brings it to the front. Other terminals only come to the front, and which of their windows is on top is up to them. So does a terminal that macOS doesn't let PRty control. Once it is closed, the next chat is a new one. PRty keeps nothing about a chat, so it never goes on with an old one: each chat CLI does that its own way.
 - The list closes, unless it is pinned, because the terminal takes over. If the terminal does not open, the list comes back and says why, with a button to Settings.
 - **Terminal**: "Automatic" is the app that opens scripts on your Mac. You can pick another app, or write your own command: the chat goes where it says `{chat}`, or at the end.
-- In Ghostty a chat is a new tab of the front window, or a window if there is none. In other terminals it is whatever they do with a script, mostly a window: opening a tab would take separate code for each app.
-- Ghostty is told to open the chat through AppleScript, and Terminal and iTerm to bring its window back, so macOS asks once if PRty may control them. Other apps open the script as a file.
+- In Ghostty a chat is a new tab of the front window, or a window if there is none. PRty asks Ghostty for it with AppleScript, so Ghostty doesn't ask "Allow Ghostty to execute…?" first. If macOS doesn't let PRty control Ghostty, the script opens the usual way, and Ghostty asks.
+- Other terminals get the chat's script the way Finder would hand it to them, so a chat is whatever they do with a script, mostly a new window, and some ask before they run one. Opening a tab would take separate code for each app. Settings says so. Your own command runs as it is.
+- macOS asks once if PRty may control Ghostty, Terminal or iTerm, the first time PRty needs to. Rule 9 in `SECURITY.md` says why, what that risks, and how to turn it off.
+- The script has no extension, so only terminals say they open it, and only they are in the list. Editors say they open `.command` files too.
 
 ### Snooze
 
@@ -221,7 +226,7 @@ To open, chat about, snooze, clear or copy several PRs at once.
 - `↵`, `⌫`, `⌘⌫` and `⌘.` act on all selected rows when the cursor is on one of them, as the menu does. Elsewhere they act on the row under the cursor.
 - `⌘C` and `⌘↵` take the selection wherever the cursor is.
   - `⌘C` copies the links, one per line, and the footer says "3 links copied". The selection stays.
-  - `⌘↵` opens one new chat with all the links, in the checkout of the repository: `Context only. Reply "OK" and wait for my instructions.`, then the links. Its window is called "3 PRs in acme/web". It is never resumed, and a chat about one of the PRs stays its own.
+  - `⌘↵` opens one new chat about all of them, in the checkout of the repository. In the first message `{url}` is all the links, one per line. In the chat command it is all of them as one word, with a space between them. Its window is called "3 PRs in acme/web". It is never resumed, and a chat about one of the PRs stays its own.
 - After opening, chatting, snoozing or clearing several rows, nothing is selected.
 - The first `esc` unselects all and the next one closes the list. A pinned list only unselects.
 - Switching tabs or closing the list unselects all. Folding a repository, or closing Reviewed or Merged, unselects its rows. A PR that leaves the list on a refresh leaves the selection.
@@ -279,10 +284,17 @@ From top to bottom:
 - **Feedback**, see below.
 - **General**: open at login; the shortcut that opens the list; how often to check GitHub; how long a snooze lasts; how long merged PRs show; the GitHub account.
 - **Indicator**, on a Mac with a notch: show the count at the notch, glow when something new arrives, and a button that shows the glow for 7 seconds, to see it without waiting for news. A Mac without a notch leaves these out, and they stay as they were for a screen with one.
-- **Chat**: the chat command, the terminal, and the checkouts.
+- **Chat**: the chat command, the first message, the terminal, and the checkouts.
 - **Keyboard shortcuts**: every key of the list, folded. A click opens the section and scrolls to it. It is folded again the next time you open Settings.
 
 On a small screen it scrolls.
+
+### Open at login
+
+- PRty never adds itself to the apps that open at login without asking.
+- The first time it runs from Applications, the list opens and asks at the top: "Open PRty when you log in?", with **Open at login** and **Not now**. Neither is the expected answer, so both look the same.
+- Either answer is for good. The question also goes away once you use the switch in Settings, and it never comes back.
+- A build outside Applications, such as `.build/PRty.app`, is never asked: macOS would open a copy that can be gone or replaced.
 
 ### Feedback
 
@@ -357,8 +369,9 @@ Things move to show what happened, and stay out of the way of your keys.
 
 The rules are in `SECURITY.md`. This is how the app keeps some of them.
 
-- `script/bundle.sh` signs the app with the hardened runtime, so other programs can't load their code into it (rule 7). Its one entitlement, `com.apple.security.automation.apple-events`, lets Chat drive the terminal with AppleScript. Without it, macOS would not let Chat do that.
-- Only pages on `https://github.com` open in the browser (rule 8): a PR, a comment, a stack, and the page for feedback. Every link goes through `isGitHubPage` in `Browser.swift`, the one place that opens links. Another scheme, host or port, or a name before the host, is refused, and the footer says "Only links to GitHub open" for a moment. `api.github.com` and `gist.github.com` are refused too: neither has a page PRty needs.
+- `script/bundle.sh` signs the app with the hardened runtime, so other programs can't load their code into it (rule 7). Its one entitlement, `com.apple.security.automation.apple-events`, lets Chat control the terminal with AppleScript. `script/check-rules.sh` fails on any other entitlement.
+- Chat uses AppleScript for two things only (rule 9): to select a chat's tab in Ghostty, Terminal and iTerm, and to open a chat in Ghostty. `TerminalScript.swift` writes the AppleScript, and its tests check that it does nothing else. `Terminal.swift` runs it. `script/check-rules.sh` fails if other code runs `osascript` or sends Apple events, if other code writes `tell application`, and on AppleScript that types into a terminal or runs something.
+- Only pages on `https://github.com` open in the browser (rule 8): a PR, a comment, a stack, the page for feedback, and GitHub CLI's page on how to install it. Every link goes through `isGitHubPage` in `Browser.swift`, the one place that opens links. Another scheme, host or port, or a name before the host, is refused, and the footer says "Only links to GitHub open" for a moment. `api.github.com` and `gist.github.com` are refused too: neither has a page PRty needs.
 - The requests with the token follow a redirect only to `api.github.com`, and those for profile pictures only to `*.githubusercontent.com` (rules 2 and 4). Any other redirect is refused, and the request fails. Pictures are kept in memory while the app runs, never on disk.
 
 ## Stack
@@ -379,3 +392,4 @@ The open list casts a large, soft shadow in three layers, strongest below it. It
 - Enter closes the list, unless it is pinned, because the browser takes over.
 - A snooze is silent for a new mention or comment too.
 - Chats start in the checkout as it is. The PR's branch is not checked out first.
+- The chat command is empty: a plain shell. Your chat CLI is one setting away.

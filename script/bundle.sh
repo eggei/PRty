@@ -3,8 +3,8 @@
 # runs it on this machine. It needs Xcode 16 or newer. script/check.sh has to pass first.
 #
 # It is signed with the hardened runtime, so other programs can't load their code into it
-# (rule 7 in SECURITY.md). Its one entitlement, in script/PRty.entitlements, lets Chat drive
-# the terminal with AppleScript.
+# (rule 7 in SECURITY.md). Its one entitlement, in script/PRty.entitlements, lets Chat control
+# the terminal with AppleScript (rule 9).
 #
 #   script/bundle.sh            build the bundle
 #   script/bundle.sh --install  also copy it to /Applications
@@ -64,7 +64,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSAppleEventsUsageDescription</key><string>Chat opens a window in your terminal, and brings it back to the front.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Chat brings the tab of a chat back to the front, and opens new chats in Ghostty.</string>
 </dict>
 </plist>
 PLIST

@@ -67,6 +67,8 @@ final class AppModel {
     private(set) var recording = Recording.off
     private(set) var opensAtLogin = false
     private(set) var loginNeedsApproval = false
+    /// You answered whether PRty opens at login, at the top of the list or in Settings.
+    private(set) var askedForLogin: Bool { didSet { defaults.set(askedForLogin, forKey: "askedForLogin") } }
     var hasNotch = true
 
     var atNotch: Bool {
@@ -82,7 +84,10 @@ final class AppModel {
         }
     }
     private(set) var shortcut: Shortcut
+    /// Empty is a plain shell.
     var chatCommand: String { didSet { defaults.set(chatCommand, forKey: "chatCommand") } }
+    /// What `{prompt}` is in the chat command. Empty is the standard one.
+    var firstMessage: String { didSet { defaults.set(firstMessage, forKey: "firstMessage") } }
     private(set) var terminal: TerminalChoice { didSet { defaults.set(terminal.saved, forKey: "terminal") } }
     var ownTerminal: String { didSet { defaults.set(ownTerminal, forKey: "ownTerminal") } }
     var nap: Nap { didSet { defaults.set(nap.rawValue, forKey: "nap") } }
@@ -145,16 +150,28 @@ final class AppModel {
     @ObservationIgnored var useShortcut: (Shortcut?) -> Bool = { _ in true }
     /// Opens a link in the browser. False when it is not a page on GitHub, and nothing opened.
     @ObservationIgnored var visit: (URL) -> Bool = { Browser.open($0) }
+    /// Adds PRty to the apps that open at login, or takes it away.
+    @ObservationIgnored var register: (Bool) -> Void = { opens in
+        if opens { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
+    }
+    /// macOS opens an app at login only from where it stays. A build somewhere else is never asked about it.
+    private(set) var isInstalled: Bool
 
-    init(saved: Saved = .load(), defaults: UserDefaults = .standard, github: GitHub = GitHub()) {
+    init(
+        saved: Saved = .load(), defaults: UserDefaults = .standard, github: GitHub = GitHub(),
+        isInstalled: Bool = AppModel.runsFromApplications
+    ) {
         self.saved = saved
         self.defaults = defaults
+        self.isInstalled = isInstalled
+        askedForLogin = defaults.bool(forKey: "askedForLogin")
         atNotch = defaults.object(forKey: "atNotch") as? Bool ?? false
         glows = defaults.object(forKey: "glows") as? Bool ?? true
         shortcut =
             defaults.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
             ?? .standard
-        chatCommand = defaults.string(forKey: "chatCommand") ?? ChatCommand.standard
+        chatCommand = defaults.string(forKey: "chatCommand") ?? ""
+        firstMessage = defaults.string(forKey: "firstMessage") ?? FirstMessage.standard
         terminal = TerminalChoice(defaults.string(forKey: "terminal"))
         ownTerminal = defaults.string(forKey: "ownTerminal") ?? ""
         nap = Nap(rawValue: defaults.integer(forKey: "nap")) ?? .day
@@ -368,6 +385,12 @@ final class AppModel {
         guard let url = feedbackURL else { return }
         guard visit(url) else { return refuseLink() }
         feedback = ""
+        close()
+    }
+
+    /// Without GitHub CLI: its page on how to install it, in the browser.
+    func installGitHubCLI() {
+        guard visit(gitHubCLIInstall) else { return refuseLink() }
         close()
     }
 
@@ -704,45 +727,41 @@ final class AppModel {
 
     private func keepSelection() { selection.keep(Set(walk.map(\.id))) }
 
-    private func canResume(_ key: Key) -> Bool {
-        openChats.contains(key) || ChatCommand(chatCommand).resumes && known(key) != nil
+    /// Only a chat whose window is still open: it comes to the front again.
+    private func canResume(_ key: Key) -> Bool { openChats.contains(key) }
+
+    /// The PRs on the list whose chat still has its window.
+    private func findOpenChats() { openChats = Set(saved.snapshot.keys.filter(Terminal.isOpen)) }
+
+    /// A chat command that can't be used starts nothing, and the list says why. Settings says it too.
+    private func refuses(_ command: ChatCommand) -> Bool {
+        guard let problem = command.problem else { return false }
+        chatTrouble = "The chat command can’t be used. \(problem)"
+        return true
     }
 
-    /// The chat Claude Code can go on with.
-    private func known(_ key: Key) -> Chat? {
-        saved.memory.chats[key].flatMap {
-            $0.session != nil && $0.folder.map(FileManager.default.fileExists(atPath:)) == true ? $0 : nil
-        }
-    }
-
-    private func findOpenChats() { openChats = Set(saved.memory.chats.keys.filter(Terminal.isOpen)) }
-
-    /// Brings the PR's chat to the front, goes on with it, or starts one.
+    /// Brings the PR's chat to the front, or starts one.
     private func chat(about row: Row) {
         let key = row.id
         let command = ChatCommand(chatCommand)
         let tab = tab
-        let old = command.resumes ? known(key) : nil
-        let prompt = chatPrompt(row.subject.url, stack: saved.snapshot.stack(of: key))
+        let prompt = chatPrompt(firstMessage, urls: [row.subject.url], stack: saved.snapshot.stack(of: key))
+        if !canResume(key), refuses(command) { return }
         withdrawOffer()
         close()
         Task {
             if await Terminal.show(key, else: terminal) { return }
-            var folder = old?.folder
-            if folder == nil { folder = await Checkout.find(key.repo, chosen: checkout(of: key.repo, in: folders)) }
+            var folder = await Checkout.find(key.repo, chosen: checkout(of: key.repo, in: folders))
             if folder == nil {
                 folder = await Checkout.ask(key.repo)
                 keep(folder, for: key.repo)
             }
             guard let folder else { return comeBack(to: key, on: tab) }
-            let chat = Chat(startedAt: .now, session: command.resumes ? old?.session ?? UUID() : nil, folder: folder)
             do {
                 try await Terminal.start(
-                    [key], command.lines(prompt, chat: chat, isAgain: old != nil), folder: folder, in: terminal,
+                    [key], command, prompt: prompt, urls: [row.subject.url], folder: folder, in: terminal,
                     own: ownTerminal)
-                saved.memory.chats[key] = chat
-                findOpenChats()
-                write()
+                openChats.insert(key)
             } catch {
                 comeBack(to: key, on: tab)
                 chatTrouble =
@@ -751,13 +770,15 @@ final class AppModel {
         }
     }
 
-    /// One new chat with the links of several PRs, in the checkout of their repository. It is never resumed, so it is not kept.
+    /// One new chat with the links of several PRs, in the checkout of their repository. It never comes back.
     private func chat(about rows: [Row]) {
         let repo = rows[0].id.repo
         let keys = rows.map(\.id)
+        let urls = rows.map(\.subject.url)
         let tab = tab
         let command = ChatCommand(chatCommand)
-        let lines = command.lines(chatPrompt(rows.map(\.subject.url)), chat: nil, isAgain: false)
+        let prompt = chatPrompt(firstMessage, urls: urls)
+        if refuses(command) { return }
         withdrawOffer()
         close()
         Task {
@@ -769,8 +790,8 @@ final class AppModel {
             guard let folder else { return comeBack(to: keys[0], on: tab) }
             do {
                 try await Terminal.start(
-                    keys, lines, title: chatTitle(count: keys.count, repo: repo), folder: folder, in: terminal,
-                    own: ownTerminal)
+                    keys, command, prompt: prompt, urls: urls, title: chatTitle(count: keys.count, repo: repo),
+                    folder: folder, in: terminal, own: ownTerminal)
             } catch {
                 comeBack(to: keys[0], on: tab)
                 chatTrouble =
@@ -1071,20 +1092,26 @@ final class AppModel {
         return true
     }
 
-    /// On by default: asked for once, the first time the installed app runs.
-    func openAtLoginByDefault() {
+    /// In /Applications, or in Applications in your home folder.
+    static var runsFromApplications: Bool {
         let folders = [URL.applicationDirectory, URL.homeDirectory.appending(path: "Applications")].map {
             $0.standardizedFileURL.path + "/"
         }
-        guard !defaults.bool(forKey: "askedForLogin"),
-            folders.contains(where: { Bundle.main.bundleURL.standardizedFileURL.path.hasPrefix($0) })
-        else { return }
-        defaults.set(true, forKey: "askedForLogin")
-        setOpensAtLogin(true)
+        return folders.contains { Bundle.main.bundleURL.standardizedFileURL.path.hasPrefix($0) }
+    }
+
+    /// The question at the top of the list, until you answer it once. Never for a build that macOS can't open at login.
+    var asksForLogin: Bool { isInstalled && !askedForLogin }
+
+    /// The answer to the question at the top of the list. Either one is for good: Settings can change it later.
+    func answerLogin(opens: Bool) {
+        askedForLogin = true
+        if opens { setOpensAtLogin(true) }
     }
 
     func setOpensAtLogin(_ opens: Bool) {
-        if opens { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
+        askedForLogin = true
+        register(opens)
         readLoginItem()
         if loginNeedsApproval, opens, isOpen { SMAppService.openSystemSettingsLoginItems() }
     }
@@ -1109,8 +1136,9 @@ final class AppModel {
 
     func pretend(
         trouble: Trouble? = nil, isChecking: Bool = false, recording: Recording = .off, opensAtLogin: Bool = true,
-        checkedAt: Date? = .now, chatTrouble: String? = nil, hasCopied: Bool = false
+        checkedAt: Date? = .now, chatTrouble: String? = nil, hasCopied: Bool = false, asksForLogin: Bool = false
     ) {
+        (isInstalled, askedForLogin) = (asksForLogin, !asksForLogin)
         footnote = hasCopied ? Footnote(text: "Link copied", isDone: true) : nil
         self.chatTrouble = chatTrouble
         self.trouble = trouble
