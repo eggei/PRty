@@ -35,4 +35,4 @@ Set `PRTY_HOME` to an empty folder to try the app without touching your saved li
 
 ## License
 
-[Apache License 2.0](LICENSE). See [NOTICE](NOTICE). To report a security problem, or to read the rules PRty keeps, see [SECURITY.md](SECURITY.md).
+[MIT License](LICENSE). To report a security problem, or to read the rules PRty keeps, see [SECURITY.md](SECURITY.md).
