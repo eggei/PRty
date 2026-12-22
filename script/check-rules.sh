@@ -67,16 +67,25 @@ never 6 "the screen is captured, which needs Screen Recording" \
   'ScreenCaptureKit|SCStream|SCShareable|SCScreenshot|CGWindowListCreateImage|CGDisplayCreateImage|CGDisplayStream|ScreenCaptureAccess'
 never 6 "a privacy setting is opened or read" 'Privacy_|com\.apple\.TCC|TCC\.db|x-apple\.systempreferences'
 
-# Rule 7: the app is signed with the hardened runtime and no entitlements. These are scripts, not in the copy.
+# Rule 7: the app is signed with the hardened runtime, and its one entitlement lets Chat control your terminal.
+# These are scripts, not in the copy.
 signs=$(grep -nE '(^|[^[:alnum:]])codesign .*(--sign|-s) ' "$root/script/bundle.sh")
 [ -n "$signs" ] || report 7 "script/bundle.sh does not sign the app" script/bundle.sh
 found=$(grep -vE -- '--options[ =]runtime' <<<"$signs")
 [ -z "$found" ] || report 7 "the app is signed without the hardened runtime" "$found"
-found=$(cd "$root" && grep -rnHF --exclude=check-rules.sh -- --entitlements script)
-[ -z "$found" ] || report 7 "the app is signed with entitlements" "$found"
+found=$(cd "$root" && grep -rnHE --exclude=check-rules.sh -- '--entitlements' script | grep -vE -- '--entitlements script/PRty\.entitlements( |$)')
+[ -z "$found" ] || report 7 "the app is signed with entitlements from another file" "$found"
 # Not in hidden folders, such as .build, or other checkouts in .claude/worktrees.
-found=$(cd "$root" && find . -name '.?*' -prune -o -name '*.entitlements' -print)
-[ -z "$found" ] || report 7 "there is a file of entitlements" "$found"
+entitlements=$(cd "$root" && find . -name '.?*' -prune -o -name '*.entitlements' -print)
+found=$(grep -vxF ./script/PRty.entitlements <<<"$entitlements")
+[ -z "$found" ] || report 7 "there is another file of entitlements" "$found"
+if [ -e "$root/script/PRty.entitlements" ]; then
+  found=$(cd "$root" && grep -nHE 'com\.apple\.security\.(cs\.|get-task-allow)' script/PRty.entitlements)
+  [ -z "$found" ] || report 7 "an entitlement lets other programs in" "$found"
+  found=$(cd "$root" && grep -noHE '<key>[^<]*</key>' script/PRty.entitlements |
+    grep -vF '<key>com.apple.security.automation.apple-events</key>')
+  [ -z "$found" ] || report 7 "an entitlement other than the one for Apple events" "$found"
+fi
 
 # Rule 8: GitHub text is never run as a command, and only https://github.com links open.
 # Browser.swift checks each link before it opens it. Terminal.swift opens the chat's own script.
@@ -85,9 +94,15 @@ found=$(grep -rnHE --include='*.swift' \
   grep -v '^Sources/PRty/Browser\.swift:' | grep -vF 'NSWorkspace.shared.open([script], withApplicationAt: app,')
 [ -z "$found" ] || report 8 "a link can open without the check in Browser.swift" "$found"
 
-# Rule 9: it never scripts or controls other apps. Your terminal opens the chat the normal way.
-never 9 "another app is scripted or sent Apple events" \
-  'osascript|NSAppleScript|OSAScript|NSAppleEventDescriptor|AESend|ScriptingBridge|SBApplication'
-
+# Rule 9: Chat controls your terminal with AppleScript only to select a chat's tab, or to open a chat in Ghostty.
+# Terminal.swift runs the AppleScript, and TerminalScript.swift writes it: no other code does either. AppleScript
+# does not mind capitals.
+# shellcheck disable=SC2086 # $code is a list, so it must be split.
+only() { local found; found=$(grep -rnHiE --include='*.swift' -e "$3" $code | grep -v "^${4//./\\.}:"); [ -z "$found" ] || report "$1" "$2" "$found"; }
+only 9 "another app is scripted or sent Apple events outside Terminal.swift" \
+  'osascript|NSAppleScript|OSAScript|NSAppleEventDescriptor|AESend|ScriptingBridge|SBApplication' Sources/PRty/Terminal.swift
+only 9 "AppleScript is written outside TerminalScript.swift" 'tell +application' Sources/PRtyCore/TerminalScript.swift
+only 9 "a terminal is told to type or run something" \
+  'do +script|write +text|input +text|keystroke|key +code|do +shell +script|System +Events' -
 [ "$failed" = 0 ] || { echo "See the rules of PRty in SECURITY.md."; exit 1; }
 echo "The code keeps the security rules."

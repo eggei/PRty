@@ -41,6 +41,7 @@ enum Terminal {
         return [first] + all.filter { $0 != first }
     }
     static var standard: URL? { NSWorkspace.shared.urlForApplication(toOpen: .unixExecutable) }
+    static func isGhostty(_ app: URL) -> Bool { Bundle(url: app)?.bundleIdentifier == TerminalScript.ghostty }
     static func name(_ app: URL) -> String {
         FileManager.default.displayName(atPath: app.path).replacingOccurrences(of: ".app", with: "")
     }
@@ -98,7 +99,11 @@ enum Terminal {
             }
             app = url
         }
-        // Some terminals ask before they run it. That is theirs to ask: PRty never controls another app.
+        // Ghostty asks before it opens a script, every time. Asked by AppleScript, it does not. Where macOS doesn't
+        // let PRty control Ghostty, it opens the script as a file, and Ghostty asks.
+        if isGhostty(app), await osascript(TerminalScript.open(inGhostty: script.path)) == "yes" {
+            return
+        }
         do {
             _ = try await NSWorkspace.shared.open([script], withApplicationAt: app, configuration: .init())
         } catch {
@@ -107,20 +112,32 @@ enum Terminal {
         }
     }
 
+    /// What the AppleScript returns, or nil when it fails. macOS may first ask you if PRty may control the app.
+    private static func osascript(_ script: [String]) async -> String? {
+        await CLI.run("/usr/bin/osascript", script.flatMap { ["-e", $0] }, seconds: 60)
+    }
+
     // MARK: Windows that are still open
+
+    private struct Window {
+        var process: pid_t
+        /// The terminal device of the window, such as `/dev/ttys004`. Nil when the script had none.
+        var tty: String?
+    }
 
     static func isOpen(_ key: Key) -> Bool { window(key) != nil }
 
-    /// The process of the script, as it wrote it down, unless it is gone. A later one can have the same number, but
-    /// it started after the note.
-    private static func window(_ key: Key) -> pid_t? {
+    /// What the script wrote down, unless its process is gone. A later one can have the same number, but it started
+    /// after the note.
+    private static func window(_ key: Key) -> Window? {
         let note = note(key)
         guard let words = try? String(contentsOf: note, encoding: .utf8).split(whereSeparator: \.isWhitespace),
             let first = words.first, let process = pid_t(first),
             let written = (try? FileManager.default.attributesOfItem(atPath: note.path))?[.modificationDate] as? Date,
             let started = info(process)?.kp_proc.p_starttime, Double(started.tv_sec) <= written.timeIntervalSince1970
         else { return nil }
-        return process
+        let tty = words.count > 1 && words[1].hasPrefix("/dev/") ? String(words[1]) : nil
+        return Window(process: process, tty: tty)
     }
 
     private static func info(_ process: pid_t) -> kinfo_proc? {
@@ -143,12 +160,18 @@ enum Terminal {
         return nil
     }
 
-    /// Brings the terminal of a chat to the front. False when its window is closed. Which of the terminal's windows
-    /// comes first is up to the terminal: finding the one window would mean controlling the app.
+    /// Brings the tab of a chat to the front, in Ghostty, Terminal and iTerm. Other terminals only come to the front
+    /// themselves. False when its window is closed.
     static func show(_ key: Key, else choice: TerminalChoice) async -> Bool {
-        guard let process = window(key) else { return false }
+        guard let window = window(key) else { return false }
         let chosen: URL? = if case .app(let url) = choice { url } else if choice == .automatic { standard } else { nil }
-        guard let app = Self.app(of: process)?.bundleURL ?? chosen else { return true }
+        guard let app = Self.app(of: window.process)?.bundleURL ?? chosen else { return true }
+        if let tty = window.tty, let script = TerminalScript.focus(tty, in: Bundle(url: app)?.bundleIdentifier),
+            await osascript(script) == "yes"
+        {
+            return true
+        }
+        // Not a terminal that can be asked for one tab, or macOS doesn't let PRty ask.
         _ = try? await NSWorkspace.shared.openApplication(at: app, configuration: .init())
         return true
     }

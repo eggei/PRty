@@ -44,8 +44,8 @@ public func chatPrompt(_ message: String, urls: [URL], stack: Int? = nil) -> Str
     return [text, stack.map { "It is part of the stack #\($0)." }].compactMap { $0 }.joined(separator: "\n\n")
 }
 
-/// The script a terminal runs, in `folder`. `note` holds its process while the window is open. `title` names the
-/// window, if the terminal lets it.
+/// The script a terminal runs, in `folder`. `note` holds its process and terminal device while the window is open.
+/// `title` names the window, if the terminal lets it.
 ///
 /// The prompt and the links are only ever in variables. This script quotes them itself, and your shell gets the
 /// command from Settings with `"$PRTY_PROMPT"` and `"$PRTY_URL"` in it, so no text from GitHub is part of a command.
@@ -61,7 +61,7 @@ public func chatScript(
     return """
         #!/bin/sh
         # Written by PRty for one chat, and again for the next one.
-        printf '%s\\n' "$$" > \(shellQuoted(note))\(title.map { "\nprintf '\\033]0;%s\\007' \(shellQuoted($0))" } ?? "")
+        printf '%s %s\\n' "$$" "$(tty)" > \(shellQuoted(note))\(title.map { "\nprintf '\\033]0;%s\\007' \(shellQuoted($0))" } ?? "")
         trap 'rm -f \(shellQuoted(note).replacingOccurrences(of: "'", with: "'\\''"))' EXIT
         trap : INT
         PRTY_PROMPT=\(shellQuoted(prompt))

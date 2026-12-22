@@ -278,16 +278,21 @@ struct SettingsPage: View {
     @ViewBuilder private var terminal: some View {
         @Bindable var model = model
         let standard = Terminal.standard.map(Terminal.name)
+        // Ghostty asks before it runs a script, unless PRty may control it. Then a chat is a new tab.
+        let asks = { (app: URL) in
+            Terminal.isGhostty(app)
+                ? "If macOS lets PRty control Ghostty, chats open in a new tab without Ghostty’s question."
+                : "Some terminals ask before they run a script."
+        }
         let (button, text) =
             switch model.terminal {
             case .automatic:
                 (
                     "Automatic",
-                    standard.map { "Your Mac opens scripts with \($0). Some terminals ask before they run one." }
+                    Terminal.standard.map { "Your Mac opens scripts with \(Terminal.name($0)). \(asks($0))" }
                         ?? "No terminal was found on this Mac."
                 )
-            case .app(let app):
-                (Terminal.name(app), "Every chat opens here. Some terminals ask before they run a script.")
+            case .app(let app): (Terminal.name(app), "Every chat opens here. \(asks(app))")
             case .own: ("My command", "Write {chat} where the chat goes, or it goes at the end.")
             }
         VStack(spacing: 8) {
