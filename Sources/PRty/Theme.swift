@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The look of the logo: flat, black on white or white on black, and two colors. Orange is Reviews, teal is Mine.
+/// The look of the logo: flat, black on white or white on black. The two colors are those of the tabs: orange is Reviews, teal is Mine.
 struct Theme {
     var ink, muted, line, background, selected, key, keyLine, good, bad, rail, dash, on, off, bone, ring, button, note,
         goodNews, badNews, goodTint, badTint, calmTint, calm, track, thumb: Color

@@ -1,11 +1,12 @@
 import AppKit
 import SwiftUI
 
-/// The logo: a raccoon whose eyes and nose are a pull request, two branches that end in one. All of it is on a grid with y going down.
+/// The logo: a raccoon whose eyes and nose are a pull request, two branches that end in one. It has one color.
+/// All of it is on a grid with y going down.
 enum Logo {
-    /// Reviews: the left eye, and all that waits on you.
+    /// Reviews: all that waits on you.
     static let orange = NSColor(hex: 0xe06a2c)
-    /// Mine: the right eye, and the news on your own PRs.
+    /// Mine: the news on your own PRs.
     static let teal = NSColor(hex: 0x00b4c5)
     /// The dark of the logo and of the app.
     static let black = NSColor(hex: 0x111111)
@@ -27,8 +28,6 @@ enum Logo {
     /// Black on light: an outline around the head, so that the face is as large as on dark, and the mask is filled.
     static let faceOnLight = head.lined(80).subtracting(head.union(head.lined(44))).union(mask.subtracting(graph))
     static func face(isDark: Bool) -> Path { isDark ? faceOnDark : faceOnLight }
-
-    static let leftEye = circles([(182, 262)], radius: 29), rightEye = circles([(330, 262)], radius: 29)
 
     /// "PRty", drawn like the logo.
     static let name: Path = {
@@ -89,8 +88,6 @@ enum Logo {
         context.scaleBy(x: size, y: -size)
         context.translateBy(x: -256, y: -270)
         fill(faceOnDark, .white)
-        fill(leftEye, orange)
-        fill(rightEye, teal)
         return bitmap.representation(using: .png, properties: [:])
     }
 }
@@ -109,20 +106,22 @@ struct Drawing: Shape {
     }
 }
 
-/// The raccoon alone, in one color.
-struct FaceView: View {
-    var width: CGFloat
-    var isDark: Bool
+/// The logo with the name, and the version of the app: at the bottom left of every page.
+struct Brand: View {
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        Drawing(path: Logo.face(isDark: isDark), box: Logo.faceBox).frame(
-            width: width, height: width * Logo.faceBox.height / Logo.faceBox.width
-        ).accessibilityHidden(true)
+        HStack(spacing: 7) {
+            LogoView(height: 18)
+            Text(AppModel.version).font(.system(size: 12)).monospacedDigit().foregroundStyle(theme.muted).fixedSize()
+        }
+        .foregroundStyle(theme.ink).accessibilityElement(children: .ignore).accessibilityLabel(
+            "PRty \(AppModel.version)")
     }
 }
 
 /// The logo with the name.
-struct LogoView: View {
+private struct LogoView: View {
     var height: CGFloat
     @Environment(\.colorScheme) private var scheme
 
@@ -130,11 +129,8 @@ struct LogoView: View {
         ZStack {
             Drawing(path: Logo.face(isDark: scheme == .dark), box: Logo.box)
             Drawing(path: Logo.name, box: Logo.box)
-            Drawing(path: Logo.leftEye, box: Logo.box).fill(Color(nsColor: Logo.orange))
-            Drawing(path: Logo.rightEye, box: Logo.box).fill(Color(nsColor: Logo.teal))
         }
         .frame(width: height * Logo.box.width / Logo.box.height, height: height)
-        .accessibilityElement(children: .ignore).accessibilityLabel("PRty")
     }
 }
 

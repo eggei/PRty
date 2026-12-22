@@ -102,6 +102,8 @@ final class AppModel {
     }
     /// What you write under Feedback in Settings, until it is on GitHub's page.
     var feedback = ""
+    /// The keys go to that text.
+    var isAtFeedback = false
     var interval: Interval {
         didSet {
             defaults.set(interval.rawValue, forKey: "interval")
@@ -233,7 +235,16 @@ final class AppModel {
     }
 
     /// Goes to Settings, or back to the list.
-    func turn(to new: Page) { move { (page, showsKeyList) = (new, false) } }
+    func turn(to new: Page) {
+        isAtFeedback = false
+        move { (page, showsKeyList) = (new, false) }
+    }
+
+    /// To the text under Feedback in Settings, from anywhere in the app.
+    func writeFeedback() {
+        if page != .settings { turn(to: .settings) }
+        isAtFeedback = true
+    }
 
     func toggleKeyList() { move(waits: showsKeyList) { showsKeyList.toggle() } }
 
@@ -978,6 +989,11 @@ final class AppModel {
             }
             return true
         }
+        // Not ⌘F, which finds things everywhere else.
+        if flags == [.command, .shift], letter == "f" {
+            writeFeedback()
+            return true
+        }
         guard flags.isEmpty || flags == .shift else { return false }
         if event.keyCode == 53 {
             // A menu that is open takes esc itself.
@@ -991,6 +1007,13 @@ final class AppModel {
         if event.keyCode == 48 {
             isTabbing = true
             return false
+        }
+        // ↵ sends the feedback, so ⇧↵ starts a new line in it, as in a chat.
+        if isAtFeedback, flags == .shift, event.keyCode == 36 || event.keyCode == 76,
+            let text = event.window?.firstResponder as? NSTextView
+        {
+            text.insertNewlineIgnoringFieldEditor(nil)
+            return true
         }
         guard page == .list else { return false }
         // Where ? is depends on the keyboard, and it needs ⇧ on most.

@@ -114,7 +114,6 @@ private struct ListPage: View {
     var model: AppModel
     var maxHeight: CGFloat
     @Environment(\.theme) private var theme
-    @Environment(\.colorScheme) private var scheme
     /// For each tab: the one that goes away is measured once more, with the folds of the one that comes.
     @State private var contentHeights: [AppModel.Tab: CGFloat] = [:]
     @State private var bannerHeight: CGFloat = 0
@@ -135,7 +134,7 @@ private struct ListPage: View {
     private var keysHeight: CGFloat {
         guard model.showsKeys else { return 0 }
         return min(
-            CGFloat((keys.count + 2) / 3) * 26 + 11, max(37, maxHeight - ListPage.frame - 70 - bannerHeight - barHeight)
+            CGFloat(keyRows.count) * 26 + 11, max(37, maxHeight - ListPage.frame - 70 - bannerHeight - barHeight)
         )
     }
 
@@ -202,13 +201,9 @@ private struct ListPage: View {
     private var header: some View {
         HStack(spacing: 8) {
             if model.isSignedOut || model.isFirstCheck {
-                HStack(spacing: 12) {
-                    LogoView(height: 24).accessibilityAddTraits(.isHeader)
-                    if model.isFirstCheck, model.trouble == nil {
-                        Text("Checking GitHub…").foregroundStyle(theme.muted)
-                    }
+                if model.isFirstCheck, model.trouble == nil {
+                    Text("Checking GitHub…").foregroundStyle(theme.muted).padding(.leading, 4)
                 }
-                .padding(.leading, 4)
             } else {
                 TabSwitch(model: model)
             }
@@ -310,32 +305,25 @@ private struct ListPage: View {
                     }
                     .modifier(Dims(isDim: isOther(repository.id))).geometryGroup().transition(Soft.row)
                 }
-                if repositories.isEmpty {
-                    empty(
-                        model.tab == .mine
-                            ? "Your open PRs show up here, with new reviews and comments on top."
-                            : "New review requests, comments and mentions show up here.")
-                }
+                if repositories.isEmpty { empty }
                 if !model.board.done(model.tab).isEmpty { done }
             }
         }
     }
 
-    private func empty(_ text: String) -> some View {
+    private var empty: some View {
         // It seldom gets empty, so here one comes after the other. A list that is empty from the start is just there.
         let comes = model.motion != nil
         func arrives(_ wait: TimeInterval) -> Arrives {
             Arrives(y: 6, blur: 4, animation: comes ? Motion.glide(0.3).delay(wait) : nil)
         }
-        return VStack(spacing: 12) {
-            FaceView(width: 80, isDark: scheme == .dark).foregroundStyle(theme.ink).opacity(0.3).modifier(arrives(0.08))
-            Text(text).lineSpacing(2).foregroundStyle(theme.muted).multilineTextAlignment(.center).fixedSize(
-                horizontal: false, vertical: true
-            )
-            // Two lines of about the same length.
-            .frame(width: 250).modifier(arrives(0.18))
+        return VStack(spacing: 2) {
+            Text("Nothing! Let’s PRty!").font(.system(size: 17, weight: .bold)).frame(height: 22)
+                .accessibilityAddTraits(.isHeader).modifier(arrives(0.08))
+            PartyView(isPinned: model.isPinned).modifier(arrives(0.18))
         }
-        .padding(.init(top: 32, leading: 40, bottom: 26, trailing: 40)).frame(maxWidth: .infinity)
+        // The floor goes from side to side.
+        .padding(.init(top: 24, leading: -6, bottom: 2, trailing: -6))
     }
 
     /// The section at the bottom: Reviewed, or Merged on Mine.
@@ -373,12 +361,18 @@ private struct ListPage: View {
                 ScrollView { allKeys.padding(.top, 11) }.scrollBounceBehavior(.basedOnSize).frame(height: keysHeight)
             }
             HStack(spacing: 12) {
+                Brand()
                 Button {
                     model.toggleKeys()
                 } label: {
-                    hint(Hint(["?"], model.showsKeys ? "to hide shortcuts" : "to see shortcuts")).padding(
-                        .horizontal, 6
-                    ).frame(height: 28)
+                    HStack(spacing: 6) {
+                        Keys("?")
+                        // A note or an undo needs the room of the words.
+                        if model.footnote == nil, model.offer?.undo == nil {
+                            Text(model.showsKeys ? "hide shortcuts" : "shortcuts").fixedSize().transition(Soft.line)
+                        }
+                    }
+                    .padding(.horizontal, 6).frame(height: 28)
                 }
                 .look(QuietStyle(reach: Reach(y: 6))).padding(.leading, -6)
                 .accessibilityLabel(model.showsKeys ? "Hide shortcuts" : "Show shortcuts")
@@ -427,11 +421,14 @@ private struct ListPage: View {
         var word: String
         /// What a key cannot do now is dimmed.
         var works: Bool
+        /// How many thirds of the list it takes.
+        var columns: Int
 
-        init(_ keys: [String], _ word: String, works: Bool = true) {
+        init(_ keys: [String], _ word: String, works: Bool = true, columns: Int = 1) {
             self.keys = keys
             self.word = word
             self.works = works
+            self.columns = columns
         }
     }
 
@@ -446,7 +443,12 @@ private struct ListPage: View {
             ]
             + (model.stops.isEmpty && model.offer == nil ? [] : [Hint(["⌘ Z"], "undo", works: model.offer != nil)])
             + (model.isPinned ? [] : [Hint(["⌘ W"], "close")])
-        guard !model.stops.isEmpty else { return general + [Hint(model.shortcut.keys, "open anywhere")] }
+            + [
+                Hint(["⇧ ⌘ F"], "feedback"),
+                // Your own shortcut can have five keys, which do not fit a third of the list.
+                Hint(model.shortcut.keys, "open anywhere", columns: 2),
+            ]
+        guard !model.stops.isEmpty else { return general }
         let row = model.selectedRow
         let isMine = model.tab == .mine
         let actions = row.map(model.menuActions) ?? []
@@ -479,14 +481,23 @@ private struct ListPage: View {
         ] + general
     }
 
+    /// The keys in rows of three thirds.
+    private var keyRows: [[Hint]] {
+        keys.reduce(into: [[]]) { rows, hint in
+            if rows[rows.count - 1].reduce(hint.columns, { $0 + $1.columns }) > 3 { rows.append([]) }
+            rows[rows.count - 1].append(hint)
+        }
+    }
+
     private var allKeys: some View {
-        let keys = keys
-        return Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
-            ForEach(Array(stride(from: 0, to: keys.count, by: 3)), id: \.self) { start in
-                GridRow {
-                    ForEach(start..<min(start + 3, keys.count), id: \.self) { i in
-                        hint(keys[i]).opacity(keys[i].works ? 1 : 0.38).frame(maxWidth: .infinity, alignment: .leading)
-                            .frame(height: 26)
+        // Each has a fixed width, so that a long one cannot push the others out of the list.
+        let third = (PanelView.width - 2 * 16) / 3
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(keyRows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 0) {
+                    ForEach(Array(row.enumerated()), id: \.offset) { _, key in
+                        hint(key).opacity(key.works ? 1 : 0.38)
+                            .frame(width: third * CGFloat(key.columns), height: 26, alignment: .leading)
                     }
                 }
             }

@@ -7,6 +7,7 @@ struct SettingsPage: View {
     @Environment(\.theme) private var theme
     @State private var contentHeight: CGFloat
     @State private var edges = Edges()
+    @FocusState private var isWriting: Bool
     private static let frame: CGFloat = 91
 
     init(model: AppModel, maxHeight: CGFloat) {
@@ -48,6 +49,13 @@ struct SettingsPage: View {
             }
             .scrollBounceBehavior(.basedOnSize).frame(height: min(contentHeight, maxHeight - SettingsPage.frame))
             .modifier(Cues(scrolls: contentHeight > maxHeight - SettingsPage.frame + 1, edges: edges))
+            .onChange(of: model.isAtFeedback, initial: true) { _, isAt in
+                guard isAt else { return }
+                scroll.scrollTo("feedback", anchor: .top)
+                // The field takes the keys once it is in the window.
+                DispatchQueue.main.async { isWriting = true }
+            }
+            .onChange(of: isWriting) { _, writes in model.isAtFeedback = writes }
             .onChange(of: model.showsKeyList) { _, shows in
                 // They open below the edge, so go there once they have their place.
                 if shows {
@@ -59,8 +67,7 @@ struct SettingsPage: View {
         }
 
         HStack {
-            LogoView(height: 20)
-            Text(AppModel.version).monospacedDigit().foregroundStyle(theme.muted)
+            Brand()
             Spacer()
             QuitButton()
         }
@@ -70,7 +77,7 @@ struct SettingsPage: View {
 
     @ViewBuilder private var groups: some View {
         @Bindable var model = model
-        group("Feedback") { feedback.padding(.horizontal, 16).padding(.vertical, 9) }
+        group("Feedback") { feedback.padding(.horizontal, 16).padding(.vertical, 9) }.id("feedback")
         group("General") {
             Toggle(isOn: Binding(get: { model.opensAtLogin }, set: { model.setOpensAtLogin($0) })) {
                 name(
@@ -182,7 +189,9 @@ struct SettingsPage: View {
                     GridRow {
                         if !model.isPinned { pair("Close", "esc", "⌘ W") }
                         pair("Undo", "⌘ Z")
+                        if model.isPinned { pair("Feedback", "⇧ ⌘ F") }
                     }
+                    if !model.isPinned { GridRow { pair("Feedback", "⇧ ⌘ F") } }
                 }
                 .padding(.init(top: 2, leading: 16, bottom: 6, trailing: 16)).transition(Soft.row)
             }
@@ -202,6 +211,7 @@ struct SettingsPage: View {
             TextField(
                 "Feedback", text: $model.feedback, prompt: Text("What happened, or what is missing?"), axis: .vertical
             ).textFieldStyle(.plain).labelsHidden()
+                .focused($isWriting).onSubmit { model.sendFeedback() }
                 .lineLimit(2...8).font(.system(size: 12)).padding(.horizontal, 9).padding(.vertical, 7)
                 .background(theme.button, in: .rect(cornerRadius: 7)).overlay {
                     RoundedRectangle(cornerRadius: 7).strokeBorder(theme.keyLine, lineWidth: 1.5)
@@ -211,8 +221,15 @@ struct SettingsPage: View {
                     .system(size: 11)
                 ).foregroundStyle(theme.bad)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button("Continue on GitHub") { model.sendFeedback() }.look(PushStyle()).disabled(
-                    model.feedbackURL == nil)
+                Button {
+                    model.sendFeedback()
+                } label: {
+                    HStack(spacing: 6) {
+                        Text("Continue on GitHub")
+                        Keys(["↵"], isSmall: true, isStrong: true)
+                    }
+                }
+                .look(PushStyle(end: 8)).disabled(model.feedbackURL == nil)
             }
         }
     }

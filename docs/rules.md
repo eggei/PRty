@@ -10,7 +10,7 @@ A menu bar and notch app that shows which pull requests are waiting on you, and 
 | Mine | `⌘2` | Your own open PRs, and those merged lately | Those with news, on teal |
 
 - One number at the notch or in the menu bar: both together. One glow, for news on either tab.
-- Each tab has its color, everywhere: orange (`#e06a2c`) for Reviews and teal (`#00b4c5`) for Mine. Orange is on the left and teal on the right, like the tabs and like the eyes of the raccoon.
+- Each tab has its color, everywhere: orange (`#e06a2c`) for Reviews and teal (`#00b4c5`) for Mine. Orange is on the left and teal on the right, like the tabs.
 - Each number stands behind the name of its tab. At zero there is none.
 - The list opens on the tab you were last on, also after a restart. The numbers say when there is news on the other one.
 - Each tab remembers its selected row while the list is open.
@@ -196,7 +196,7 @@ Right-click a row, with two fingers or with Control, or press `⌘.` on the sele
 
 ## Indicator
 
-The face of the raccoon, the number beside it, and a line under it in the colors of the tabs. The face is 22 x 18 pt and has one color, as colored eyes cannot be seen at that size.
+The face of the raccoon, the number beside it, and a line under it in the colors of the tabs. The face is 22 x 18 pt and has one color, like the logo everywhere.
 
 | State | Line | Number |
 |---|---|---|
@@ -211,7 +211,8 @@ The face of the raccoon, the number beside it, and a line under it in the colors
 - **At the notch** (setting, off by default): on the left, black like the notch. It makes the notch 46 pt wider without a number, and 51 pt plus 9 pt per digit with one.
 - **In the menu bar** (the default, or a Mac without a notch): the same as an icon. The raccoon follows the color of the bar.
 - The list hangs from the middle of the notch and the indicator together, and moves along when the number gets wider, until you move or pin it.
-- The logo is a raccoon whose eyes and nose are the nodes of a merge, one eye orange and one teal. The app icon shows it on a dark tile. With the name beside it, it is in the footer of Settings, and in the header while there are no tabs: signed out, without GitHub CLI, and during the first check. An empty list shows the face, faded.
+- The logo is a raccoon whose eyes and nose are the nodes of a merge. It has one color: black on light, white on dark. The app icon shows it in white on a dark tile. With the name and the version beside it, it is at the bottom left of every page: the list on both tabs, also empty, signed out or during the first check, and Settings.
+- **An empty list**, on both tabs, says "Nothing! Let’s PRty!" over three raccoons that dance in slow motion, drawn in large gray pixels, with a sheet of grays for light and one for dark. The wide one bumps its belly into the tall one at a steady pace, the tall one points up, and the small one waves with its eyes closed. Each has its own pace, so they drift in and out of step. They dance for as long as the list is open. A pinned list stays in view while you work, so there each stops at the end of a round, after about 20 s. They dance again when the list opens or gets empty again. Reduce Motion: a still picture. The drawing is original, and only a nod to the GIF in the README.
 - **Glow** (only with the count at the notch): when something new arrives, soft light shows along the whole edge of the notch, about 2 pt thick at the ends and 10 pt in the middle. The swell stays in the middle. Only its outline moves, in small, uneven ripples, and the shades slide through it. For Reviews they go from deep orange (`#d64e12`) outside to nearly white (`#fff7ee`) right at the edge, and for Mine from deep teal (`#007684`) to nearly white (`#eefdff`). The white is only a touch. With news on both tabs the left half is orange and the right half teal, and they blend in the middle. A color goes out when you have dealt with the news of its tab. The pattern never repeats. Keep it thin: 17 pt was too much. It keeps going until you open the list, by click or by shortcut, and stops early if you deal with everything new on GitHub. If you are in the list already: about 7 s, then it stops. A pinned list that does not have the keys counts as one you do not look at, so the glow goes on until you click it or press the shortcut. Reduce Motion: the light stays still. No glow on first launch.
 ### Selecting several rows
 
@@ -254,6 +255,9 @@ To open, chat about, snooze, clear or copy several PRs at once.
 | List | `⌘R` | Refresh now |
 | List | `?` | Show or hide the keys in the footer |
 | List, Settings | `⌘,` | Switch between list and Settings |
+| List, Settings | `⇧⌘F` | Write feedback: goes to the text under Feedback in Settings |
+| Settings, in the feedback | `↵` | Continue on GitHub |
+| Settings, in the feedback | `⇧↵` | Start a new line |
 | List, Settings | `⌘P` | Pin the list, or unpin it |
 | List, Settings | `esc` | Unselect all if rows are selected; else close the list unless it is pinned; in Settings, back to the list |
 | List, Settings | `⌘W` | Close the list unless it is pinned |
@@ -263,7 +267,7 @@ To open, chat about, snooze, clear or copy several PRs at once.
 - macOS does not use `⌃⌥⌘P` itself.
 - A new shortcut needs at least two modifiers, one of them `⌃` or `⌘`. Compare it with `CopySymbolicHotKeys` and refuse the ones macOS uses. `RegisterEventHotKey` does not report a clash: it accepted `⌘Space` in the test.
 - The list is a non-activating `NSPanel` that takes the keys when it opens and gives them back on close. Pinned, it loses them to what you click, and takes them again on a click or the shortcut.
-- The footer only says "`?` to see shortcuts". `?` or a click on it lists all keys there, until you press it again or close the list. Each key keeps its place. What the selected row cannot do is dimmed.
+- Beside the logo, the footer only says "`?` shortcuts", and only `?` while a note or an undo needs the room. `?` or a click on it lists all keys there, until you press it again or close the list. Each key keeps its place. What the selected row cannot do is dimmed.
 - `⌘C` says "Link copied" in the footer for two seconds. On a heading it does nothing, and the clipboard stays as it was, unless rows are selected.
 - `←` `→` only fold on a heading. On a row they do nothing, since `⌘←` `⌘→` select.
 - `Space` on a heading folds it or opens it again, like a click. Anywhere else it opens or closes Reviewed, or Merged on Mine. Neither is a stop of the arrow keys.
@@ -294,7 +298,8 @@ On a small screen it scrolls.
 
 ### Feedback
 
-- You write what is wrong or missing, and **Continue on GitHub** opens GitHub's page for a new issue in your browser, filled in. You check it and send it there.
+- You write what is wrong or missing, and **Continue on GitHub**, or `↵`, opens GitHub's page for a new issue in your browser, filled in. You check it and send it there.
+- `⇧⌘F` goes there from the list and from anywhere in Settings, ready to type. Not `⌘F`, which finds things in other apps.
 - PRty does not create the issue itself. It only reads from GitHub (rule 3 in `SECURITY.md`), and an issue is public under your name, so you should see it first.
 - The first line is the title. The versions of PRty and macOS are added, and nothing else: no PRs, repositories or logs.
 - The text is not saved on this Mac. It goes away when the page opens, or when PRty quits.
@@ -354,6 +359,7 @@ Things move to show what happened, and stay out of the way of your keys.
 | Opening by a click | A short fade and scale from the notch or the icon |
 | Closing | A shorter fade. The keys go to the app below at once |
 | A pressed button | Gives way a little. Rows do not |
+| An empty list | Three raccoons dance, in a pinned list for about 20 s |
 
 - Nothing moves for the cursor, the tabs, the keys that show while `⌘` is held, the menus, or opening with the shortcut. You do those all day.
 - Every movement starts from where things are, so the next key never waits for the last one.

@@ -17,6 +17,10 @@ let package = Package(
             name: "prty",
             dependencies: ["PRtyCore"],
             path: "Sources/PRty",
+            // In the program itself, so there is no folder of files to ship with it.
+            resources: [
+                .embedInCode("Raccoons/raccoons-light.png"), .embedInCode("Raccoons/raccoons-dark.png"),
+            ],
             linkerSettings: [.linkedFramework("Carbon")]
         ),
         .testTarget(name: "PRtyTests", dependencies: ["prty", "PRtyCore"]),

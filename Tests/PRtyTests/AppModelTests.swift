@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import PRtyCore
+import SwiftUI
 import Testing
 
 @testable import prty
@@ -168,6 +169,41 @@ private final class Desk {
     }
 
     /// Rule 3 in SECURITY.md: PRty opens the page, and you send it.
+    @Test func feedbackIsWrittenAndSentWithTheKeysAlone() async throws {
+        let desk = Desk(Snapshot())
+        desk.model.open()
+        // Never on the screen.
+        let window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: PanelView(model: desk.model, maxHeight: 900))
+        window.setContentSize(CGSize(width: PanelView.width, height: 900))
+        func press(_ code: Int, _ flags: NSEvent.ModifierFlags = [], _ letter: String) {
+            let event = NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber,
+                context: nil, characters: letter, charactersIgnoringModifiers: letter, isARepeat: false,
+                keyCode: UInt16(code))!
+            if !desk.model.press(event) { window.sendEvent(event) }
+        }
+        func wait(until isDone: () -> Bool) async throws {
+            for _ in 0..<200 where !isDone() { try await Task.sleep(for: .milliseconds(10)) }
+        }
+
+        press(kVK_ANSI_F, [.command, .shift], "f")
+        try await wait { window.firstResponder is NSTextView }
+        let text = try #require(window.firstResponder as? NSTextView, "the field has the keys")
+        text.insertText("One", replacementRange: text.selectedRange())
+        press(kVK_Return, .shift, "\r")
+        text.insertText("Two", replacementRange: text.selectedRange())
+        try await wait { desk.model.feedback == "One\nTwo" }
+        #expect(desk.model.feedback == "One\nTwo")
+        #expect(desk.visited.isEmpty, "a new line sends nothing")
+
+        press(kVK_Return, [], "\r")
+        try await wait { !desk.visited.isEmpty }
+        #expect(desk.visited.count == 1)
+        #expect(desk.model.feedback.isEmpty)
+    }
+
     @Test func feedbackOpensThePageAndIsOnlyGoneThen() {
         let desk = Desk()
         desk.model.feedback = String(repeating: "a", count: 100_000)
