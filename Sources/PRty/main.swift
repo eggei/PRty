@@ -12,7 +12,8 @@ final class Delegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let isFirst = !FileManager.default.fileExists(atPath: Saved.folder.path)
-        let model = AppModel(), windows = Windows(model: model)
+        let model = AppModel()
+        let windows = Windows(model: model)
         let hotKey = HotKey { [weak windows] in windows?.toggle() }
         (self.model, self.windows, self.hotKey) = (model, windows, hotKey)
         model.useShortcut = { hotKey.use($0) }

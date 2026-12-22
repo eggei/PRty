@@ -62,7 +62,8 @@ public struct Selection: Equatable, Sendable {
             anchor = cursor.flatMap { block.contains($0) ? $0 : nil } ?? key
             before = keys
         }
-        let a = block.firstIndex(of: anchor!)!, b = block.firstIndex(of: key)!
+        let a = block.firstIndex(of: anchor!)!
+        let b = block.firstIndex(of: key)!
         let span = block[min(a, b)...max(a, b)]
         keys = before + span.filter { !before.contains($0) }
         end = key
@@ -95,7 +96,11 @@ public func selectionBlocks(_ repositories: [Repository], folded: Set<String>, d
     let open = repositories.filter { !folded.contains($0.id) }.map { $0.rows.map(\.id) }.filter { !$0.isEmpty }
     var runs: [[Key]] = []
     for row in done {
-        if let last = runs.indices.last, runs[last][0].repo == row.id.repo { runs[last].append(row.id) } else { runs.append([row.id]) }
+        if let last = runs.indices.last, runs[last][0].repo == row.id.repo {
+            runs[last].append(row.id)
+        } else {
+            runs.append([row.id])
+        }
     }
     return open + runs
 }
@@ -105,7 +110,9 @@ extension Selection {
     /// `rows` holds the selected rows and `row`.
     public func actions(for row: Row, among rows: [Row], on tab: Tab, canResume: Bool) -> [RowAction] {
         let all = self.rows(for: row.id)
-        guard all.count > 1 else { return row.actions(on: tab, canResume: canResume) + [contains(row.id) ? .unselect : .select] }
+        guard all.count > 1 else {
+            return row.actions(on: tab, canResume: canResume) + [contains(row.id) ? .unselect : .select]
+        }
         let selected = rows.filter { all.contains($0.id) }
         // A chat about several PRs is always a new one.
         var actions: [RowAction] = [.open, .chat]

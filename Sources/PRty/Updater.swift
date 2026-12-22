@@ -272,7 +272,7 @@ private actor Fetcher {
         config.timeoutIntervalForRequest = 30
         config.timeoutIntervalForResource = 15 * 60
         config.httpAdditionalHeaders = ["User-Agent": "PRty/\(version)"]
-        session = URLSession(configuration: config, delegate: Redirects(), delegateQueue: nil)
+        session = URLSession(configuration: config, delegate: UpdateRedirects(), delegateQueue: nil)
     }
 
     func latest(tag: String?) async throws -> Latest {
@@ -447,7 +447,7 @@ private actor Fetcher {
 
 /// Follows a redirect only to where its kind of request may go: the API to api.github.com, downloads to
 /// github.com and *.githubusercontent.com. Anything else cancels the request.
-private final class Redirects: NSObject, URLSessionTaskDelegate, Sendable {
+private final class UpdateRedirects: NSObject, URLSessionTaskDelegate, Sendable {
     func urlSession(
         _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
         newRequest request: URLRequest

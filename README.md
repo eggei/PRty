@@ -64,8 +64,13 @@ A build from source never updates itself. Pull and build again to update.
 ## Development
 
 ```sh
-swift test               # the rules in Sources/PRtyCore
+swift test               # the rules and, on a Mac, the app
 script/check-rules.sh    # what the security rules never allow
+script/bundle.sh         # builds the app
+
+swift format -i -r Sources Tests Package.swift  # formats the code, which CI checks
+
+git config core.hooksPath script/hooks  # optional: all checks before every push
 ```
 
 Set `PRTY_HOME` to an empty folder to try the app without touching your saved list.
