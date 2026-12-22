@@ -16,13 +16,13 @@ enum Pictures {
         defer { try? FileManager.default.removeItem(at: home) }
         // Settings changed for a picture are not for the next one.
         defer { UserDefaults().removePersistentDomain(forName: "pictures") }
-        func panel(_ name: String, dark: Bool = false, maxHeight: CGFloat = 1100, _ change: (AppModel) -> Void = { _ in }) throws {
+        func panel(_ name: String, dark: Bool = false, maxHeight: CGFloat = 1100, _ change: (AppModel) -> Void = { _ in }, then: ((AppModel) -> Void)? = nil) throws {
             UserDefaults().removePersistentDomain(forName: "pictures")
             let model = sample()
             model.open()
             model.pretend()
             change(model)
-            try draw(PanelView(model: model, maxHeight: maxHeight).padding(24), width: width, dark: dark, to: folder.appending(path: name + ".png"))
+            try draw(PanelView(model: model, maxHeight: maxHeight).padding(24), width: width, dark: dark, to: folder.appending(path: name + ".png"), then: then.map { then in { then(model) } })
         }
         try panel("list")
         try panel("list-dark", dark: true)
@@ -100,6 +100,8 @@ enum Pictures {
         try panel("settings-recording") { $0.page = .settings; $0.pretend(recording: .waiting) }
         try panel("settings-refused") { $0.page = .settings; $0.pretend(recording: .refused("Apps use **⌘K** themselves. Add ⌃ or ⌥.")) }
         try panel("settings-scrolls", maxHeight: 600) { $0.page = .settings }
+        for dark in [false, true] { try panel("settings-keys" + (dark ? "-dark" : ""), dark: dark, maxHeight: 1400) { $0.page = .settings; $0.toggleKeyList() } }
+        try panel("settings-keys-scrolls", maxHeight: 600) { $0.page = .settings } then: { $0.toggleKeyList() }
         try panel("settings-checkouts", maxHeight: 1400) {
             $0.page = .settings
             $0.pretend(folders: ["acme/web": URL.homeDirectory.appending(path: "code/web").path, "acme/api": "/Volumes/Work/api", "octocat/hello-world": URL.homeDirectory.appending(path: "code/hello").path])
@@ -137,14 +139,16 @@ enum Pictures {
         .padding(60)
     }
 
-    private static func draw(_ view: some View, width: CGFloat, dark: Bool = false, to file: URL) throws {
+    private static func draw(_ view: some View, width: CGFloat, dark: Bool = false, to file: URL, then: (() -> Void)? = nil) throws {
         let wall = dark ? Color(hex: 0x2a2f2f) : Color(hex: 0xdde5e5)
         let host = NSHostingView(rootView: view.frame(width: width).background(wall))
         let window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.contentView = host
         // The list measures itself, so give it a few rounds.
-        for _ in 0..<4 {
+        for round in 0..<(then == nil ? 4 : 8) {
+            // What you do once it is open.
+            if round == 4 { then?() }
             host.layoutSubtreeIfNeeded()
             RunLoop.main.run(until: .now + 0.05)
             window.setContentSize(host.fittingSize)

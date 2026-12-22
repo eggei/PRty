@@ -49,6 +49,8 @@ final class AppModel {
     var showsDone: Bool { openDone.contains(tab) }
     /// The footer lists every key.
     private(set) var showsKeys = false
+    /// Settings lists every key too, at its end.
+    private(set) var showsKeyList = false
     /// The PRs selected to act on together. `selected` is the cursor.
     private(set) var selection = Selection()
     /// For a moment in the footer: "Link copied", or why a row could not be selected.
@@ -190,7 +192,9 @@ final class AppModel {
     }
 
     /// Goes to Settings, or back to the list.
-    func turn(to new: Page) { move { page = new } }
+    func turn(to new: Page) { move { (page, showsKeyList) = (new, false) } }
+
+    func toggleKeyList() { move(waits: showsKeyList) { showsKeyList.toggle() } }
 
     // MARK: Checking
 
@@ -354,7 +358,7 @@ final class AppModel {
         guard !isOpen else { window?.focus(); return }
         page = .list
         openDone = []
-        showsKeys = false
+        (showsKeys, showsKeyList) = (false, false)
         footnote = nil
         selection.clear()
         selected = stops.start

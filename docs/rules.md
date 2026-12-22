@@ -270,7 +270,15 @@ To open, chat about, snooze, clear or copy several PRs at once.
 
 ## Settings
 
-On a Mac with a notch: show the count at the notch, glow when something new arrives, and a button that shows the glow for 7 seconds, to see it without waiting for news. A Mac without a notch leaves these out, and they stay as they were for a screen with one. Then the shortcut; the chat command; the terminal; how long a snooze lasts; the list of keys; open at login; how often to check GitHub; how long merged PRs show; GitHub account; feedback. On a small screen it scrolls.
+From top to bottom:
+
+- **Feedback**, see below.
+- **General**: open at login; the shortcut that opens the list; how often to check GitHub; how long a snooze lasts; how long merged PRs show; the GitHub account.
+- **Indicator**, on a Mac with a notch: show the count at the notch, glow when something new arrives, and a button that shows the glow for 7 seconds, to see it without waiting for news. A Mac without a notch leaves these out, and they stay as they were for a screen with one.
+- **Chat**: the chat command, the terminal, and the checkouts.
+- **Keyboard shortcuts**: every key of the list, folded. A click opens the section and scrolls to it. It is folded again the next time you open Settings.
+
+On a small screen it scrolls.
 
 ### Feedback
 
