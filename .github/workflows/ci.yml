@@ -38,8 +38,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Security rules
-        run: script/check-rules.sh
       - name: Format
         run: swift format lint --strict -r Sources Tests Package.swift
       - name: Test

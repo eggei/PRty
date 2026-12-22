@@ -2,6 +2,10 @@
 
 <div align="center">
 
+[![CI](https://github.com/eggei/PRty/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eggei/PRty/actions/workflows/ci.yml?query=branch%3Amain)
+[![Security rules](https://github.com/eggei/PRty/actions/workflows/security.yml/badge.svg?branch=main)](SECURITY.md)
+[![License: MIT](https://img.shields.io/github/license/eggei/PRty)](LICENSE)
+
 ### All the PRs you should care about, in one place. $\color{orange}\pmb{\textsf{Let's PRty.}}$
 
 ![A raccoon in orange and teal](docs/prty.gif)\
