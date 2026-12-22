@@ -209,6 +209,49 @@ enum Pictures {
             $0.interval = .fiveMinutes
             $0.pretend(trouble: .offline, checkedAt: nil)
         }
+        // Updates, as a release build shows them.
+        let ready = Updater.State.ready(
+            Updater.Ready(version: Version("1.3.0")!, app: Updater.folder.appending(path: "1.3.0/unpacked/PRty.app")))
+        func update(_ state: Updater.State, canReplace: Bool = true, _ draw: () throws -> Void) rethrows {
+            Updater.shared.pretend(state, canReplace: canReplace)
+            defer { Updater.shared.pretend(nil) }
+            try draw()
+        }
+        for dark in [false, true] {
+            let end = dark ? "-dark" : ""
+            try update(ready) { try panel("list-update" + end, dark: dark) }
+            try update(ready) {
+                try panel("list-update-pinned-keys" + end, dark: dark) {
+                    $0.togglePin()
+                    $0.toggleKeys()
+                }
+            }
+            try update(.upToDate) {
+                try panel("settings-update-newest" + end, dark: dark, maxHeight: 1400) { $0.page = .settings }
+            }
+            try update(ready) {
+                try panel("settings-update-ready" + end, dark: dark, maxHeight: 1400) { $0.page = .settings }
+            }
+            try update(ready, canReplace: false) {
+                try panel("settings-update-cannot-replace" + end, dark: dark, maxHeight: 1400) { $0.page = .settings }
+            }
+            try update(.notInstalled(Version("1.3.0")!)) {
+                try panel("settings-update-not-installed" + end, dark: dark, maxHeight: 1400) { $0.page = .settings }
+            }
+        }
+        // Undo takes the place for a moment.
+        try update(ready) {
+            try panel("list-update-undo") { model in
+                if let row = model.walk.first(where: { $0.id.number == 482 }) { model.run(.snooze, on: row) }
+            }
+        }
+        try update(.checking) { try panel("settings-update-checking", maxHeight: 1400) { $0.page = .settings } }
+        try update(.downloading(Version("1.3.0")!)) {
+            try panel("settings-update-downloading", maxHeight: 1400) { $0.page = .settings }
+        }
+        try update(.failed("Could not reach GitHub.")) {
+            try panel("settings-update-failed", maxHeight: 1400) { $0.page = .settings }
+        }
         let empty = AppModel(saved: Saved(login: me, checkedAt: now), defaults: UserDefaults(suiteName: "pictures")!)
         try draw(
             PanelView(model: empty, maxHeight: 1000).padding(24), width: width, to: folder.appending(path: "empty.png"))
