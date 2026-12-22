@@ -27,8 +27,8 @@ actor Checker {
 
     private var asked = false
 
-    /// `floor`: comments older than this do not matter.
-    func check(floor: Date) async throws -> Result {
+    /// `floor`: comments older than this do not matter. `merged`: also look for your merged PRs.
+    func check(floor: Date, merged: Bool) async throws -> Result {
         // The login is asked for once, and again after it stopped working.
         if !asked {
             let now = try await github.one("/user", parse: GitHubJSON.login)
@@ -36,18 +36,23 @@ actor Checker {
             login = now
             asked = true
         }
-        do { return try await look(floor: floor, me: login ?? "") } catch Trouble.signedOut {
+        do { return try await look(floor: floor, merged: merged, me: login ?? "") } catch Trouble.signedOut {
             asked = false
             throw Trouble.signedOut
         }
     }
 
-    private func look(floor: Date, me: String) async throws -> Result {
+    private func look(floor: Date, merged: Bool, me: String) async throws -> Result {
         var next = snapshot
         next.requested = try await search("is:open is:pr user-review-requested:@me archived:false", before: snapshot.requested, into: &next, me: me)
         next.reviewed = try await search("is:open is:pr reviewed-by:@me -author:@me archived:false", before: snapshot.reviewed, into: &next, me: me)
         next.mentioned = try await search("is:open mentions:@me archived:false", before: snapshot.mentioned, into: &next, me: me)
         next.mine = try await search("is:open is:pr author:@me archived:false", before: snapshot.mine, into: &next, me: me)
+        do {
+            next.merged = merged ? try await search(MergedFor.search(now: .now), before: snapshot.merged, into: &next, me: me) : []
+        } catch Trouble.failed {
+            // Nothing waits there, so the rest of the list goes on without it.
+        }
         next.forgetRest()
 
         let subjects = next.needDetails(since: floor).compactMap { next.subjects[$0] }

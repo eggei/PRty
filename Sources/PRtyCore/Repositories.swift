@@ -43,15 +43,15 @@ public enum Stop: Hashable, Sendable {
     public enum Space: Equatable, Sendable {
         /// Folds or unfolds this repository, as a click on its heading.
         case fold(String)
-        /// Opens or closes Reviewed.
-        case reviewed
+        /// Opens or closes the section at the bottom: Reviewed, or Merged on Mine.
+        case done
     }
 }
 
-/// On a repository's heading Space folds it. Anywhere else it opens or closes Reviewed, if there is a Reviewed.
-public func spaceKey(at cursor: Stop?, hasReviewed: Bool) -> Stop.Space? {
+/// On a repository's heading Space folds it. Anywhere else it opens or closes the section at the bottom, if there is one.
+public func spaceKey(at cursor: Stop?, hasDone: Bool) -> Stop.Space? {
     if case .repository(let name) = cursor { return .fold(name) }
-    return hasReviewed ? .reviewed : nil
+    return hasDone ? .done : nil
 }
 
 extension Board {
@@ -62,6 +62,11 @@ extension Board {
         for group in tab == .mine ? mine : review { found[group.id.repo, default: Repository(id: group.id.repo)].groups.append(group) }
         return found.values.sorted { ($0.id.lowercased(), $0.id) < ($1.id.lowercased(), $1.id) }
     }
+}
+
+extension Board {
+    /// The section at the bottom of a tab, for all repositories: Reviewed, or Merged on Mine.
+    public func done(_ tab: Tab) -> [Row] { tab == .mine ? merged : reviewed }
 }
 
 extension [Repository] {

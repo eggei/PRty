@@ -31,16 +31,24 @@ struct SettingsPage: View {
         .modifier(Handle(model: model))
 
         // As tall as it is, until the screen ends.
-        ScrollView {
-            VStack(spacing: 0) { groups }.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { new in withAnimation(model.motion?.animation) { contentHeight = new } }
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(spacing: 0) { groups }.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { new in
+                    withAnimation(model.motion?.animation) { contentHeight = new }
+                }
                 .modifier(FindsEdges(edges: $edges)).modifier(Arrives(x: 8, animation: model.motion == nil ? nil : Motion.glide(0.18)))
+            }
+            .scrollBounceBehavior(.basedOnSize).frame(height: min(contentHeight, maxHeight - SettingsPage.frame))
+            .modifier(Cues(scrolls: contentHeight > maxHeight - SettingsPage.frame + 1, edges: edges))
+            .onChange(of: model.showsKeyList) { _, shows in
+                // They open below the edge, so go there once they have their place.
+                if shows { DispatchQueue.main.async { withAnimation(model.motion?.animation) { scroll.scrollTo("keys", anchor: .top) } } }
+            }
         }
-        .scrollBounceBehavior(.basedOnSize).frame(height: min(contentHeight, maxHeight - SettingsPage.frame))
-        .modifier(Cues(scrolls: contentHeight > maxHeight - SettingsPage.frame + 1, edges: edges))
 
         HStack {
             LogoView(height: 20)
-            Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0").monospacedDigit().foregroundStyle(theme.muted)
+            Text(AppModel.version).monospacedDigit().foregroundStyle(theme.muted)
             Spacer()
             QuitButton()
         }
@@ -50,50 +58,13 @@ struct SettingsPage: View {
 
     @ViewBuilder private var groups: some View {
         @Bindable var model = model
-        // All of it is about the notch. Without one the menu bar shows the count, and the choices stay for a screen that has one.
-        if model.hasNotch {
-            group("Indicator") { indicator }
-        }
-        group("Shortcut") { shortcut.padding(.horizontal, 16).padding(.vertical, 9) }
-        group("Chat and snooze") {
-            HStack(spacing: 16) {
-                name("Chat command", "Gets the link of the PR, and the number of its stack.").frame(maxWidth: .infinity, alignment: .leading)
-                field("Chat command", text: $model.chatCommand, hint: ChatCommand.standard).frame(width: 132)
-            }
-            .padding(.horizontal, 16).padding(.vertical, 9)
-            terminal
-            checkouts
-            HStack(spacing: 16) {
-                name("Snooze for", "Then the PR comes back, with a dot if it waits on you.").frame(maxWidth: .infinity, alignment: .leading)
-                choice("Snooze for", model.nap.name) {
-                    Picker("Snooze for", selection: $model.nap) { ForEach(Nap.allCases, id: \.self) { Text($0.name) } }.pickerStyle(.inline).labelsHidden()
-                }
-            }
-            .padding(.horizontal, 16).padding(.vertical, 9)
-        }
-        group("Keys in the list") {
-            Grid(horizontalSpacing: 28, verticalSpacing: 4) {
-                GridRow { pair("Move", "↑", "↓", "J", "K"); pair("Refresh", "⌘ R") }
-                GridRow { pair("Open on GitHub", "↵"); pair("Settings", "⌘ ,") }
-                GridRow { pair("Open the stack", "⇧ ↵"); pair("Copy the link", "⌘ C") }
-                GridRow { pair("Chat", "⌘ ↵"); pair("Snooze", "⌘ ⌫") }
-                GridRow { pair("Clear the news", "⌫"); pair("Show reviewed", "Space") }
-                GridRow { pair("Reviews", "⌘ 1"); pair("Mine", "⌘ 2") }
-                GridRow { pair("Fold, unfold", "Space", "←", "→"); pair("Show shortcuts", "?") }
-                GridRow { pair("Open the menu", "⌘ ."); pair("Pin, unpin", "⌘ P") }
-                GridRow { pair("Select", "⇧ ↑", "⇧ ↓"); pair("Select, unselect", "⌘ →", "⌘ ←") }
-                GridRow {
-                    if !model.isPinned { pair("Close", "esc", "⌘ W") }
-                    pair("Undo", "⌘ Z")
-                }
-            }
-            .padding(.init(top: 5, leading: 16, bottom: 6, trailing: 16))
-        }
+        group("Feedback") { feedback.padding(.horizontal, 16).padding(.vertical, 9) }
         group("General") {
             Toggle(isOn: Binding(get: { model.opensAtLogin }, set: { model.setOpensAtLogin($0) })) {
                 name("Open at login", model.loginNeedsApproval ? "Allow it in System Settings, under Login Items." : nil)
             }
             .padding(.horizontal, 16).padding(.vertical, 9)
+            shortcut.padding(.horizontal, 16).padding(.vertical, 9)
             HStack(spacing: 16) {
                 name("Check GitHub every", "Slower while GitHub’s limit runs low.").frame(maxWidth: .infinity, alignment: .leading)
                 choice("Check GitHub every", model.interval.name) {
@@ -102,10 +73,90 @@ struct SettingsPage: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 9)
             HStack(spacing: 16) {
+                name("Snooze for", "Then the PR comes back, with a dot if it waits on you.").frame(maxWidth: .infinity, alignment: .leading)
+                choice("Snooze for", model.nap.name) {
+                    Picker("Snooze for", selection: $model.nap) { ForEach(Nap.allCases, id: \.self) { Text($0.name) } }.pickerStyle(.inline).labelsHidden()
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 9)
+            HStack(spacing: 16) {
+                name("Show merged PRs for", "Your own, at the bottom of Mine.").frame(maxWidth: .infinity, alignment: .leading)
+                choice("Show merged PRs for", model.mergedFor.name) {
+                    Picker("Show merged PRs for", selection: $model.mergedFor) { ForEach(MergedFor.allCases, id: \.self) { Text($0.name) } }.pickerStyle(.inline).labelsHidden()
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 9)
+            HStack(spacing: 16) {
                 name("GitHub", account).frame(maxWidth: .infinity, alignment: .leading)
                 if model.isSignedOut { Button("Sign in to GitHub") { model.turn(to: .list) }.look(PushStyle()) }
             }
             .padding(.horizontal, 16).padding(.vertical, 9)
+        }
+        // All of it is about the notch. Without one the menu bar shows the count, and the choices stay for a screen that has one.
+        if model.hasNotch {
+            group("Indicator") { indicator }
+        }
+        group("Chat") {
+            HStack(spacing: 16) {
+                name("Chat command", "Gets the link of the PR, and the number of its stack.").frame(maxWidth: .infinity, alignment: .leading)
+                field("Chat command", text: $model.chatCommand, hint: ChatCommand.standard).frame(width: 132)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 9)
+            terminal
+            checkouts
+        }
+        keys.id("keys")
+    }
+
+    /// Every key of the list, folded: `?` shows them there too.
+    private var keys: some View {
+        VStack(spacing: 0) {
+            Button { model.toggleKeyList() } label: {
+                HStack(spacing: 6) {
+                    Mark(kind: .caret).fill().frame(width: 10, height: 10).rotationEffect(.degrees(model.showsKeyList ? 90 : 0))
+                    Text("Keyboard shortcuts").font(.system(size: 12, weight: .bold))
+                    Spacer()
+                }
+                .foregroundStyle(theme.muted).padding(.horizontal, 10).frame(height: 32)
+            }
+            .look(QuietStyle(radius: 8, reach: Reach(y: 4), givesWay: false)).padding(.horizontal, 6)
+            .accessibilityValue(model.showsKeyList ? "Open" : "Closed").accessibilityAddTraits(.isHeader)
+            if model.showsKeyList {
+                Grid(horizontalSpacing: 28, verticalSpacing: 4) {
+                    GridRow { pair("Move", "↑", "↓", "J", "K"); pair("Refresh", "⌘ R") }
+                    GridRow { pair("Open on GitHub", "↵"); pair("Settings", "⌘ ,") }
+                    GridRow { pair("Open the stack", "⇧ ↵"); pair("Copy the link", "⌘ C") }
+                    GridRow { pair("Chat", "⌘ ↵"); pair("Snooze", "⌘ ⌫") }
+                    GridRow { pair("Clear the news", "⌫"); pair("Reviewed, merged", "Space") }
+                    GridRow { pair("Reviews", "⌘ 1"); pair("Mine", "⌘ 2") }
+                    GridRow { pair("Fold, unfold", "Space", "←", "→"); pair("Show shortcuts", "?") }
+                    GridRow { pair("Open the menu", "⌘ ."); pair("Pin, unpin", "⌘ P") }
+                    GridRow { pair("Select", "⇧ ↑", "⇧ ↓"); pair("Select, unselect", "⌘ →", "⌘ ←") }
+                    GridRow {
+                        if !model.isPinned { pair("Close", "esc", "⌘ W") }
+                        pair("Undo", "⌘ Z")
+                    }
+                }
+                .padding(.init(top: 2, leading: 16, bottom: 6, trailing: 16)).transition(Soft.row)
+            }
+        }
+        .padding(.vertical, 4).overlay(alignment: .top) { theme.line.frame(height: 1) }
+    }
+
+    /// PRty only reads from GitHub, so you send the issue yourself, in the browser.
+    private var feedback: some View {
+        @Bindable var model = model
+        let isTooLong = model.feedbackURL == nil && !model.feedback.allSatisfy(\.isWhitespace)
+        return VStack(alignment: .leading, spacing: 8) {
+            name("Report a problem or an idea", "Opens a new issue on GitHub, filled in. You check it and send it there. Others can read it, so report a security problem on the Security tab instead.")
+            TextField("Feedback", text: $model.feedback, prompt: Text("What happened, or what is missing?"), axis: .vertical).textFieldStyle(.plain).labelsHidden()
+                .lineLimit(2...8).font(.system(size: 12)).padding(.horizontal, 9).padding(.vertical, 7)
+                .background(theme.button, in: .rect(cornerRadius: 7)).overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(theme.keyLine, lineWidth: 1.5) }
+            HStack(spacing: 16) {
+                Text(isTooLong ? "Too long to pass on. Shorten it, or add the rest on GitHub." : "").font(.system(size: 11)).foregroundStyle(theme.bad)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button("Continue on GitHub") { model.sendFeedback() }.look(PushStyle()).disabled(model.feedbackURL == nil)
+            }
         }
     }
 

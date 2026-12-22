@@ -39,8 +39,10 @@ public struct Subject: Hashable, Codable, Sendable {
     public var updatedAt: Date
     /// The description mentions you.
     public var mentionsMe: Bool
+    /// Nil for one that is open, or in an older saved list.
+    public var mergedAt: Date?
 
-    public init(key: Key, title: String, author: Person, url: URL, isPull: Bool = true, createdAt: Date, updatedAt: Date, mentionsMe: Bool = false) {
+    public init(key: Key, title: String, author: Person, url: URL, isPull: Bool = true, createdAt: Date, updatedAt: Date, mentionsMe: Bool = false, mergedAt: Date? = nil) {
         self.key = key
         self.title = title
         self.author = author
@@ -49,6 +51,7 @@ public struct Subject: Hashable, Codable, Sendable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.mentionsMe = mentionsMe
+        self.mergedAt = mergedAt
     }
 }
 
@@ -133,19 +136,22 @@ public struct Snapshot: Codable, Sendable {
     public var mentioned: Set<Key>
     /// Your own open PRs.
     public var mine: Set<Key>
+    /// Your own PRs that were merged not long ago.
+    public var merged: Set<Key>
     public var subjects: [Key: Subject]
     public var details: [Key: Details]
     public var states: [Key: PullState]
     public var pulls: [String: [PullRef]]
 
     public init(
-        requested: Set<Key> = [], reviewed: Set<Key> = [], mentioned: Set<Key> = [], mine: Set<Key> = [],
+        requested: Set<Key> = [], reviewed: Set<Key> = [], mentioned: Set<Key> = [], mine: Set<Key> = [], merged: Set<Key> = [],
         subjects: [Key: Subject] = [:], details: [Key: Details] = [:], states: [Key: PullState] = [:], pulls: [String: [PullRef]] = [:]
     ) {
         self.requested = requested
         self.reviewed = reviewed
         self.mentioned = mentioned
         self.mine = mine
+        self.merged = merged
         self.subjects = subjects
         self.details = details
         self.states = states
@@ -163,6 +169,8 @@ public struct Snapshot: Codable, Sendable {
         // Missing in a list saved before your own PRs were on it.
         mine = try saved.decodeIfPresent(Set<Key>.self, forKey: .mine) ?? []
         states = try saved.decodeIfPresent([Key: PullState].self, forKey: .states) ?? [:]
+        // Missing in a list saved before it had merged PRs.
+        merged = try saved.decodeIfPresent(Set<Key>.self, forKey: .merged) ?? []
     }
 
     /// Whether a review of yours is asked for. For a moment after you review, one search can still
@@ -179,7 +187,9 @@ public struct Snapshot: Codable, Sendable {
         reviewed.contains(key) && details[key]?.myReviews.isEmpty == false
     }
 
-    public var keys: Set<Key> { requested.union(reviewed).union(mentioned).union(mine) }
+    /// Everything open.
+    public var open: Set<Key> { requested.union(reviewed).union(mentioned).union(mine) }
+    public var keys: Set<Key> { open.union(merged) }
 
     /// Items whose comments and reviews must be read (again). A first review request needs none,
     /// and neither does a mention on something that has been quiet since `floor`.
@@ -192,13 +202,15 @@ public struct Snapshot: Codable, Sendable {
             .sorted { $0.description < $1.description }
     }
 
-    /// Drops what no search lists any more, such as merged PRs.
+    /// Drops what no search lists any more, such as closed PRs. Of a merged one only the subject shows.
     public mutating func forgetRest() {
-        let keys = keys
+        // For a moment one search can still list a PR as open while another already knows it is merged.
+        mine.subtract(merged)
+        let keys = keys, open = open
         subjects = subjects.filter { keys.contains($0.key) }
-        details = details.filter { keys.contains($0.key) }
+        details = details.filter { open.contains($0.key) }
         states = states.filter { mine.contains($0.key) }
-        let repos = Set(keys.map(\.repo))
+        let repos = Set(open.map(\.repo))
         pulls = pulls.filter { repos.contains($0.key) }
     }
 }

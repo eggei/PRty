@@ -28,7 +28,7 @@ public enum GitHubJSON {
 
     public static func search(_ data: Data, me: String) throws -> Found {
         struct Item: Decodable {
-            struct Pull: Decodable {}
+            struct Pull: Decodable { var mergedAt: Date? }
             var number: Int
             var title: String
             var user: User?
@@ -50,7 +50,7 @@ public enum GitHubJSON {
             return Subject(
                 key: Key(repo, item.number), title: item.title, author: person(item.user), url: item.htmlUrl,
                 isPull: item.pullRequest != nil, createdAt: item.createdAt, updatedAt: item.updatedAt,
-                mentionsMe: mentions(me, in: item.body ?? ""))
+                mentionsMe: mentions(me, in: item.body ?? ""), mergedAt: item.pullRequest?.mergedAt)
         }
         return Found(subjects: subjects, total: answer.totalCount, isPartial: answer.incompleteResults)
     }

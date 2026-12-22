@@ -16,17 +16,17 @@ enum Pictures {
         defer { try? FileManager.default.removeItem(at: home) }
         // Settings changed for a picture are not for the next one.
         defer { UserDefaults().removePersistentDomain(forName: "pictures") }
-        func panel(_ name: String, dark: Bool = false, maxHeight: CGFloat = 1100, _ change: (AppModel) -> Void = { _ in }) throws {
+        func panel(_ name: String, dark: Bool = false, maxHeight: CGFloat = 1100, _ change: (AppModel) -> Void = { _ in }, then: ((AppModel) -> Void)? = nil) throws {
             UserDefaults().removePersistentDomain(forName: "pictures")
             let model = sample()
             model.open()
             model.pretend()
             change(model)
-            try draw(PanelView(model: model, maxHeight: maxHeight).padding(24), width: width, dark: dark, to: folder.appending(path: name + ".png"))
+            try draw(PanelView(model: model, maxHeight: maxHeight).padding(24), width: width, dark: dark, to: folder.appending(path: name + ".png"), then: then.map { then in { then(model) } })
         }
         try panel("list")
         try panel("list-dark", dark: true)
-        try panel("list-reviewed") { $0.toggleReviewed() }
+        try panel("list-reviewed") { $0.toggleDone() }
         for dark in [false, true] {
             let end = dark ? "-dark" : ""
             try panel("list-folded" + end, dark: dark) { $0.toggle("acme/web"); $0.fold("acme/infra", true); $0.selected = .repository("acme/web") }
@@ -60,6 +60,9 @@ enum Pictures {
         try panel("list-command") { $0.holdsCommand = true }
         try panel("mine") { $0.show(.mine) }
         try panel("mine-dark", dark: true) { $0.show(.mine) }
+        for dark in [false, true] { try panel("mine-merged" + (dark ? "-dark" : ""), dark: dark) { $0.show(.mine); $0.toggleDone() } }
+        try panel("mine-merged-keys") { $0.show(.mine); $0.toggleDone(); $0.toggleKeys() }
+        try panel("mine-merged-never") { $0.show(.mine); $0.mergedFor = .never }
         try panel("mine-quiet") { model in
             model.visit = { _ in }
             for row in model.board.news { model.run(.open, on: row) }
@@ -68,7 +71,7 @@ enum Pictures {
         }
         func snooze(_ model: AppModel) {
             for number in [490, 482] { if let row = model.walk.first(where: { $0.id.number == number }) { model.run(.snooze, on: row) } }
-            model.toggleReviewed()
+            model.toggleDone()
         }
         try panel("list-snoozed", snooze)
         try panel("list-snoozed-dark", dark: true, snooze)
@@ -90,9 +93,16 @@ enum Pictures {
         try panel("first-check") { $0.pretend(checkedAt: nil) }
         try panel("settings") { $0.page = .settings }
         try panel("settings-dark", dark: true) { $0.page = .settings }
+        for dark in [false, true] {
+            try panel("settings-feedback" + (dark ? "-dark" : ""), dark: dark, maxHeight: 1800) { $0.page = .settings; $0.feedback = "The list opens on the wrong screen when I plug in a second one. It should open where I am working." }
+        }
+        try panel("settings-feedback-too-long", maxHeight: 1800) { $0.page = .settings; $0.feedback = String(repeating: "It is too long. ", count: 500) }
+        for dark in [false, true] { try panel("settings-at-notch" + (dark ? "-dark" : ""), dark: dark) { $0.page = .settings; $0.atNotch = true } }
         try panel("settings-recording") { $0.page = .settings; $0.pretend(recording: .waiting) }
         try panel("settings-refused") { $0.page = .settings; $0.pretend(recording: .refused("Apps use **⌘K** themselves. Add ⌃ or ⌥.")) }
         try panel("settings-scrolls", maxHeight: 600) { $0.page = .settings }
+        for dark in [false, true] { try panel("settings-keys" + (dark ? "-dark" : ""), dark: dark, maxHeight: 1400) { $0.page = .settings; $0.toggleKeyList() } }
+        try panel("settings-keys-scrolls", maxHeight: 600) { $0.page = .settings } then: { $0.toggleKeyList() }
         try panel("settings-checkouts", maxHeight: 1400) {
             $0.page = .settings
             $0.pretend(folders: ["acme/web": URL.homeDirectory.appending(path: "code/web").path, "acme/api": "/Volumes/Work/api", "octocat/hello-world": URL.homeDirectory.appending(path: "code/hello").path])
@@ -130,14 +140,16 @@ enum Pictures {
         .padding(60)
     }
 
-    private static func draw(_ view: some View, width: CGFloat, dark: Bool = false, to file: URL) throws {
+    private static func draw(_ view: some View, width: CGFloat, dark: Bool = false, to file: URL, then: (() -> Void)? = nil) throws {
         let wall = dark ? Color(hex: 0x2a2f2f) : Color(hex: 0xdde5e5)
         let host = NSHostingView(rootView: view.frame(width: width).background(wall))
         let window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         window.contentView = host
         // The list measures itself, so give it a few rounds.
-        for _ in 0..<4 {
+        for round in 0..<(then == nil ? 4 : 8) {
+            // What you do once it is open.
+            if round == 4 { then?() }
             host.layoutSubtreeIfNeeded()
             RunLoop.main.run(until: .now + 0.05)
             window.setContentSize(host.fittingSize)
@@ -199,6 +211,12 @@ enum Pictures {
         own("api", 503, "Cache exchange rates for an hour", at: 310, PullState(head: "a", asked: ["sam"], merge: .blocked))
         own("web", 498, "Try the new date picker", at: 320, PullState(isDraft: true, head: "a"))
         snapshot.pulls["acme/web"]! += chain(525...527, 528)
+        for (repo, number, title, hours) in [("web", 519, "Sort the address book by name", 3.0), ("api", 501, "Retry a failed export once", 26), ("web", 507, "Remove the old checkout page", 45), ("infra", 455, "Rotate the staging certificates", 100)] {
+            let key = Key("acme/\(repo)", number), at = now - hours * 3600
+            snapshot.merged.insert(key)
+            snapshot.subjects[key] = Subject(
+                key: key, title: title, author: Person(me), url: URL(string: "https://github.com/acme/\(repo)/pull/\(number)")!, createdAt: at - 86400, updatedAt: at, mergedAt: at)
+        }
         memory.take(snapshot, now: now - 50)
         memory.chats[Key("acme/web", 496)] = Chat(startedAt: now - 3600, session: UUID(), folder: NSHomeDirectory())
         let defaults = UserDefaults(suiteName: "pictures")!

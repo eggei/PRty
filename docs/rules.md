@@ -7,7 +7,7 @@ A menu bar and notch app that shows which pull requests are waiting on you, and 
 | Tab | Key | Shows | Its number |
 |---|---|---|---|
 | Reviews | `⌘1` | Other people's PRs, and issues that mention you | Everything that waits on you, on orange |
-| Mine | `⌘2` | Your own open PRs | Those with news, on teal |
+| Mine | `⌘2` | Your own open PRs, and those merged lately | Those with news, on teal |
 
 - One number at the notch or in the menu bar: both together. One glow, for news on either tab.
 - Each tab has its color, everywhere: orange (`#e06a2c`) for Reviews and teal (`#00b4c5`) for Mine. Orange is on the left and teal on the right, like the tabs and like the eyes of the raccoon.
@@ -105,6 +105,13 @@ A newer comment or mention brings the PR back to "Needs your attention". A merge
 - "Ready to merge" is GitHub's own answer (`mergeable_state` is `clean`), and no review you asked for is missing unless someone approved.
 - Each person's last approval or request for changes counts. Asking them again makes it "Waiting for" them.
 
+### Merged
+
+- At the bottom of Mine, closed like Reviewed: your PRs merged in the last 48 hours, the latest first, with "Merged 3h ago". Settings offers 24 and 48 hours, 3 days, a week, or never.
+- They are done: they never count, glow or show a dot, and PRty reads nothing more about them. You can still open them, chat about them and copy their links.
+- A click on the line or `Space` opens and closes it. It is closed again when the list opens.
+- The search always covers a week, so another choice shows at once. With "Never" it is left out. If it fails alone, the rest of the list goes on without it.
+
 ### Where a click goes on Reviews
 
 | Item | Opens |
@@ -196,17 +203,17 @@ The face of the raccoon, the number beside it, and a line under it in the colors
 | GitHub CLI is missing or signed out | None | "!" |
 | The first check is not done | None, and dimmed | None |
 
-- **At the notch** (setting, on by default): on the left, black like the notch. It makes the notch 46 pt wider without a number, and 51 pt plus 9 pt per digit with one.
-- **In the menu bar** (setting off, or a Mac without a notch): the same as an icon. The raccoon follows the color of the bar.
+- **At the notch** (setting, off by default): on the left, black like the notch. It makes the notch 46 pt wider without a number, and 51 pt plus 9 pt per digit with one.
+- **In the menu bar** (the default, or a Mac without a notch): the same as an icon. The raccoon follows the color of the bar.
 - The list hangs from the middle of the notch and the indicator together, and moves along when the number gets wider, until you move or pin it.
 - The logo is a raccoon whose eyes and nose are the nodes of a merge, one eye orange and one teal. The app icon shows it on a dark tile. With the name beside it, it is in the footer of Settings, and in the header while there are no tabs: signed out, without GitHub CLI, and during the first check. An empty list shows the face, faded.
-- **Glow**: when something new arrives, soft light shows along the whole edge of the notch, about 2 pt thick at the ends and 10 pt in the middle. The swell stays in the middle. Only its outline moves, in small, uneven ripples, and the shades slide through it. For Reviews they go from deep orange (`#d64e12`) outside to nearly white (`#fff7ee`) right at the edge, and for Mine from deep teal (`#007684`) to nearly white (`#eefdff`). The white is only a touch. With news on both tabs the left half is orange and the right half teal, and they blend in the middle. A color goes out when you have dealt with the news of its tab. The pattern never repeats. Keep it thin: 17 pt was too much. It keeps going until you open the list, by click or by shortcut, and stops early if you deal with everything new on GitHub. If you are in the list already: about 7 s, then it stops. A pinned list that does not have the keys counts as one you do not look at, so the glow goes on until you click it or press the shortcut. Reduce Motion: the light stays still. No glow on first launch.
+- **Glow** (only with the count at the notch): when something new arrives, soft light shows along the whole edge of the notch, about 2 pt thick at the ends and 10 pt in the middle. The swell stays in the middle. Only its outline moves, in small, uneven ripples, and the shades slide through it. For Reviews they go from deep orange (`#d64e12`) outside to nearly white (`#fff7ee`) right at the edge, and for Mine from deep teal (`#007684`) to nearly white (`#eefdff`). The white is only a touch. With news on both tabs the left half is orange and the right half teal, and they blend in the middle. A color goes out when you have dealt with the news of its tab. The pattern never repeats. Keep it thin: 17 pt was too much. It keeps going until you open the list, by click or by shortcut, and stops early if you deal with everything new on GitHub. If you are in the list already: about 7 s, then it stops. A pinned list that does not have the keys counts as one you do not look at, so the glow goes on until you click it or press the shortcut. Reduce Motion: the light stays still. No glow on first launch.
 ### Selecting several rows
 
 To open, chat about, snooze, clear or copy several PRs at once.
 
 - `⌘→` selects the row under the cursor and `⌘←` unselects it. `⌘`-click selects a row or unselects it. `⇧`-click selects the rows from the cursor to the one clicked. A plain click still opens the row.
-- `⇧↑` `⇧↓` select from the cursor up or down, as in macOS lists: they start from the row where the range began, and going back shrinks it. They stop at the first and last row of the repository; in Reviewed, at the rows next to each other in one repository. The plain arrows and `J` `K` move anywhere and leave the selection alone.
+- `⇧↑` `⇧↓` select from the cursor up or down, as in macOS lists: they start from the row where the range began, and going back shrinks it. They stop at the first and last row of the repository; in Reviewed and Merged, at the rows next to each other in one repository. The plain arrows and `J` `K` move anywhere and leave the selection alone.
 - A selected row has a small teal check on its top left corner, and a teal light spreads from it over the row and fades out softly. Each row has its own light, so selected rows next to each other stay apart. The cursor stays gray, under the light.
 - All selected rows are in one repository, as a chat runs in the checkout of one repository. While you select, the other repositories are dimmed to half. Selecting a row of another one beeps, and the footer says what to do: "Unselect acme/api first".
 - A bar under the list, above the footer, says "3 selected in acme/web", with **Unselect all** (`esc`), and the keys that work on a selection. On top it would push every row away from your pointer.
@@ -216,7 +223,7 @@ To open, chat about, snooze, clear or copy several PRs at once.
   - `⌘↵` opens one new chat with all the links, in the checkout of the repository: `Context only. Reply "OK" and wait for my instructions.`, then the links. Its window is called "3 PRs in acme/web". It is never resumed, and a chat about one of the PRs stays its own.
 - After opening, chatting, snoozing or clearing several rows, nothing is selected.
 - The first `esc` unselects all and the next one closes the list. A pinned list only unselects.
-- Switching tabs or closing the list unselects all. Folding a repository, or closing Reviewed, unselects its rows. A PR that leaves the list on a refresh leaves the selection.
+- Switching tabs or closing the list unselects all. Folding a repository, or closing Reviewed or Merged, unselects its rows. A PR that leaves the list on a refresh leaves the selection.
 
 ## Keys
 
@@ -238,7 +245,7 @@ To open, chat about, snooze, clear or copy several PRs at once.
 | List, on a repository | `Space`, `←` `→` | Fold the repository, or open it again |
 | List, on a repository | `↵` | The same |
 | List | `⌘1` `⌘2` | Go to Reviews or Mine |
-| Reviews, not on a repository | `Space` | Open or close Reviewed |
+| List, not on a repository | `Space` | Open or close Reviewed, or Merged on Mine |
 | List | `⌘R` | Refresh now |
 | List | `?` | Show or hide the keys in the footer |
 | List, Settings | `⌘,` | Switch between list and Settings |
@@ -254,20 +261,36 @@ To open, chat about, snooze, clear or copy several PRs at once.
 - The footer only says "`?` to see shortcuts". `?` or a click on it lists all keys there, until you press it again or close the list. Each key keeps its place. What the selected row cannot do is dimmed.
 - `⌘C` says "Link copied" in the footer for two seconds. On a heading it does nothing, and the clipboard stays as it was, unless rows are selected.
 - `←` `→` only fold on a heading. On a row they do nothing, since `⌘←` `⌘→` select.
-- `Space` on a heading folds it or opens it again, like a click. Anywhere else it opens or closes Reviewed. Reviewed is no stop of the arrow keys.
+- `Space` on a heading folds it or opens it again, like a click. Anywhere else it opens or closes Reviewed, or Merged on Mine. Neither is a stop of the arrow keys.
 - The arrow keys stop at the headings too.
 - Once a key has moved the cursor, it has a thin ring, so you find it again. The mouse shows where it is itself, so the ring goes when you point at a row.
 - Every button takes clicks over 40 pt of height, also where it looks smaller.
-- Other hints sit next to what they do: tabs, Reviewed row, selected row. The icons of the pin, Refresh and Settings turn into their keys while `⌘` is held.
+- Other hints sit next to what they do: tabs, Reviewed and Merged, selected row. The icons of the pin, Refresh and Settings turn into their keys while `⌘` is held.
 - Quitting has no key: a red **Quit** button sits at the bottom right of the list and of Settings.
 
 ## Settings
 
-On a Mac with a notch: show the count at the notch, glow when something new arrives, and a button that shows the glow for 7 seconds, to see it without waiting for news. A Mac without a notch leaves these out, and they stay as they were for a screen with one. Then the shortcut; the chat command; the terminal; how long a snooze lasts; the list of keys; open at login; how often to check GitHub; GitHub account. On a small screen it scrolls.
+From top to bottom:
+
+- **Feedback**, see below.
+- **General**: open at login; the shortcut that opens the list; how often to check GitHub; how long a snooze lasts; how long merged PRs show; the GitHub account.
+- **Indicator**, on a Mac with a notch: show the count at the notch, glow when something new arrives, and a button that shows the glow for 7 seconds, to see it without waiting for news. A Mac without a notch leaves these out, and they stay as they were for a screen with one.
+- **Chat**: the chat command, the terminal, and the checkouts.
+- **Keyboard shortcuts**: every key of the list, folded. A click opens the section and scrolls to it. It is folded again the next time you open Settings.
+
+On a small screen it scrolls.
+
+### Feedback
+
+- You write what is wrong or missing, and **Continue on GitHub** opens GitHub's page for a new issue in your browser, filled in. You check it and send it there.
+- PRty does not create the issue itself. It only reads from GitHub (rule 3 in `SECURITY.md`), and an issue is public under your name, so you should see it first.
+- The first line is the title. The versions of PRty and macOS are added, and nothing else: no PRs, repositories or logs.
+- The text is not saved on this Mac. It goes away when the page opens, or when PRty quits.
+- A text that is too long for an address cannot be passed on, and Settings says so.
 
 ## Refresh: every 30 seconds
 
-Or every 1, 2 or 5 minutes, as chosen in Settings. Never faster than 30 s: four searches a check, and GitHub allows 30 a minute. A new choice counts at once, from the last check. Also on wake, on `⌘R`, and when the network returns.
+Or every 1, 2 or 5 minutes, as chosen in Settings. Never faster than 30 s: five searches a check, and GitHub allows 30 a minute. A new choice counts at once, from the last check. Also on wake, on `⌘R`, and when the network returns.
 
 When one counter runs low, the wait is 2 minutes, or the chosen one if that is longer. A failed check tries again after 10 s while the last good check is less than the interval and 45 s ago; after that the list says it is old. So a long interval alone never makes it look old.
 
@@ -275,14 +298,14 @@ When one counter runs low, the wait is 2 minutes, or the chosen one if that is l
 
 | Request | Counter | Cost, measured 2026-12-12 |
 |---|---|---|
-| Four REST searches (`GET /search/issues`) | Search: 30 a minute | 8 a minute; GraphQL and REST unchanged |
+| Five REST searches (`GET /search/issues`) | Search: 30 a minute | 10 a minute, one for each (measured with four); GraphQL and REST unchanged |
 | Comments, reviews and events of one changed PR, over REST | REST: 5,000 an hour | 1 per request, 0 if unchanged (ETag, answer 304) |
 | `/notifications`, once a minute | REST | 0 if unchanged |
 | The same over GraphQL, for comparison | GraphQL: 5,000 points an hour | 120 an hour for the light query, 4,080 for everything |
 
 There is no daily limit in GitHub's docs; the counters start again every hour.
 
-1. At each refresh, run the searches: `user-review-requested:@me`, `reviewed-by:@me -author:@me`, `mentions:@me`, `author:@me`.
+1. At each refresh, run the searches: `user-review-requested:@me`, `reviewed-by:@me -author:@me`, `mentions:@me`, `author:@me`, and `is:merged author:@me` for Merged.
 2. Fetch details only for items whose `updated_at` moved, always with the saved ETag, at most four items at once.
 3. For your own PRs, also read the PR, its check suites (one for each whole CI run) and its commit statuses. Checks and conflicts change without moving `updated_at`, so each quiet PR is asked again about every two minutes, a few per refresh, or at each refresh if that is slower. Unchanged answers cost nothing (ETag).
 4. Compare comments, review requests and mentions with what was last seen. A commit also moves `updated_at`, but it only causes a fetch, never a notification.
@@ -311,7 +334,7 @@ Things move to show what happened, and stay out of the way of your keys.
 
 | What | How |
 |---|---|
-| A row, a stack or a repository leaves or comes in: snooze, clear, wake, undo, fold, Reviewed, a refresh | It fades first, so no text runs through other text. Then the rest closes up, in 0.22 s |
+| A row, a stack or a repository leaves or comes in: snooze, clear, wake, undo, fold, Reviewed, Merged, a refresh | It fades first, so no text runs through other text. Then the rest closes up, in 0.22 s |
 | The bar of a selection | Comes out from behind the footer |
 | The check, the light and the dimming of a selection, the dot, what the footer says | A short fade |
 | A count | The digits roll |

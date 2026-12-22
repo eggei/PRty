@@ -23,7 +23,7 @@ import FoundationNetworking
     @Test func search() throws {
         let json = """
             {"total_count":2,"incomplete_results":true,"items":[
-            {"number":12,"title":"Add login","user":\(user),"html_url":"https://github.com/acme/web/pull/12","repository_url":"https://api.github.com/repos/acme/web","created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-02T10:00:00Z","body":"cc @me","pull_request":{"url":"x"}},
+            {"number":12,"title":"Add login","user":\(user),"html_url":"https://github.com/acme/web/pull/12","repository_url":"https://api.github.com/repos/acme/web","created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-02T10:00:00Z","body":"cc @me","pull_request":{"url":"x","merged_at":"2026-12-02T10:00:00Z"}},
             {"number":13,"title":"Bug","user":null,"html_url":"https://github.com/acme/web/issues/13","repository_url":"https://api.github.com/repos/acme/web","created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-02T10:00:00Z","body":null}]}
             """
         let found = try GitHubJSON.search(Data(json.utf8), me: "me")
@@ -31,6 +31,7 @@ import FoundationNetworking
         #expect(found.subjects.map(\.key.description) == ["acme/web#12", "acme/web#13"])
         #expect(found.subjects.map(\.isPull) == [true, false])
         #expect(found.subjects.map(\.mentionsMe) == [true, false])
+        #expect(found.subjects.map(\.mergedAt) == [found.subjects[0].updatedAt, nil])
         #expect(found.subjects[1].author.login == "ghost")
     }
 
