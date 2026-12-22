@@ -200,13 +200,9 @@ private struct ListPage: View {
     private var header: some View {
         HStack(spacing: 8) {
             if model.isSignedOut || model.isFirstCheck {
-                HStack(spacing: 12) {
-                    LogoView(height: 24).accessibilityAddTraits(.isHeader)
-                    if model.isFirstCheck, model.trouble == nil {
-                        Text("Checking GitHub…").foregroundStyle(theme.muted)
-                    }
+                if model.isFirstCheck, model.trouble == nil {
+                    Text("Checking GitHub…").foregroundStyle(theme.muted).padding(.leading, 4)
                 }
-                .padding(.leading, 4)
             } else {
                 TabSwitch(model: model)
             }
@@ -364,12 +360,18 @@ private struct ListPage: View {
                 ScrollView { allKeys.padding(.top, 11) }.scrollBounceBehavior(.basedOnSize).frame(height: keysHeight)
             }
             HStack(spacing: 12) {
+                Brand()
                 Button {
                     model.toggleKeys()
                 } label: {
-                    hint(Hint(["?"], model.showsKeys ? "to hide shortcuts" : "to see shortcuts")).padding(
-                        .horizontal, 6
-                    ).frame(height: 28)
+                    HStack(spacing: 6) {
+                        Keys("?")
+                        // A note or an undo needs the room of the words.
+                        if model.footnote == nil, model.offer?.undo == nil {
+                            Text(model.showsKeys ? "hide shortcuts" : "shortcuts").fixedSize().transition(Soft.line)
+                        }
+                    }
+                    .padding(.horizontal, 6).frame(height: 28)
                 }
                 .look(QuietStyle(reach: Reach(y: 6))).padding(.leading, -6)
                 .accessibilityLabel(model.showsKeys ? "Hide shortcuts" : "Show shortcuts")
@@ -440,8 +442,12 @@ private struct ListPage: View {
             ]
             + (model.stops.isEmpty && model.offer == nil ? [] : [Hint(["⌘ Z"], "undo", works: model.offer != nil)])
             + (model.isPinned ? [] : [Hint(["⌘ W"], "close")])
-        // Your own shortcut can have five keys, which do not fit a third of the list.
-        guard !model.stops.isEmpty else { return general + [Hint(model.shortcut.keys, "open anywhere", columns: 2)] }
+            + [
+                Hint(["⇧ ⌘ F"], "feedback"),
+                // Your own shortcut can have five keys, which do not fit a third of the list.
+                Hint(model.shortcut.keys, "open anywhere", columns: 2),
+            ]
+        guard !model.stops.isEmpty else { return general }
         let row = model.selectedRow
         let isMine = model.tab == .mine
         let actions = row.map(model.menuActions) ?? []
