@@ -283,6 +283,13 @@ From top to bottom:
 
 On a small screen it scrolls.
 
+### Open at login
+
+- PRty never adds itself to the apps that open at login without asking.
+- The first time it runs from Applications, the list opens and asks at the top: "Open PRty when you log in?", with **Open at login** and **Not now**. Neither is the expected answer, so both look the same.
+- Either answer is for good. The question also goes away once you use the switch in Settings, and it never comes back.
+- A build outside Applications, such as `.build/PRty.app`, is never asked: macOS would open a copy that can be gone or replaced.
+
 ### Feedback
 
 - You write what is wrong or missing, and **Continue on GitHub** opens GitHub's page for a new issue in your browser, filled in. You check it and send it there.

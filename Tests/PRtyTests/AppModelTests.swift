@@ -11,14 +11,19 @@ private final class Desk {
     let fake = FakeGitHub()
     let defaults = FakeSettings()
     let model: AppModel
+    let isInstalled: Bool
     var visited: [URL] = []
+    /// What was asked of the apps that open at login, which stay as they are.
+    var registered: [Bool] = []
 
-    init(_ snapshot: Snapshot? = nil, saved: Saved = Saved()) {
+    init(_ snapshot: Snapshot? = nil, saved: Saved = Saved(), isInstalled: Bool = false) {
         _ = home
         Motion.isStill = true
-        model = AppModel(saved: saved, defaults: defaults, github: fake.github)
+        self.isInstalled = isInstalled
+        model = AppModel(saved: saved, defaults: defaults, github: fake.github, isInstalled: isInstalled)
         // The check of the real browser, without the browser.
         model.visit = { [weak self] url in Browser.open(url) { self?.visited.append($0) } }
+        model.register = { [weak self] in self?.registered.append($0) }
         if let snapshot { take(snapshot) }
     }
 
@@ -29,7 +34,9 @@ private final class Desk {
     /// The app started again, with the list and the settings it saved.
     func restarted() -> AppModel {
         model.write()
-        return AppModel(saved: .load(), defaults: defaults, github: fake.github)
+        let again = AppModel(saved: .load(), defaults: defaults, github: fake.github, isInstalled: isInstalled)
+        again.register = { [weak self] in self?.registered.append($0) }
+        return again
     }
 
     func press(_ code: Int, _ flags: NSEvent.ModifierFlags = [], _ letter: String = "") {
@@ -377,5 +384,48 @@ private final class Desk {
         desk.press(kVK_Return, .command)
         #expect(desk.model.isOpen)
         #expect(desk.model.chatTrouble?.hasPrefix("The chat command can’t be used.") == true)
+    }
+}
+
+/// PRty asks once, at the top of the list, whether it opens at login. It never adds itself without asking.
+@MainActor @Suite struct TheLoginQuestion {
+    @Test func isAskedOnceAndOpenAtLoginAddsIt() {
+        let desk = Desk(isInstalled: true)
+        desk.model.open()
+        #expect(desk.model.asksForLogin)
+        #expect(desk.registered.isEmpty, "nothing before you answer")
+        desk.model.answerLogin(opens: true)
+        #expect(desk.registered == [true])
+        #expect(!desk.model.asksForLogin)
+        #expect(!desk.restarted().asksForLogin, "for good")
+    }
+
+    @Test func notNowAddsNothingAndIsForGood() {
+        let desk = Desk(isInstalled: true)
+        desk.model.answerLogin(opens: false)
+        #expect(desk.registered.isEmpty)
+        #expect(!desk.model.asksForLogin)
+        #expect(!desk.restarted().asksForLogin)
+    }
+
+    @Test func isNotAskedAgainAfterSettings() {
+        let desk = Desk(isInstalled: true)
+        desk.model.setOpensAtLogin(false)
+        #expect(desk.registered == [false])
+        #expect(!desk.model.asksForLogin, "Settings answered it")
+    }
+
+    @Test func isNotAskedOfThoseWhoWereAskedBefore() {
+        let desk = Desk(isInstalled: true)
+        desk.defaults.set(true, forKey: "askedForLogin")
+        #expect(!desk.restarted().asksForLogin)
+    }
+
+    /// macOS would open a build that can be gone or replaced, such as the one in .build.
+    @Test func isNotAskedOutsideApplications() {
+        let desk = Desk(isInstalled: false)
+        desk.model.open()
+        #expect(!desk.model.asksForLogin)
+        #expect(desk.registered.isEmpty)
     }
 }

@@ -261,7 +261,7 @@ struct SettingsPage: View {
         VStack(alignment: .leading, spacing: 8) {
             name(
                 "First message",
-                "What `{prompt}` is. `{url}` is the link of the PR, followed by the number of its stack if it has one.")
+                "What `{prompt}` is. `{url}` is the link of the PR. The number of its stack follows, if it has one.")
             TextField(
                 "First message", text: $model.firstMessage, prompt: Text(FirstMessage.standard), axis: .vertical
             ).textFieldStyle(.plain).labelsHidden().autocorrectionDisabled()

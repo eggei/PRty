@@ -141,6 +141,8 @@ enum Pictures {
             $0.pretend(
                 chatTrouble: "Ghostty didn’t open. Choose another terminal, or open Ghostty and try the chat again.")
         }
+        try panel("login-question") { $0.pretend(asksForLogin: true) }
+        try panel("login-question-dark", dark: true) { $0.pretend(asksForLogin: true) }
         try panel("list-refreshing") { $0.pretend(isChecking: true, checkedAt: now - 30) }
         try panel("offline") { $0.pretend(trouble: .offline, checkedAt: now - 250) }
         try panel("limited") { $0.pretend(trouble: .limited(until: now + 900), checkedAt: now - 130) }
@@ -209,7 +211,8 @@ enum Pictures {
             $0.interval = .fiveMinutes
             $0.pretend(trouble: .offline, checkedAt: nil)
         }
-        let empty = AppModel(saved: Saved(login: me, checkedAt: now), defaults: UserDefaults(suiteName: "pictures")!)
+        let empty = AppModel(
+            saved: Saved(login: me, checkedAt: now), defaults: UserDefaults(suiteName: "pictures")!, isInstalled: false)
         try draw(
             PanelView(model: empty, maxHeight: 1000).padding(24), width: width, to: folder.appending(path: "empty.png"))
         empty.show(.mine)
@@ -383,6 +386,8 @@ enum Pictures {
         }
         memory.take(snapshot, now: now - 50)
         let defaults = UserDefaults(suiteName: "pictures")!
-        return AppModel(saved: Saved(login: me, snapshot: snapshot, memory: memory, checkedAt: now), defaults: defaults)
+        return AppModel(
+            saved: Saved(login: me, snapshot: snapshot, memory: memory, checkedAt: now), defaults: defaults,
+            isInstalled: false)
     }
 }

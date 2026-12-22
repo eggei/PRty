@@ -17,9 +17,8 @@ final class Delegate: NSObject, NSApplicationDelegate {
         (self.model, self.windows, self.hotKey) = (model, windows, hotKey)
         model.useShortcut = { hotKey.use($0) }
         hotKey.use(model.shortcut)
-        model.openAtLoginByDefault()
         model.start()
-        // Show where it lives, once. A pinned list is always open.
+        // Show where it lives, once, and ask about opening at login there. A pinned list is always open.
         if isFirst || model.isPinned { model.open() }
     }
 

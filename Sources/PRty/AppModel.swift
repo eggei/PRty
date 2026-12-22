@@ -67,6 +67,8 @@ final class AppModel {
     private(set) var recording = Recording.off
     private(set) var opensAtLogin = false
     private(set) var loginNeedsApproval = false
+    /// You answered whether PRty opens at login, at the top of the list or in Settings.
+    private(set) var askedForLogin: Bool { didSet { defaults.set(askedForLogin, forKey: "askedForLogin") } }
     var hasNotch = true
 
     var atNotch: Bool {
@@ -146,10 +148,21 @@ final class AppModel {
     @ObservationIgnored var useShortcut: (Shortcut?) -> Bool = { _ in true }
     /// Opens a link in the browser. False when it is not a page on GitHub, and nothing opened.
     @ObservationIgnored var visit: (URL) -> Bool = { Browser.open($0) }
+    /// Adds PRty to the apps that open at login, or takes it away.
+    @ObservationIgnored var register: (Bool) -> Void = { opens in
+        if opens { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
+    }
+    /// macOS opens an app at login only from where it stays. A build somewhere else is never asked about it.
+    private(set) var isInstalled: Bool
 
-    init(saved: Saved = .load(), defaults: UserDefaults = .standard, github: GitHub = GitHub()) {
+    init(
+        saved: Saved = .load(), defaults: UserDefaults = .standard, github: GitHub = GitHub(),
+        isInstalled: Bool = AppModel.runsFromApplications
+    ) {
         self.saved = saved
         self.defaults = defaults
+        self.isInstalled = isInstalled
+        askedForLogin = defaults.bool(forKey: "askedForLogin")
         atNotch = defaults.object(forKey: "atNotch") as? Bool ?? false
         glows = defaults.object(forKey: "glows") as? Bool ?? true
         shortcut =
@@ -1050,20 +1063,26 @@ final class AppModel {
         return true
     }
 
-    /// On by default: asked for once, the first time the installed app runs.
-    func openAtLoginByDefault() {
+    /// In /Applications, or in Applications in your home folder.
+    static var runsFromApplications: Bool {
         let folders = [URL.applicationDirectory, URL.homeDirectory.appending(path: "Applications")].map {
             $0.standardizedFileURL.path + "/"
         }
-        guard !defaults.bool(forKey: "askedForLogin"),
-            folders.contains(where: { Bundle.main.bundleURL.standardizedFileURL.path.hasPrefix($0) })
-        else { return }
-        defaults.set(true, forKey: "askedForLogin")
-        setOpensAtLogin(true)
+        return folders.contains { Bundle.main.bundleURL.standardizedFileURL.path.hasPrefix($0) }
+    }
+
+    /// The question at the top of the list, until you answer it once. Never for a build that macOS can't open at login.
+    var asksForLogin: Bool { isInstalled && !askedForLogin }
+
+    /// The answer to the question at the top of the list. Either one is for good: Settings can change it later.
+    func answerLogin(opens: Bool) {
+        askedForLogin = true
+        if opens { setOpensAtLogin(true) }
     }
 
     func setOpensAtLogin(_ opens: Bool) {
-        if opens { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() }
+        askedForLogin = true
+        register(opens)
         readLoginItem()
         if loginNeedsApproval, opens, isOpen { SMAppService.openSystemSettingsLoginItems() }
     }
@@ -1088,8 +1107,9 @@ final class AppModel {
 
     func pretend(
         trouble: Trouble? = nil, isChecking: Bool = false, recording: Recording = .off, opensAtLogin: Bool = true,
-        checkedAt: Date? = .now, chatTrouble: String? = nil, hasCopied: Bool = false
+        checkedAt: Date? = .now, chatTrouble: String? = nil, hasCopied: Bool = false, asksForLogin: Bool = false
     ) {
+        (isInstalled, askedForLogin) = (asksForLogin, !asksForLogin)
         footnote = hasCopied ? Footnote(text: "Link copied", isDone: true) : nil
         self.chatTrouble = chatTrouble
         self.trouble = trouble

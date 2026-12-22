@@ -152,6 +152,7 @@ private struct ListPage: View {
             } else {
                 Color.clear.frame(height: 0)
             }
+            if model.asksForLogin { LoginQuestion(model: model) }
         }
         .onGeometryChange(for: CGFloat.self) {
             $0.size.height
@@ -894,6 +895,28 @@ private struct DoneRow: View {
 }
 
 /// How to sign in, with commands to copy.
+/// Asked once, at the top of the list: PRty never adds itself to the apps that open at login without asking.
+private struct LoginQuestion: View {
+    var model: AppModel
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Open PRty when you log in?").fontWeight(.semibold)
+                Text("You can change it in Settings.").font(.system(size: 12)).foregroundStyle(theme.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+            // Two plain buttons: neither answer is the expected one.
+            Button("Open at login") { model.answerLogin(opens: true) }.look(PushStyle())
+            Button("Not now") { model.answerLogin(opens: false) }.look(PushStyle())
+        }
+        .environment(\.theme, theme.onNote)
+        .padding(.init(top: 8, leading: 12, bottom: 8, trailing: 8)).background(theme.note, in: .rect(cornerRadius: 8))
+        .padding(.init(top: 6, leading: 6, bottom: 2, trailing: 6))
+    }
+}
+
 private struct SetupView: View {
     var title: String
     var text: String
