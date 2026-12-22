@@ -103,7 +103,7 @@ enum Pictures {
             $0.mergedFor = .never
         }
         try panel("mine-quiet") { model in
-            model.visit = { _ in }
+            model.visit = { _ in true }
             for row in model.board.news { model.run(.open, on: row) }
             model.open()
             model.show(.mine)

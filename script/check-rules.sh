@@ -3,6 +3,7 @@
 # tests in Tests check what the code does; this is only a list of what must never appear.
 # Plain grep, so it runs on macOS and Linux with nothing installed: script/check-rules.sh
 cd "$(dirname "$0")/.." || exit 1
+root=$PWD
 code="Sources Package.swift" failed=0
 
 # The formatter puts the parts of a long call on lines of their own. Search a copy where each call is
@@ -47,6 +48,8 @@ never 3 "gh is asked for more than the token" '(^|[^[:alnum:]])gh[^[:alnum:]]+(a
 # Rule 4: it contacts only GitHub, and has no analytics.
 never 4 "another way to reach the network" \
   'NWConnection|NWListener|NWBrowser|NSURLConnection|CFSocket|CFStream|CFHTTP|getaddrinfo|[^[:alnum:]_.]socket\(|WebView|AsyncImage|SFSafari'
+never 4 "a session that keeps answers on disk, or follows a redirect anywhere" \
+  'URLSession\.shared|URLSessionConfiguration\.(default|background)|URLCache\.shared|URLSession\(configuration:[^,]*\)'
 never 4 "analytics or crash reports" 'Analytics|Telemetry|Crashlytics|Sentry|Mixpanel|Amplitude|PostHog|Firebase'
 found=$(grep -rnoHE --include='*.swift' '[a-z]+://[^/"\\ ]+' Sources | grep -vE '://(api\.)?github\.com$')
 [ -z "$found" ] || report 4 "an address that is not GitHub's" "$found"
@@ -63,6 +66,21 @@ never 6 "other apps are controlled, which needs Accessibility" 'AXIsProcessTrust
 never 6 "the screen is captured, which needs Screen Recording" \
   'ScreenCaptureKit|SCStream|SCShareable|SCScreenshot|CGWindowListCreateImage|CGDisplayCreateImage|CGDisplayStream|ScreenCaptureAccess'
 never 6 "a privacy setting is opened or read" 'Privacy_|com\.apple\.TCC|TCC\.db|x-apple\.systempreferences'
+
+# Rule 7: the app is signed so other programs can't load their code into it. These are scripts, not in the copy.
+signs=$(grep -nE '(^|[^[:alnum:]])codesign .*(--sign|-s) ' "$root/script/bundle.sh")
+[ -n "$signs" ] || report 7 "script/bundle.sh does not sign the app" script/bundle.sh
+found=$(grep -vE -- '--options[ =]runtime' <<<"$signs")
+[ -z "$found" ] || report 7 "the app is signed without the hardened runtime" "$found"
+found=$(cd "$root" && grep -nHE 'com\.apple\.security\.(cs\.|get-task-allow)' script/*.entitlements 2>/dev/null)
+[ -z "$found" ] || report 7 "an entitlement lets other programs in" "$found"
+
+# Rule 8: GitHub text is never run as a command, and only https://github.com links open.
+# Browser.swift checks each link before it opens it. Terminal.swift opens the chat's own script.
+found=$(grep -rnHE --include='*.swift' \
+  'NSWorkspace\.shared\.open([^[:alnum:]]|$)|NSWorkspace(\.shared)?([^.[:alnum:]]|$)|openURL|OpenURLAction|(^|[^[:alnum:]])Link\(|LSOpen|/usr/bin/open' Sources |
+  grep -v '^Sources/PRty/Browser\.swift:' | grep -vF 'NSWorkspace.shared.open([script], withApplicationAt: app,')
+[ -z "$found" ] || report 8 "a link can open without the check in Browser.swift" "$found"
 
 [ "$failed" = 0 ] || { echo "See the rules of PRty in SECURITY.md."; exit 1; }
 echo "Nothing on the list of PRty's rules was found."

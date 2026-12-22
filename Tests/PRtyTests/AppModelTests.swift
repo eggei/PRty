@@ -17,7 +17,8 @@ private final class Desk {
         _ = home
         Motion.isStill = true
         model = AppModel(saved: saved, defaults: defaults, github: fake.github)
-        model.visit = { [weak self] in self?.visited.append($0) }
+        // The check of the real browser, without the browser.
+        model.visit = { [weak self] url in Browser.open(url) { self?.visited.append($0) } }
         if let snapshot { take(snapshot) }
     }
 
@@ -142,6 +143,21 @@ private final class Desk {
         desk.take(requests(key(1), key(2, "acme/api")), login: "sam")
         #expect(desk.listed == [key(1)], "the snooze was the other account's, the fold is yours")
         #expect(desk.restarted().walk.map(\.id) == [key(1)])
+    }
+
+    /// Rule 8 in SECURITY.md: only pages on github.com open.
+    @Test func aLinkAwayFromGitHubStaysClosedAndTheListSaysSo() {
+        var snapshot = requests(key(1))
+        snapshot.subjects[key(1)]?.url = URL(string: "https://example.com/acme/web/pull/1")!
+        let desk = Desk(Snapshot())
+        desk.take(snapshot)
+        desk.model.open()
+        desk.model.selected = .row(key(1))
+        desk.press(kVK_Return)
+        #expect(desk.visited.isEmpty)
+        #expect(desk.model.isOpen)
+        #expect(desk.model.footnote?.text == "Only links to GitHub open")
+        #expect(desk.model.walk.map(\.isNew) == [true], "a PR that did not open is still news")
     }
 
     /// Rule 3 in SECURITY.md: PRty opens the page, and you send it.

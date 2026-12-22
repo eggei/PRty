@@ -26,3 +26,19 @@ public enum GitHubAPI {
 public func isAvatar(_ url: URL) -> Bool {
     url.scheme == "https" && url.host?.hasSuffix(".githubusercontent.com") == true
 }
+
+/// Where a redirect may go. URLSession asks before it follows one. Nil refuses it: the answer is then the redirect itself.
+public enum Redirect {
+    /// The requests with the token follow one only to the API, so the token goes nowhere else (rule 2 in SECURITY.md).
+    public static func api(_ request: URLRequest) -> URLRequest? {
+        follow(request) { $0.scheme == "https" && GitHubAPI.url($0.absoluteString) != nil }
+    }
+
+    /// A profile picture follows one only to GitHub's servers for pictures (rule 4).
+    public static func avatar(_ request: URLRequest) -> URLRequest? { follow(request, if: isAvatar) }
+
+    static func follow(_ request: URLRequest, if allowed: (URL) -> Bool) -> URLRequest? {
+        guard let url = request.url, allowed(url) else { return nil }
+        return request
+    }
+}

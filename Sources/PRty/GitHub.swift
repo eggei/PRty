@@ -31,7 +31,8 @@ actor GitHub {
             "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "prty",
         ]
         config.urlCache = nil
-        session = URLSession(configuration: config)
+        // A redirect away from api.github.com is refused, with the token.
+        session = URLSession(configuration: config, delegate: Redirects(Redirect.api), delegateQueue: nil)
     }
 
     /// Reads a list and all its pages. When GitHub says it has not changed, gives what it said before.
