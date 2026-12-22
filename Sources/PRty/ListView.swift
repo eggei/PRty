@@ -318,6 +318,8 @@ private struct ListPage: View {
                         .transition(Soft.line)
                     } else if model.showsKeys, !model.selection.isEmpty || !model.isPinned {
                         hint(Hint(["esc"], model.selection.isEmpty ? "close" : "unselect all")).accessibilityHidden(true).transition(Soft.line)
+                    } else if let update = Updater.shared.installable {
+                        InstallButton(version: update.version.description).transition(Soft.line)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)

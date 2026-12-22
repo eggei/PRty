@@ -1,3 +1,4 @@
+import AppKit
 import Darwin
 import Foundation
 import Observation
@@ -5,6 +6,7 @@ import PRtyCore
 
 /// Looks for a new release of PRty once a day, downloads it, checks it, and unpacks it in the staging folder,
 /// ready to install. Nothing it downloads is run here. "Updates" in docs/rules.md says what it does and refuses.
+/// "Restart & Install" hands the swap to `install-update.sh` in this app's bundle and quits.
 @MainActor @Observable
 final class Updater {
     /// A new PRty that passed every check, waiting to be installed.
@@ -30,12 +32,18 @@ final class Updater {
     /// Whether it looks once a day by itself. "Check for updates" works either way.
     var isAutomatic: Bool { didSet { defaults.set(isAutomatic, forKey: Keys.automatic) } }
     /// Only a release build with the key looks for updates. Anything else never contacts the network here.
-    let isAvailable: Bool
+    private(set) var isAvailable: Bool
+    /// Whether this copy can put a new one in its place: its folder and the app itself can be written to.
+    /// A standard user's /Applications can't, so the install command has to run again.
+    private(set) var canReplace: Bool
 
     var ready: Ready? {
         if case .ready(let ready) = state { return ready }
         return nil
     }
+
+    /// An update that "Restart & Install" can install.
+    var installable: Ready? { isAvailable && canReplace ? ready : nil }
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private let current: Version?
@@ -58,10 +66,12 @@ final class Updater {
         let info = Bundle.main.infoDictionary ?? [:]
         current = (info["CFBundleShortVersionString"] as? String).flatMap { Version($0) }
         bundleID = Bundle.main.bundleIdentifier
-        isAvailable =
+        let isAvailable =
             info["PRtyUpdates"] as? Bool == true && Update.isKey(UpdateKey.publicKey) && current != nil
             && bundleID != nil
+        self.isAvailable = isAvailable
         isAutomatic = UserDefaults.standard.object(forKey: Keys.automatic) as? Bool ?? true
+        canReplace = isAvailable && Updater.canReplace(Bundle.main.bundleURL)
     }
 
     /// The staging folder. `PRTY_HOME` moves it, for tests.
@@ -93,6 +103,45 @@ final class Updater {
     func check() {
         guard isAvailable else { return }
         Task { await run() }
+    }
+
+    /// "Restart & Install": starts the helper in this app's bundle with plain paths and this app's pid, and
+    /// quits, which saves the list. Once PRty has quit, the helper swaps the apps and opens the new one, and
+    /// puts this one back if the new one doesn't start. Nothing from GitHub goes into the command.
+    func install() {
+        guard let ready = installable else { return }
+        let app = Bundle.main.bundleURL
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = [
+            Updater.helper(in: app).path, String(ProcessInfo.processInfo.processIdentifier), app.path, ready.app.path,
+        ]
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do { try process.run() } catch {
+            state = .failed("PRty could not start the install.")
+            return
+        }
+        NSApp.terminate(nil)
+    }
+
+    /// For `prty --pictures`: shows a state without looking for anything. Nil goes back to a build without updates.
+    func pretend(_ state: State?, canReplace: Bool = true) {
+        isAvailable = state != nil
+        self.state = state ?? .idle
+        self.canReplace = canReplace
+    }
+
+    /// The swap helper, sealed in the bundle's signature by `script/bundle.sh`.
+    private nonisolated static func helper(in app: URL) -> URL {
+        app.appending(path: "Contents/Resources/install-update.sh")
+    }
+
+    private nonisolated static func canReplace(_ app: URL) -> Bool {
+        let files = FileManager.default
+        return app.pathExtension == "app" && files.isWritableFile(atPath: app.deletingLastPathComponent().path)
+            && files.isWritableFile(atPath: app.path) && files.isReadableFile(atPath: helper(in: app).path)
     }
 
     private func isDue(atLaunch: Bool) -> Bool {
