@@ -2,7 +2,7 @@
 # Makes and publishes a release of PRty. For the maintainer.
 #
 #   script/release.sh --make-key          once: makes the signing key, stores it in the Keychain
-#   script/release.sh 0.2.0 --dry-run     builds, zips, signs and checks .build/release, publishes nothing
+#   script/release.sh 0.2.0 --dry-run     builds, zips, signs and checks .build/dist, publishes nothing
 #   script/release.sh 0.2.0               the same, then asks, tags v0.2.0, pushes the tag and makes the
 #                                         GitHub release with PRty.zip, PRty.zip.sig and PRty.zip.sha256
 #
@@ -13,7 +13,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-OUT=.build/release
+# Not .build/release: SwiftPM keeps a link to its own build there.
+OUT=.build/dist
 KEY_FILE=Sources/PRtyCore/UpdateKey.swift
 
 say() { printf '%s\n' "$*"; }
@@ -114,7 +115,10 @@ release() {
     read -r -p "Publish $tag? [y/N] " answer
     [[ "$answer" == [yY] ]] || { say "Not published."; return; }
     git tag -a "$tag" -m "PRty $version"
-    git push origin "$tag"
+    if ! git push origin "$tag"; then
+        git tag -d "$tag" >/dev/null
+        die "could not push the tag $tag, so nothing was published. Run this again."
+    fi
     local notes
     notes=$(cat <<EOF
 Install or update:

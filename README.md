@@ -76,7 +76,7 @@ For the maintainer.
 
 1. Once: `script/release.sh --make-key`. It makes the signing key, keeps the private key in your login Keychain ("PRty release signing key") and prints the line with the public key for `Sources/PRtyCore/UpdateKey.swift`. Commit that line.
 2. Back up the key right away: in Keychain Access, copy the password of "PRty release signing key" into your password manager. If the key is lost, no copy of PRty can update any more and everyone has to install again by hand.
-3. `script/release.sh 0.2.0 --dry-run` checks, tests, builds, signs and verifies a release in `.build/release`. Without `--dry-run` it then asks, tags `v0.2.0`, and publishes the GitHub release with `PRty.zip`, `PRty.zip.sig` and `PRty.zip.sha256`. Release from `main` as it is on GitHub, with nothing uncommitted.
+3. `script/release.sh 0.2.0 --dry-run` checks, tests, builds, signs and verifies a release in `.build/dist`. Without `--dry-run` it then asks, tags `v0.2.0`, and publishes the GitHub release with `PRty.zip`, `PRty.zip.sig` and `PRty.zip.sha256`. Release from `main` as it is on GitHub, with nothing uncommitted.
 
 ## License
 
