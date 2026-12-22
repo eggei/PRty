@@ -44,7 +44,9 @@ final class AppModel {
     var selected: Stop?
     /// The keys of Refresh and Settings show while ⌘ is held.
     var holdsCommand = false
-    var showsReviewed = false
+    /// The tabs whose section at the bottom is open: Reviewed, or Merged on Mine.
+    private(set) var openDone: Set<Tab> = []
+    var showsDone: Bool { openDone.contains(tab) }
     /// The footer lists every key.
     private(set) var showsKeys = false
     /// The PRs selected to act on together. `selected` is the cursor.
@@ -69,6 +71,17 @@ final class AppModel {
     private(set) var terminal: TerminalChoice { didSet { defaults.set(terminal.saved, forKey: "terminal") } }
     var ownTerminal: String { didSet { defaults.set(ownTerminal, forKey: "ownTerminal") } }
     var nap: Nap { didSet { defaults.set(nap.rawValue, forKey: "nap") } }
+    /// How long your merged PRs stay on Mine.
+    var mergedFor: MergedFor {
+        didSet {
+            defaults.set(mergedFor.rawValue, forKey: "mergedFor")
+            show()
+            // While it was off, no check looked for them.
+            if oldValue == .never, mergedFor != .never, !isSignedOut { refresh() }
+        }
+    }
+    /// What you write under Feedback in Settings, until it is on GitHub's page.
+    var feedback = ""
     var interval: Interval {
         didSet {
             defaults.set(interval.rawValue, forKey: "interval")
@@ -123,6 +136,7 @@ final class AppModel {
         terminal = TerminalChoice(defaults.string(forKey: "terminal"))
         ownTerminal = defaults.string(forKey: "ownTerminal") ?? ""
         nap = Nap(rawValue: defaults.integer(forKey: "nap")) ?? .day
+        mergedFor = (defaults.object(forKey: "mergedFor") as? Int).flatMap(MergedFor.init) ?? .standard
         interval = Interval(rawValue: defaults.integer(forKey: "interval")) ?? .standard
         checker = Checker(login: saved.login, snapshot: saved.snapshot)
         folders = saved.memory.folders
@@ -130,7 +144,7 @@ final class AppModel {
         checkedAt = saved.checkedAt
         (tab, folded) = (saved.memory.tab, saved.memory.folded)
         (isPinned, corner) = (saved.memory.pinnedAt != nil, saved.memory.pinnedAt)
-        if let login { board = Board(saved.snapshot, memory: saved.memory, me: login) }
+        if let login { board = Board(saved.snapshot, memory: saved.memory, me: login, mergedSince: mergedFor.since(.now)) }
     }
 
     // MARK: What the windows ask
@@ -143,7 +157,7 @@ final class AppModel {
     /// What the arrow keys walk, from top to bottom.
     var stops: [Stop] {
         guard !isSignedOut, !isFirstCheck else { return [] }
-        return board.repositories(tab).stops(folded: folded[tab] ?? []) + (tab == .reviews && showsReviewed ? board.reviewed.map { .row($0.id) } : [])
+        return board.repositories(tab).stops(folded: folded[tab] ?? []) + (showsDone ? board.done(tab).map { .row($0.id) } : [])
     }
     /// The rows among them.
     var walk: [Row] {
@@ -213,7 +227,7 @@ final class AppModel {
         Task {
             var delay = interval.delay(isLow: isLow)
             do {
-                let result = try await checker.check(floor: saved.memory.floor(now: .now))
+                let result = try await checker.check(floor: saved.memory.floor(now: .now), merged: mergedFor != .never)
                 take(result)
                 isLow = result.isLow
                 delay = interval.delay(isLow: isLow)
@@ -267,7 +281,7 @@ final class AppModel {
 
     /// Sorts the list again after a check or a click. `then` is part of the same change: a row that comes in does not see a cursor that moves right after it.
     private func show(moves: Bool = true, then: () -> Void = {}) {
-        let before = stops, old = board, new = Board(saved.snapshot, memory: saved.memory, me: login ?? "")
+        let before = stops, old = board, new = Board(saved.snapshot, memory: saved.memory, me: login ?? "", mergedSince: mergedFor.since(.now))
         // A row that goes to another place leaves the old one too.
         let left = old.repositories(tab).stops(folded: []), stay = new.repositories(tab).stops(folded: [])
         func change() {
@@ -283,8 +297,23 @@ final class AppModel {
         if !fresh.isEmpty { glow(board.tabs(of: fresh)) }
         // A color goes out once you dealt with all of its news on GitHub.
         if !isTryingGlow, !glowing.isSubset(of: board.tabsWithNew) { glowing.formIntersection(board.tabsWithNew) }
-        if old.waiting.map(\.signature) != board.waiting.map(\.signature) || old.news.map(\.signature) != board.news.map(\.signature) || old.reviewed.map(\.id) != board.reviewed.map(\.id) { write() }
+        if old.waiting.map(\.signature) != board.waiting.map(\.signature) || old.news.map(\.signature) != board.news.map(\.signature) || old.reviewed.map(\.id) != board.reviewed.map(\.id) || old.merged.map(\.id) != board.merged.map(\.id) { write() }
     }
+
+    /// Settings: your feedback as an issue on GitHub, which you read and send in the browser.
+    var feedbackURL: URL? {
+        let system = ProcessInfo.processInfo.operatingSystemVersion
+        return Feedback.url(feedback, version: AppModel.version, system: "\(system.majorVersion).\(system.minorVersion).\(system.patchVersion)")
+    }
+
+    func sendFeedback() {
+        guard let url = feedbackURL else { return }
+        visit(url)
+        feedback = ""
+        close()
+    }
+
+    static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0" }
 
     func write() {
         wroteAt = .now
@@ -324,7 +353,7 @@ final class AppModel {
     func open() {
         guard !isOpen else { window?.focus(); return }
         page = .list
-        showsReviewed = false
+        openDone = []
         showsKeys = false
         footnote = nil
         selection.clear()
@@ -598,8 +627,7 @@ final class AppModel {
 
     /// The rows next to `key` in its repository, that ⇧↑ ⇧↓ go through.
     private func block(of key: Key) -> [Key]? {
-        let reviewed = tab == .reviews && showsReviewed ? board.reviewed : []
-        return selectionBlocks(board.repositories(tab), folded: folded[tab] ?? [], reviewed: reviewed).first { $0.contains(key) }
+        selectionBlocks(board.repositories(tab), folded: folded[tab] ?? [], done: showsDone ? board.done(tab) : []).first { $0.contains(key) }
     }
 
     private func keepSelection() { selection.keep(Set(walk.map(\.id))) }
@@ -773,10 +801,11 @@ final class AppModel {
         }
     }
 
-    func toggleReviewed() {
-        move(waits: showsReviewed) {
-            showsReviewed.toggle()
-            if showsReviewed { selected = board.reviewed.first.map { .row($0.id) } } else if selected.map(stops.contains) != true { selected = stops.last }
+    /// Opens or closes Reviewed, or Merged on Mine.
+    func toggleDone() {
+        move(waits: showsDone) {
+            openDone.formSymmetricDifference([tab])
+            if showsDone { selected = board.done(tab).first.map { .row($0.id) } } else if selected.map(stops.contains) != true { selected = stops.last }
             keepSelection()
         }
         reveal = selected
@@ -881,9 +910,9 @@ final class AppModel {
             if let row { act(.open, on: row) } else if case .repository(let name) = selected { toggle(name) }
         case (51, _) where !isTabbing: if let row, selection.allows(.clear, for: row, among: rows(for: row)) { act(.clear, on: row) }
         case (49, _) where !isTabbing:
-            switch spaceKey(at: selected, hasReviewed: tab == .reviews && !board.reviewed.isEmpty && !isSignedOut) {
+            switch spaceKey(at: selected, hasDone: !board.done(tab).isEmpty && !isSignedOut) {
             case .fold(let name): toggle(name)
-            case .reviewed: toggleReviewed()
+            case .done: toggleDone()
             case nil: break
             }
         default: return false

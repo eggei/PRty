@@ -97,6 +97,7 @@ struct Keys: View {
 /// A gray button.
 struct PushStyle: ReachingStyle {
     @Environment(\.theme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
     @State private var isOver = false
     var isMain = false
     /// 26 pt, with a key at its end.
@@ -112,7 +113,8 @@ struct PushStyle: ReachingStyle {
         configuration.label.font(.system(size: 12, weight: isSmall ? .semibold : .bold)).lineLimit(1).fixedSize()
             .foregroundStyle(isMain ? theme.background : theme.ink)
             .padding(.leading, start ?? (isSmall ? 10 : 11)).padding(.trailing, end ?? (isSmall ? 5 : 11)).frame(height: height)
-            .background(isMain ? theme.ink : isOver ? theme.hover : theme.button, in: .rect(cornerRadius: radius))
+            .background(isMain ? theme.ink : isOver && isEnabled ? theme.hover : theme.button, in: .rect(cornerRadius: radius))
+            .opacity(isEnabled ? 1 : 0.45)
             .modifier(Press(isPressed: configuration.isPressed))
             .reaches(reach).onHover { isOver = $0 }
     }

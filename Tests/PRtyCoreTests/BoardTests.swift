@@ -595,6 +595,7 @@ private struct World {
 
     @Test func theHeaderIsShort() {
         #expect([2, 12, 250, 7300].map { age($0).short } == ["just now", "12s\u{a0}ago", "4m\u{a0}ago", "2h\u{a0}ago"])
+        #expect([47, 49, 24 * 7].map { age($0 * 3600).short } == ["47h\u{a0}ago", "2d\u{a0}ago", "7d\u{a0}ago"])
         #expect(age(-3).short == "just now", "the clock of the Mac was set back")
     }
 

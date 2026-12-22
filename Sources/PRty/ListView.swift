@@ -251,7 +251,7 @@ private struct ListPage: View {
                 if repositories.isEmpty {
                     empty(model.tab == .mine ? "Your open PRs show up here, with new reviews and comments on top." : "New review requests, comments and mentions show up here.")
                 }
-                if model.tab == .reviews, !model.board.reviewed.isEmpty { reviewed }
+                if !model.board.done(model.tab).isEmpty { done }
             }
         }
     }
@@ -269,21 +269,23 @@ private struct ListPage: View {
         .padding(.init(top: 32, leading: 40, bottom: 26, trailing: 40)).frame(maxWidth: .infinity)
     }
 
-    @ViewBuilder private var reviewed: some View {
+    /// The section at the bottom: Reviewed, or Merged on Mine.
+    @ViewBuilder private var done: some View {
+        let rows = model.board.done(model.tab)
         theme.line.frame(height: 1).padding(.init(top: 8, leading: 10, bottom: 4, trailing: 10))
-        Button { model.toggleReviewed() } label: {
+        Button { model.toggleDone() } label: {
             HStack(spacing: 6) {
-                Mark(kind: .caret).fill().frame(width: 10, height: 10).rotationEffect(.degrees(model.showsReviewed ? 90 : 0))
-                Text("Reviewed").fontWeight(.bold)
-                Text("\(model.board.reviewed.count)").monospacedDigit().foregroundStyle(theme.muted)
+                Mark(kind: .caret).fill().frame(width: 10, height: 10).rotationEffect(.degrees(model.showsDone ? 90 : 0))
+                Text(model.tab == .mine ? "Merged" : "Reviewed").fontWeight(.bold)
+                Text("\(rows.count)").monospacedDigit().foregroundStyle(theme.muted)
                 Spacer()
                 Keys("Space")
             }
             .padding(.horizontal, 10).frame(height: 36)
         }
-        .look(QuietStyle(radius: 8, reach: Reach(y: 2), givesWay: false)).accessibilityValue(model.showsReviewed ? "Open" : "Closed")
-        if model.showsReviewed {
-            ForEach(model.board.reviewed) { ReviewedRow(model: model, row: $0).modifier(Dims(isDim: isOther($0.id.repo))).asRow(.row($0.id)) }
+        .look(QuietStyle(radius: 8, reach: Reach(y: 2), givesWay: false)).accessibilityValue(model.showsDone ? "Open" : "Closed")
+        if model.showsDone {
+            ForEach(rows) { DoneRow(model: model, row: $0).modifier(Dims(isDim: isOther($0.id.repo))).asRow(.row($0.id)) }
         }
     }
 
@@ -367,7 +369,7 @@ private struct ListPage: View {
             Hint(["↑", "↓", "J", "K"], "move"),
             Hint(["←", "→"], "fold, unfold", works: heading != nil),
             // On a heading Space folds it, as ↵ does. Three keys and "fold, unfold" do not fit a third of the list.
-            Hint(["Space"], heading.map { model.isFolded($0) ? "unfold" : "fold" } ?? "reviewed", works: heading != nil || !isMine && !model.board.reviewed.isEmpty),
+            Hint(["Space"], heading.map { model.isFolded($0) ? "unfold" : "fold" } ?? (isMine ? "merged" : "reviewed"), works: heading != nil || !model.board.done(model.tab).isEmpty),
             Hint(["⇧ ↑", "⇧ ↓"], "select", works: row != nil),
             // As in the bar over a selection: "select, unselect" is too long for a third of the list.
             Hint(["⌘ →", "⌘ ←"], "add, remove", works: row != nil),
@@ -680,7 +682,8 @@ extension Standing {
     }
 }
 
-private struct ReviewedRow: View {
+/// A row of Reviewed or Merged.
+private struct DoneRow: View {
     var model: AppModel
     var row: Row
     @Environment(\.theme) private var theme
@@ -708,6 +711,9 @@ private struct ReviewedRow: View {
                         HStack(spacing: 4) { Icon(kind: .moon, size: 12); Text("Snoozed, \(snooze.left(at: time.date))") }
                     }
                     .fontWeight(.semibold).foregroundStyle(theme.muted).fixedSize()
+                } else if let merged = row.subject.mergedAt {
+                    TimelineView(.periodic(from: .now, by: 30)) { time in Text("Merged \(Age(of: merged, now: time.date).short)") }
+                        .fontWeight(.semibold).monospacedDigit().foregroundStyle(theme.muted).fixedSize()
                 } else {
                     Text(state.text).fontWeight(.semibold).foregroundStyle(state.color).fixedSize()
                 }

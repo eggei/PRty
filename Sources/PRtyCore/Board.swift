@@ -92,6 +92,8 @@ public struct Board: Sendable {
     /// Your own open PRs: those with news, and the rest.
     public var news: [Row] = []
     public var mine: [Group] = []
+    /// Your own PRs merged not long ago, the latest first. They are done: they never count, glow or have a dot.
+    public var merged: [Row] = []
 
     public init() {}
 
@@ -99,17 +101,17 @@ public struct Board: Sendable {
     public var waiting: [Row] { attention + review.flatMap(\.rows) }
     /// The number at the notch: what waits on you, and your own PRs with news.
     public var count: Int { waiting.count + news.count }
-    public var rows: [Row] { waiting + reviewed + news + mine.flatMap(\.rows) }
+    public var rows: [Row] { waiting + reviewed + news + mine.flatMap(\.rows) + merged }
     public func row(_ key: Key) -> Row? { rows.first { $0.id == key } }
 
-    /// Sorts everything into its sections. Each item shows up once.
-    public init(_ snapshot: Snapshot, memory: Memory, me: String) {
+    /// Sorts everything into its sections. Each item shows up once. Without `mergedSince` there is no Merged.
+    public init(_ snapshot: Snapshot, memory: Memory, me: String, mergedSince: Date? = nil) {
         var stacks: [String: [Int: StackPlace]] = [:]
         for (repo, pulls) in snapshot.pulls { stacks[repo] = stackPlaces(pulls) }
         let floor = memory.floor(now: .distantPast)
         var review: [Row] = [], snoozed: [Row] = []
 
-        for key in snapshot.keys where !snapshot.mine.contains(key) {
+        for key in snapshot.open where !snapshot.mine.contains(key) {
             guard let subject = snapshot.subjects[key] else { continue }
             let details = snapshot.details[key]
             let requested = snapshot.isRequested(key)
@@ -177,6 +179,12 @@ public struct Board: Sendable {
         reviewed = snoozed.sorted(by: newestFirst) + reviewed.sorted(by: newestFirst)
         self.review = grouped(review.sorted(by: newestFirst))
         addMine(snapshot, memory: memory, me: me, stacks: stacks)
+        if let mergedSince {
+            merged = snapshot.merged.subtracting(snapshot.open).compactMap { key in
+                guard let subject = snapshot.subjects[key], let at = subject.mergedAt, at >= mergedSince else { return nil }
+                return Row(subject: subject, url: subject.url, isNew: false, at: at, signature: "\(key) merged")
+            }.sorted(by: newestFirst)
+        }
     }
 }
 

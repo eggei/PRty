@@ -40,7 +40,7 @@ struct SettingsPage: View {
 
         HStack {
             LogoView(height: 20)
-            Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0").monospacedDigit().foregroundStyle(theme.muted)
+            Text(AppModel.version).monospacedDigit().foregroundStyle(theme.muted)
             Spacer()
             QuitButton()
         }
@@ -77,7 +77,7 @@ struct SettingsPage: View {
                 GridRow { pair("Open on GitHub", "↵"); pair("Settings", "⌘ ,") }
                 GridRow { pair("Open the stack", "⇧ ↵"); pair("Copy the link", "⌘ C") }
                 GridRow { pair("Chat", "⌘ ↵"); pair("Snooze", "⌘ ⌫") }
-                GridRow { pair("Clear the news", "⌫"); pair("Show reviewed", "Space") }
+                GridRow { pair("Clear the news", "⌫"); pair("Reviewed, merged", "Space") }
                 GridRow { pair("Reviews", "⌘ 1"); pair("Mine", "⌘ 2") }
                 GridRow { pair("Fold, unfold", "Space", "←", "→"); pair("Show shortcuts", "?") }
                 GridRow { pair("Open the menu", "⌘ ."); pair("Pin, unpin", "⌘ P") }
@@ -102,10 +102,35 @@ struct SettingsPage: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 9)
             HStack(spacing: 16) {
+                name("Show merged PRs for", "Your own, at the bottom of Mine.").frame(maxWidth: .infinity, alignment: .leading)
+                choice("Show merged PRs for", model.mergedFor.name) {
+                    Picker("Show merged PRs for", selection: $model.mergedFor) { ForEach(MergedFor.allCases, id: \.self) { Text($0.name) } }.pickerStyle(.inline).labelsHidden()
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 9)
+            HStack(spacing: 16) {
                 name("GitHub", account).frame(maxWidth: .infinity, alignment: .leading)
                 if model.isSignedOut { Button("Sign in to GitHub") { model.turn(to: .list) }.look(PushStyle()) }
             }
             .padding(.horizontal, 16).padding(.vertical, 9)
+        }
+        group("Feedback") { feedback.padding(.horizontal, 16).padding(.vertical, 9) }
+    }
+
+    /// PRty only reads from GitHub, so you send the issue yourself, in the browser.
+    private var feedback: some View {
+        @Bindable var model = model
+        let isTooLong = model.feedbackURL == nil && !model.feedback.allSatisfy(\.isWhitespace)
+        return VStack(alignment: .leading, spacing: 8) {
+            name("Report a problem or an idea", "Opens a new issue on GitHub with your text and the versions of PRty and macOS. You check it and send it there. Others can read it, so report a security problem on the Security tab instead.")
+            TextField("Feedback", text: $model.feedback, prompt: Text("What happened, or what is missing?"), axis: .vertical).textFieldStyle(.plain).labelsHidden()
+                .lineLimit(3...8).font(.system(size: 12)).padding(.horizontal, 9).padding(.vertical, 7)
+                .background(theme.button, in: .rect(cornerRadius: 7)).overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(theme.keyLine, lineWidth: 1.5) }
+            HStack(spacing: 16) {
+                Text(isTooLong ? "Too long to pass on. Shorten it, or add the rest on GitHub." : "").font(.system(size: 11)).foregroundStyle(theme.bad)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button("Continue on GitHub") { model.sendFeedback() }.look(PushStyle()).disabled(model.feedbackURL == nil)
+            }
         }
     }
 

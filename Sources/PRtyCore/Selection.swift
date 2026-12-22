@@ -69,7 +69,7 @@ public struct Selection: Equatable, Sendable {
         return true
     }
 
-    /// Only what the list still shows stays selected: after a refresh, a fold, or Reviewed closing.
+    /// Only what the list still shows stays selected: after a refresh, a fold, or Reviewed or Merged closing.
     public mutating func keep(_ shown: Set<Key>) {
         guard keys.contains(where: { !shown.contains($0) }) else { return }
         keys.removeAll { !shown.contains($0) }
@@ -90,11 +90,11 @@ public struct Selection: Equatable, Sendable {
     public func escape(inSettings: Bool) -> Escape { inSettings ? .back : isEmpty ? .close : .unselect }
 }
 
-/// Where ⇧↑ ⇧↓ can go: the rows of each open repository, and in Reviewed the rows next to each other in one repository.
-public func selectionBlocks(_ repositories: [Repository], folded: Set<String>, reviewed: [Row]) -> [[Key]] {
+/// Where ⇧↑ ⇧↓ can go: the rows of each open repository, and in Reviewed and Merged the rows next to each other in one repository.
+public func selectionBlocks(_ repositories: [Repository], folded: Set<String>, done: [Row]) -> [[Key]] {
     let open = repositories.filter { !folded.contains($0.id) }.map { $0.rows.map(\.id) }.filter { !$0.isEmpty }
     var runs: [[Key]] = []
-    for row in reviewed {
+    for row in done {
         if let last = runs.indices.last, runs[last][0].repo == row.id.repo { runs[last].append(row.id) } else { runs.append([row.id]) }
     }
     return open + runs

@@ -41,7 +41,7 @@ public enum Pace {
     public static let states: TimeInterval = 105
 }
 
-/// How often the list is checked, chosen in Settings. Not under 30 seconds: GitHub allows 30 searches a minute, and each check runs four.
+/// How often the list is checked, chosen in Settings. Not under 30 seconds: GitHub allows 30 searches a minute, and each check runs five.
 public enum Interval: Int, CaseIterable, Sendable {
     case halfMinute = 30, minute = 60, twoMinutes = 120, fiveMinutes = 300
 

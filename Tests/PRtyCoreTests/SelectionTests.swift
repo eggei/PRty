@@ -152,14 +152,14 @@ import Testing
     @Test func aRepositoryIsOneBlockUnlessFolded() {
         let web = Repository(id: "acme/web", news: [row("acme/web", 1)], groups: [Group(rows: [row("acme/web", 2), row("acme/web", 3)])])
         let api = Repository(id: "acme/api", news: [row("acme/api", 4)])
-        let blocks = selectionBlocks([api, web], folded: ["acme/api"], reviewed: [])
+        let blocks = selectionBlocks([api, web], folded: ["acme/api"], done: [])
         #expect(blocks == [[1, 2, 3].map { Key("acme/web", $0) }])
     }
 
     /// Reviewed is not sorted by repository: rows next to each other in one repository go together.
     @Test func reviewedRowsGoTogetherByRepository() {
         let reviewed = [row("acme/web", 5), row("acme/web", 6), row("acme/api", 7), row("acme/web", 8)]
-        #expect(selectionBlocks([], folded: [], reviewed: reviewed) == [[Key("acme/web", 5), Key("acme/web", 6)], [Key("acme/api", 7)], [Key("acme/web", 8)]])
+        #expect(selectionBlocks([], folded: [], done: reviewed) == [[Key("acme/web", 5), Key("acme/web", 6)], [Key("acme/api", 7)], [Key("acme/web", 8)]])
     }
 }
 
