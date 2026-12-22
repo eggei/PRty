@@ -12,7 +12,7 @@ actor Checker {
         var isLow: Bool
     }
 
-    private let github = GitHub()
+    private let github: GitHub
     private var login: String?
     private var snapshot: Snapshot
     private var read: [Key: Date] = [:]
@@ -20,7 +20,8 @@ actor Checker {
     private var statesAt: [Key: Date] = [:]
     private var inboxAt = Date.distantPast
 
-    init(login: String?, snapshot: Snapshot) {
+    init(login: String?, snapshot: Snapshot, github: GitHub) {
+        self.github = github
         self.login = login
         self.snapshot = snapshot
     }
