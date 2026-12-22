@@ -12,7 +12,9 @@
 #
 # The old app waits in <staging>/previous until the new one starts: the new one deletes <staging>,
 # and with it the old app. If that has not happened after 30 seconds, the new one did not start,
-# so the old one goes back. What happened is written to install-update.log next to <staging>.
+# so the old one goes back. What happened is written to install-update.log next to <staging>, and its
+# last line is one PRty reads at launch, before an app is opened:
+#   result: installed|rolled back|refused|failed <x.y.z>
 # Nothing of the new app is run but the app itself, opened the way Finder opens it.
 #
 # --no-open as the first argument skips opening an app, for tests only.
@@ -27,14 +29,22 @@ trap '' HUP
 
 opens=1
 log=
+release=
 
 say() {
     [ -n "$log" ] && printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >>"$log" 2>/dev/null
     printf '%s\n' "$*" >&2
 }
 
+# finish RESULT: the log's last line, for PRty. Nothing more goes to the log after it.
+finish() {
+    [ -n "$log" ] && [ -n "$release" ] && printf 'result: %s %s\n' "$1" "$release" >>"$log" 2>/dev/null
+    log=
+}
+
 refuse() {
     say "Refused, nothing changed: $*"
+    finish refused
     exit 2
 }
 
@@ -123,6 +133,7 @@ main() {
     basename "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' ||
         refuse "the new app is not in a version's folder: $new"
     [ "$(basename "$staging")" = updates ] || refuse "the new app is not in the updates folder: $new"
+    release=$(basename "$version")
     for dir in "$unpacked" "$version" "$staging"; do
         plain "$dir" && [ -d "$dir" ] || refuse "not a plain folder: $dir"
     done
@@ -156,7 +167,12 @@ main() {
     fi
     if ! relocate "$new" "$installed"; then
         say "Could not move the new app in, putting the old one back"
-        relocate "$backup" "$installed" || say "Could not put the old app back. It is in $backup"
+        if relocate "$backup" "$installed"; then
+            finish "rolled back"
+        else
+            say "Could not put the old app back. It is in $backup"
+            finish failed
+        fi
         launch "$installed"
         exit 1
     fi
@@ -172,23 +188,27 @@ main() {
             if [ -e "$failed" ] || [ -L "$failed" ] || ! mkdir -m 700 "$failed" ||
                 ! relocate "$installed" "$failed/$(basename "$installed")"; then
                 say "Could not move the new app aside. The old one is in $backup"
+                finish failed
                 exit 1
             fi
             if ! relocate "$backup" "$installed"; then
                 say "Could not put the old app back, opening the new one again"
                 relocate "$failed/$(basename "$installed")" "$installed" ||
                     say "Could not put the new app back either. It is in $failed"
+                finish failed
                 launch "$installed"
                 exit 1
             fi
-            launch "$installed"
             say "Back to the old app"
+            finish "rolled back"
+            launch "$installed"
             exit 1
         fi
         sleep 0.1
         waited=$((waited + 1))
     done
     say "Installed"
+    finish installed
 }
 
 main "$@"

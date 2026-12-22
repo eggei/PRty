@@ -62,6 +62,8 @@ struct UpdateSettings: View {
             }
             return "Version \(ready.version) is ready. You have \(AppModel.version)."
         case .failed(let reason): return "\(current) \(reason)"
+        case .notInstalled(let version):
+            return "Version \(version) couldn’t be installed. Run the install command again."
         }
     }
 

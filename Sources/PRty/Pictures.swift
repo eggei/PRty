@@ -125,6 +125,7 @@ enum Pictures {
             try update(.upToDate) { try panel("settings-update-newest" + end, dark: dark, maxHeight: 1400) { $0.page = .settings } }
             try update(ready) { try panel("settings-update-ready" + end, dark: dark, maxHeight: 1400) { $0.page = .settings } }
             try update(ready, canReplace: false) { try panel("settings-update-cannot-replace" + end, dark: dark, maxHeight: 1400) { $0.page = .settings } }
+            try update(.notInstalled(Version("1.3.0")!)) { try panel("settings-update-not-installed" + end, dark: dark, maxHeight: 1400) { $0.page = .settings } }
         }
         // Undo takes the place for a moment.
         try update(ready) { try panel("list-update-undo") { model in

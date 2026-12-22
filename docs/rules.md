@@ -350,7 +350,8 @@ A release of PRty looks for a newer release once a day, downloads it and checks 
 - It waits up to 30 seconds for PRty to quit, or changes nothing. Then it moves the old app to `<updates>/previous`, the new one into its place, and opens it. If the new one can't be moved in, the old one goes back.
 - The new PRty deletes the updates folder as it starts, and the old app with it. If the old app is still there 30 seconds later, the new one didn't start: it goes to `<updates>/failed`, the old one goes back and opens.
 - On another volume a move is a copy with `ditto` next to the target, a rename into place, and only then the removal of the original.
-- What happened goes to `~/Library/Caches/prty/install-update.log`, overwritten each time.
+- What happened goes to `~/Library/Caches/prty/install-update.log`, overwritten each time. Its last line is fixed, `result: installed|rolled back|refused|failed x.y.z`, written before any app is opened.
+- At launch PRty reads only that line (at most the log's last 4 KB, from a plain file, matched against that form, never run). If version V wasn't installed and is newer than the running one, Settings says "Version V couldn’t be installed. Run the install command again." and the daily check doesn't download V again. **Check for updates** tries once more, and a newer version ends it.
 - It never installs at quit or at logout: a swap cut off by a shutdown could leave no app.
 
 ## Motion
