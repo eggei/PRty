@@ -14,6 +14,8 @@ private func run(_ program: String, _ arguments: [String]) throws -> String {
     process.executableURL = URL(fileURLWithPath: program)
     process.arguments = arguments
     process.standardOutput = pipe
+    // The shells complain about a missing folder and terminal, as they should: it is no failure of a test.
+    process.standardError = FileHandle.nullDevice
     process.standardInput = FileHandle.nullDevice
     try process.run()
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
