@@ -131,7 +131,7 @@ final class AppModel {
     init(saved: Saved = .load(), defaults: UserDefaults = .standard) {
         self.saved = saved
         self.defaults = defaults
-        atNotch = defaults.object(forKey: "atNotch") as? Bool ?? true
+        atNotch = defaults.object(forKey: "atNotch") as? Bool ?? false
         glows = defaults.object(forKey: "glows") as? Bool ?? true
         shortcut = defaults.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) } ?? .standard
         chatCommand = defaults.string(forKey: "chatCommand") ?? ChatCommand.standard

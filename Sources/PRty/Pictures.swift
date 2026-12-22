@@ -97,6 +97,7 @@ enum Pictures {
             try panel("settings-feedback" + (dark ? "-dark" : ""), dark: dark, maxHeight: 1800) { $0.page = .settings; $0.feedback = "The list opens on the wrong screen when I plug in a second one. It should open where I am working." }
         }
         try panel("settings-feedback-too-long", maxHeight: 1800) { $0.page = .settings; $0.feedback = String(repeating: "It is too long. ", count: 500) }
+        for dark in [false, true] { try panel("settings-at-notch" + (dark ? "-dark" : ""), dark: dark) { $0.page = .settings; $0.atNotch = true } }
         try panel("settings-recording") { $0.page = .settings; $0.pretend(recording: .waiting) }
         try panel("settings-refused") { $0.page = .settings; $0.pretend(recording: .refused("Apps use **⌘K** themselves. Add ⌃ or ⌥.")) }
         try panel("settings-scrolls", maxHeight: 600) { $0.page = .settings }
