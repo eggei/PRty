@@ -35,11 +35,12 @@ prove nothing.
 5. **No third-party packages.**
 6. **It never watches your typing in other apps,** and never asks for Accessibility, Input Monitoring,
    Screen Recording or Full Disk Access.
-7. **The app is signed with the hardened runtime and asks for no special permissions (no
-   entitlements).** `script/bundle.sh` signs it so other programs can't load their code into it, and
-   `script/check-rules.sh` fails if it is signed with entitlements or a file of them is added. To check:
-   the first shows `runtime` in its flags, such as `flags=0x10002(adhoc,runtime)`, and the second shows
-   only the `Executable=` line, with no entitlements after it:
+7. **The app is signed with the hardened runtime, so other programs can't load their code into it.
+   Its one entitlement lets Chat control your terminal (rule 9).** `script/bundle.sh` signs it, and
+   `script/check-rules.sh` fails if it is signed without the hardened runtime, or with any
+   entitlement but `com.apple.security.automation.apple-events`. To check: the first shows `runtime`
+   in its flags, such as `flags=0x10002(adhoc,runtime)`, and the second lists only
+   `com.apple.security.automation.apple-events`:
 
    ```sh
    codesign -dv /Applications/PRty.app
@@ -52,7 +53,30 @@ prove nothing.
    Every link PRty opens goes through one check, `isGitHubPage`, in one place, `Browser.swift`:
    `https`, the host `github.com` and nothing else, no name or password before it, and no other port.
    A link that fails it does not open, and the list says so.
-9. **It never scripts or controls other apps.** Your terminal opens the chat the normal way, with its
-   own questions. PRty hands it the chat's script as Finder would, and only brings it to the front.
-   `script/check-rules.sh` fails on `osascript`, AppleScript and Apple events in the code, and without
-   the entitlement for Apple events (rule 7) macOS would refuse them anyway.
+9. **Chat uses AppleScript to control your terminal, for two things only.** If you use Terminal,
+   iTerm or Ghostty, macOS asks you once, the first time PRty needs it, whether PRty may control it.
+   - To bring back a chat that is still open, PRty asks the terminal to select the tab whose terminal
+     device (tty) is the chat's. Other terminals are sent nothing: they are only brought to the front.
+   - When Ghostty is your terminal in Settings, PRty opens a new chat by asking Ghostty to run the
+     chat's script in a new tab. Opened the usual way, Ghostty asks "Allow Ghostty to execute…?"
+     before every chat. Asked by AppleScript, it doesn't ask. PRty skips that question on purpose:
+     the script is one PRty has just written to its own folder, `~/Library/Caches/prty/chats`, which
+     PRty creates so that only you can read it, and you can read the script there.
+
+   **Why:** without it, Resume can't find the right tab, and Ghostty asks before every chat.
+
+   **The risk:** this permission lets PRty do anything in that terminal that you could, including
+   running commands. PRty's code uses it only for the two things above. `TerminalScript.swift` writes
+   the AppleScript, and its tests check that it only selects a tab or opens the chat's script, with the
+   tty and the path quoted. `Terminal.swift` runs it. `script/check-rules.sh` fails if other code runs
+   `osascript` or sends Apple events, if other code writes `tell application`, and on AppleScript that
+   types into a terminal or runs something. Rule 7 stops other programs from loading their code into
+   PRty to borrow the permission. The realistic risk is a tampered copy of PRty: it could run commands
+   in your terminal, with whatever access you gave the terminal, such as Full Disk Access. A tampered
+   copy could already run commands as you without this permission, so what it adds is the terminal's
+   extra access. The same is true of another program running as you: it could change the chat's script
+   before Ghostty runs it. Build PRty from this repository, and check that it is signed as rule 7 says.
+
+   **To turn it off:** System Settings → Privacy & Security → Automation → PRty, one switch for each
+   terminal. Chats then open the usual way, so Ghostty asks again, and Resume only brings the
+   terminal to the front.
