@@ -83,4 +83,4 @@ found=$(grep -rnHE --include='*.swift' \
 [ -z "$found" ] || report 8 "a link can open without the check in Browser.swift" "$found"
 
 [ "$failed" = 0 ] || { echo "See the rules of PRty in SECURITY.md."; exit 1; }
-echo "Nothing on the list of PRty's rules was found."
+echo "The code keeps the security rules."

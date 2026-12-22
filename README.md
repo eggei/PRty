@@ -12,7 +12,7 @@
 No new accounts or tokens. Uses `gh` and the LLM agent CLI you already have.
 
 ```sh
-script/bundle.sh --install  # builds PRty.app and copies it to /Applications
+script/bundle.sh --install  # tests and builds PRty.app, and copies it to /Applications
 ```
 
 Opens from anywhere with a shortcut.\
@@ -27,9 +27,9 @@ It needs macOS 14 and Xcode 16 to build. Every rule of what it shows and why is 
 ## Development
 
 ```sh
-swift test               # the rules and, on a Mac, the app
-script/check-rules.sh    # what the security rules never allow
-script/bundle.sh         # builds the app
+swift test          # the tests: the rules and, on a Mac, the app
+script/check.sh     # those, and what the security rules never allow
+script/bundle.sh    # builds the app, after script/check.sh has passed
 
 swift format -i -r Sources Tests Package.swift  # formats the code, which CI checks
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks what CI only does after the merge: that the app builds. Turn it on with
+# Checks what CI can't: that the app builds and passes its tests. Turn it on with
 #
 #   git config core.hooksPath script/hooks
 #
@@ -15,7 +15,5 @@ cd "$(git rev-parse --show-toplevel)"
 # Git tells hooks which repository they run for. The git commands of the build and the tests are about others.
 while read -r name; do unset "$name"; done < <(git rev-parse --local-env-vars)
 
-script/check-rules.sh
 swift format lint --strict -r Sources Tests Package.swift
-swift test --quiet
 script/bundle.sh

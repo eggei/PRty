@@ -29,6 +29,7 @@ jobs:
         run: shellcheck script/*.sh script/hooks/*
 
   # The rules in PRtyCore use nothing but Foundation, so they run on Linux.
+  # The app and its tests need macOS: script/check.sh runs those on your Mac, before every build.
   rules:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -43,18 +44,3 @@ jobs:
         run: swift format lint --strict -r Sources Tests Package.swift
       - name: Test
         run: swift test
-
-  # The app needs macOS. A free Mac can take long to get, so PRs do not wait for one: this runs on main,
-  # after the merge. Before it, run script/bundle.sh yourself, or use the hook in script/hooks.
-  app:
-    if: ${{ github.event_name == 'push' && !github.event.repository.private }}
-    runs-on: macos-26
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Test
-        run: swift test
-      - name: Build the app
-        run: script/bundle.sh
