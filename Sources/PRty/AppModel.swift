@@ -1,8 +1,8 @@
 import Accessibility
 import AppKit
-import PRtyCore
 import Network
 import Observation
+import PRtyCore
 import ServiceManagement
 import SwiftUI
 import UniformTypeIdentifiers
@@ -25,7 +25,10 @@ protocol ListWindow: AnyObject {
 final class AppModel {
     enum Page { case list, settings }
     typealias Tab = PRtyCore.Tab
-    enum Recording: Equatable { case off, waiting, refused(String) }
+    enum Recording: Equatable {
+        case off, waiting
+        case refused(String)
+    }
 
     private(set) var board = Board()
     private(set) var login: String?
@@ -66,8 +69,18 @@ final class AppModel {
     private(set) var loginNeedsApproval = false
     var hasNotch = true
 
-    var atNotch: Bool { didSet { defaults.set(atNotch, forKey: "atNotch"); if !atNotch { glowing = [] } } }
-    var glows: Bool { didSet { defaults.set(glows, forKey: "glows"); if !glows { glowing = [] } } }
+    var atNotch: Bool {
+        didSet {
+            defaults.set(atNotch, forKey: "atNotch")
+            if !atNotch { glowing = [] }
+        }
+    }
+    var glows: Bool {
+        didSet {
+            defaults.set(glows, forKey: "glows")
+            if !glows { glowing = [] }
+        }
+    }
     private(set) var shortcut: Shortcut
     var chatCommand: String { didSet { defaults.set(chatCommand, forKey: "chatCommand") } }
     private(set) var terminal: TerminalChoice { didSet { defaults.set(terminal.saved, forKey: "terminal") } }
@@ -88,7 +101,9 @@ final class AppModel {
         didSet {
             defaults.set(interval.rawValue, forKey: "interval")
             // At once, not after the old wait: from the last check, or now if that is past.
-            if trouble == nil, !isChecking, !isAsleep, let checkedAt { wait(until: checkedAt.addingTimeInterval(interval.delay(isLow: isLow))) }
+            if trouble == nil, !isChecking, !isAsleep, let checkedAt {
+                wait(until: checkedAt.addingTimeInterval(interval.delay(isLow: isLow)))
+            }
         }
     }
     /// Why the last chat did not open.
@@ -129,25 +144,29 @@ final class AppModel {
     /// Opens a link in the browser. False when it is not a page on GitHub, and nothing opened.
     @ObservationIgnored var visit: (URL) -> Bool = { Browser.open($0) }
 
-    init(saved: Saved = .load(), defaults: UserDefaults = .standard) {
+    init(saved: Saved = .load(), defaults: UserDefaults = .standard, github: GitHub = GitHub()) {
         self.saved = saved
         self.defaults = defaults
         atNotch = defaults.object(forKey: "atNotch") as? Bool ?? false
         glows = defaults.object(forKey: "glows") as? Bool ?? true
-        shortcut = defaults.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) } ?? .standard
+        shortcut =
+            defaults.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
+            ?? .standard
         chatCommand = defaults.string(forKey: "chatCommand") ?? ChatCommand.standard
         terminal = TerminalChoice(defaults.string(forKey: "terminal"))
         ownTerminal = defaults.string(forKey: "ownTerminal") ?? ""
         nap = Nap(rawValue: defaults.integer(forKey: "nap")) ?? .day
         mergedFor = (defaults.object(forKey: "mergedFor") as? Int).flatMap(MergedFor.init) ?? .standard
         interval = Interval(rawValue: defaults.integer(forKey: "interval")) ?? .standard
-        checker = Checker(login: saved.login, snapshot: saved.snapshot)
+        checker = Checker(login: saved.login, snapshot: saved.snapshot, github: github)
         folders = saved.memory.folders
         login = saved.login
         checkedAt = saved.checkedAt
         (tab, folded) = (saved.memory.tab, saved.memory.folded)
         (isPinned, corner) = (saved.memory.pinnedAt != nil, saved.memory.pinnedAt)
-        if let login { board = Board(saved.snapshot, memory: saved.memory, me: login, mergedSince: mergedFor.since(.now)) }
+        if let login {
+            board = Board(saved.snapshot, memory: saved.memory, me: login, mergedSince: mergedFor.since(.now))
+        }
     }
 
     // MARK: What the windows ask
@@ -160,7 +179,8 @@ final class AppModel {
     /// What the arrow keys walk, from top to bottom.
     var stops: [Stop] {
         guard !isSignedOut, !isFirstCheck else { return [] }
-        return board.repositories(tab).stops(folded: folded[tab] ?? []) + (showsDone ? board.done(tab).map { .row($0.id) } : [])
+        return board.repositories(tab).stops(folded: folded[tab] ?? [])
+            + (showsDone ? board.done(tab).map { .row($0.id) } : [])
     }
     /// The rows among them.
     var walk: [Row] {
@@ -173,7 +193,8 @@ final class AppModel {
         if trouble == .noCLI { return "PRty: GitHub CLI is missing" }
         if isSignedOut { return "PRty: GitHub CLI is signed out" }
         let parts = [
-            board.waiting.isEmpty ? nil : "\(board.waiting.count) waiting on you", board.news.isEmpty ? nil : "\(board.news.count) of your PRs with news",
+            board.waiting.isEmpty ? nil : "\(board.waiting.count) waiting on you",
+            board.news.isEmpty ? nil : "\(board.news.count) of your PRs with news",
         ].compactMap { $0 }
         return parts.isEmpty ? "Nothing waiting on you" : parts.joined(separator: ", ")
     }
@@ -186,7 +207,9 @@ final class AppModel {
         let new = Motion.Change(delay: waits ? Motion.wait : 0)
         motion = new
         window?.makeRoom()
-        DispatchQueue.main.asyncAfter(deadline: .now() + new.lasts) { [weak self] in if self?.motion === new { self?.motion = nil } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + new.lasts) { [weak self] in
+            if self?.motion === new { self?.motion = nil }
+        }
         var transaction = Transaction(animation: new.animation)
         transaction.waits = waits
         withTransaction(transaction, change)
@@ -201,7 +224,10 @@ final class AppModel {
 
     func start() {
         let center = NSWorkspace.shared.notificationCenter
-        for (name, sleeps) in [(NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false), (NSWorkspace.willSleepNotification, true), (NSWorkspace.didWakeNotification, false)] {
+        for (name, sleeps) in [
+            (NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false),
+            (NSWorkspace.willSleepNotification, true), (NSWorkspace.didWakeNotification, false),
+        ] {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.sleep(sleeps) }
             }
@@ -286,9 +312,12 @@ final class AppModel {
 
     /// Sorts the list again after a check or a click. `then` is part of the same change: a row that comes in does not see a cursor that moves right after it.
     private func show(moves: Bool = true, then: () -> Void = {}) {
-        let before = stops, old = board, new = Board(saved.snapshot, memory: saved.memory, me: login ?? "", mergedSince: mergedFor.since(.now))
+        let before = stops
+        let old = board
+        let new = Board(saved.snapshot, memory: saved.memory, me: login ?? "", mergedSince: mergedFor.since(.now))
         // A row that goes to another place leaves the old one too.
-        let left = old.repositories(tab).stops(folded: []), stay = new.repositories(tab).stops(folded: [])
+        let left = old.repositories(tab).stops(folded: [])
+        let stay = new.repositories(tab).stops(folded: [])
         func change() {
             board = new
             let after = stops
@@ -297,18 +326,31 @@ final class AppModel {
             keepSelection()
             then()
         }
-        if moves { move(waits: left.filter(stay.contains) != stay.filter(left.contains) || !Set(left).isSubset(of: stay), change) } else { change() }
+        if moves {
+            move(
+                waits: left.filter(stay.contains) != stay.filter(left.contains) || !Set(left).isSubset(of: stay), change
+            )
+        } else {
+            change()
+        }
         let fresh = saved.memory.announce(board)
         if !fresh.isEmpty { glow(board.tabs(of: fresh)) }
         // A color goes out once you dealt with all of its news on GitHub.
         if !isTryingGlow, !glowing.isSubset(of: board.tabsWithNew) { glowing.formIntersection(board.tabsWithNew) }
-        if old.waiting.map(\.signature) != board.waiting.map(\.signature) || old.news.map(\.signature) != board.news.map(\.signature) || old.reviewed.map(\.id) != board.reviewed.map(\.id) || old.merged.map(\.id) != board.merged.map(\.id) { write() }
+        if old.waiting.map(\.signature) != board.waiting.map(\.signature)
+            || old.news.map(\.signature) != board.news.map(\.signature)
+            || old.reviewed.map(\.id) != board.reviewed.map(\.id) || old.merged.map(\.id) != board.merged.map(\.id)
+        {
+            write()
+        }
     }
 
     /// Settings: your feedback as an issue on GitHub, which you read and send in the browser.
     var feedbackURL: URL? {
         let system = ProcessInfo.processInfo.operatingSystemVersion
-        return Feedback.url(feedback, version: AppModel.version, system: "\(system.majorVersion).\(system.minorVersion).\(system.patchVersion)")
+        return Feedback.url(
+            feedback, version: AppModel.version,
+            system: "\(system.majorVersion).\(system.minorVersion).\(system.patchVersion)")
     }
 
     func sendFeedback() {
@@ -356,7 +398,10 @@ final class AppModel {
     // MARK: The list
 
     func open() {
-        guard !isOpen else { window?.focus(); return }
+        guard !isOpen else {
+            window?.focus()
+            return
+        }
         page = .list
         openDone = []
         (showsKeys, showsKeyList) = (false, false)
@@ -434,7 +479,9 @@ final class AppModel {
     var selectedRows: [Row] { walk.filter { selection.contains($0.id) } }
 
     /// What the menu of a row offers: for all selected rows when it is one of several.
-    func menuActions(on row: Row) -> [RowAction] { selection.actions(for: row, among: selectedRows + [row], on: tab, canResume: canResume(row.id)) }
+    func menuActions(on row: Row) -> [RowAction] {
+        selection.actions(for: row, among: selectedRows + [row], on: tab, canResume: canResume(row.id))
+    }
 
     /// The rows a key or the menu of `row` acts on.
     func rows(for row: Row, always: Bool = false) -> [Row] {
@@ -456,8 +503,11 @@ final class AppModel {
 
     /// A menu can hold a row that has left the list meanwhile. The action is still about that PR.
     func run(_ action: RowAction, on row: Row) {
-        let rows = walk, at = rows.firstIndex { $0.id == row.id }
-        let next = at.flatMap { i in i + 1 < rows.count ? rows[i + 1] : i > 0 ? rows[i - 1] : nil }, before = saved.memory, place = place
+        let rows = walk
+        let at = rows.firstIndex { $0.id == row.id }
+        let next = at.flatMap { i in i + 1 < rows.count ? rows[i + 1] : i > 0 ? rows[i - 1] : nil }
+        let before = saved.memory
+        let place = place
         switch action {
         case .open: return open(row)
         case .chat, .resume: return chat(about: row)
@@ -478,7 +528,11 @@ final class AppModel {
         }
         show {
             // A review request only loses its dot. Anything else has moved, so go on with the next row.
-            if let next, action != .clear || board.row(row.id)?.reason != row.reason, walk.contains(where: { $0.id == next.id }) { selected = .row(next.id) }
+            if let next, action != .clear || board.row(row.id)?.reason != row.reason,
+                walk.contains(where: { $0.id == next.id })
+            {
+                selected = .row(next.id)
+            }
         }
         reveal = selected
         write()
@@ -486,7 +540,8 @@ final class AppModel {
 
     /// The same on several rows of one repository. Afterwards nothing is selected, unless the links were only copied.
     private func run(_ action: RowAction, on rows: [Row]) {
-        let before = saved.memory, place = place
+        let before = saved.memory
+        let place = place
         switch action {
         case .copyLink: return copyLinks(of: rows)
         case .openStack(let number): return openStack(number, of: rows[0].id)
@@ -507,7 +562,9 @@ final class AppModel {
         case .clear:
             let rows = rows.filter(\.isClearable)
             for row in rows { saved.memory.open(row, in: saved.snapshot) }
-            offer(Undo(clearedText(rows.count, ofSelection: true), of: rows.map(\.id), from: before, to: saved.memory), at: place)
+            offer(
+                Undo(clearedText(rows.count, ofSelection: true), of: rows.map(\.id), from: before, to: saved.memory),
+                at: place)
         case .select, .unselect, .unselectAll: return
         }
         // The bar under the list leaves with the rows.
@@ -630,7 +687,8 @@ final class AppModel {
 
     /// The rows next to `key` in its repository, that ⇧↑ ⇧↓ go through.
     private func block(of key: Key) -> [Key]? {
-        selectionBlocks(board.repositories(tab), folded: folded[tab] ?? [], done: showsDone ? board.done(tab) : []).first { $0.contains(key) }
+        selectionBlocks(board.repositories(tab), folded: folded[tab] ?? [], done: showsDone ? board.done(tab) : [])
+            .first { $0.contains(key) }
     }
 
     private func keepSelection() { selection.keep(Set(walk.map(\.id))) }
@@ -641,15 +699,20 @@ final class AppModel {
 
     /// The chat Claude Code can go on with.
     private func known(_ key: Key) -> Chat? {
-        saved.memory.chats[key].flatMap { $0.session != nil && $0.folder.map(FileManager.default.fileExists(atPath:)) == true ? $0 : nil }
+        saved.memory.chats[key].flatMap {
+            $0.session != nil && $0.folder.map(FileManager.default.fileExists(atPath:)) == true ? $0 : nil
+        }
     }
 
     private func findOpenChats() { openChats = Set(saved.memory.chats.keys.filter(Terminal.isOpen)) }
 
     /// Brings the PR's chat to the front, goes on with it, or starts one.
     private func chat(about row: Row) {
-        let key = row.id, command = ChatCommand(chatCommand), tab = tab
-        let old = command.resumes ? known(key) : nil, prompt = chatPrompt(row.subject.url, stack: saved.snapshot.stack(of: key))
+        let key = row.id
+        let command = ChatCommand(chatCommand)
+        let tab = tab
+        let old = command.resumes ? known(key) : nil
+        let prompt = chatPrompt(row.subject.url, stack: saved.snapshot.stack(of: key))
         withdrawOffer()
         close()
         Task {
@@ -663,20 +726,26 @@ final class AppModel {
             guard let folder else { return comeBack(to: key, on: tab) }
             let chat = Chat(startedAt: .now, session: command.resumes ? old?.session ?? UUID() : nil, folder: folder)
             do {
-                try await Terminal.start([key], command.lines(prompt, chat: chat, isAgain: old != nil), folder: folder, in: terminal, own: ownTerminal)
+                try await Terminal.start(
+                    [key], command.lines(prompt, chat: chat, isAgain: old != nil), folder: folder, in: terminal,
+                    own: ownTerminal)
                 saved.memory.chats[key] = chat
                 findOpenChats()
                 write()
             } catch {
                 comeBack(to: key, on: tab)
-                chatTrouble = (error as? Terminal.Failure)?.text ?? "The chat didn’t open. Choose another terminal, or try again."
+                chatTrouble =
+                    (error as? Terminal.Failure)?.text ?? "The chat didn’t open. Choose another terminal, or try again."
             }
         }
     }
 
     /// One new chat with the links of several PRs, in the checkout of their repository. It is never resumed, so it is not kept.
     private func chat(about rows: [Row]) {
-        let repo = rows[0].id.repo, keys = rows.map(\.id), tab = tab, command = ChatCommand(chatCommand)
+        let repo = rows[0].id.repo
+        let keys = rows.map(\.id)
+        let tab = tab
+        let command = ChatCommand(chatCommand)
         let lines = command.lines(chatPrompt(rows.map(\.subject.url)), chat: nil, isAgain: false)
         withdrawOffer()
         close()
@@ -688,10 +757,13 @@ final class AppModel {
             }
             guard let folder else { return comeBack(to: keys[0], on: tab) }
             do {
-                try await Terminal.start(keys, lines, title: chatTitle(count: keys.count, repo: repo), folder: folder, in: terminal, own: ownTerminal)
+                try await Terminal.start(
+                    keys, lines, title: chatTitle(count: keys.count, repo: repo), folder: folder, in: terminal,
+                    own: ownTerminal)
             } catch {
                 comeBack(to: keys[0], on: tab)
-                chatTrouble = (error as? Terminal.Failure)?.text ?? "The chat didn’t open. Choose another terminal, or try again."
+                chatTrouble =
+                    (error as? Terminal.Failure)?.text ?? "The chat didn’t open. Choose another terminal, or try again."
             }
         }
     }
@@ -811,7 +883,11 @@ final class AppModel {
     func toggleDone() {
         move(waits: showsDone) {
             openDone.formSymmetricDifference([tab])
-            if showsDone { selected = board.done(tab).first.map { .row($0.id) } } else if selected.map(stops.contains) != true { selected = stops.last }
+            if showsDone {
+                selected = board.done(tab).first.map { .row($0.id) }
+            } else if selected.map(stops.contains) != true {
+                selected = stops.last
+            }
             keepSelection()
         }
         reveal = selected
@@ -855,7 +931,11 @@ final class AppModel {
             default: break
             }
             // The text fields in Settings. Without a menu bar, nothing else handles these.
-            if page == .settings, let edit = ["x": #selector(NSText.cut(_:)), "c": #selector(NSText.copy(_:)), "v": #selector(NSText.paste(_:)), "a": #selector(NSText.selectAll(_:))][letter],
+            if page == .settings,
+                let edit = [
+                    "x": #selector(NSText.cut(_:)), "c": #selector(NSText.copy(_:)), "v": #selector(NSText.paste(_:)),
+                    "a": #selector(NSText.selectAll(_:)),
+                ][letter],
                 let text = event.window?.firstResponder as? NSText
             {
                 text.perform(edit, with: nil)
@@ -865,7 +945,8 @@ final class AppModel {
             case ",": turn(to: page == .list ? .settings : .list)
             case "r" where page == .list: refresh()
             // While signed out, the commands on the page can be copied.
-            case "c" where page == .list && !isSignedOut: if let row = row ?? selectedRows.first { act(.copyLink, on: row, always: true) }
+            case "c" where page == .list && !isSignedOut:
+                if let row = row ?? selectedRows.first { act(.copyLink, on: row, always: true) }
             case "1" where !isSignedOut && !isFirstCheck: show(.reviews)
             case "2" where !isSignedOut && !isFirstCheck: show(.mine)
             case "z" where page == .list: undo()
@@ -897,7 +978,13 @@ final class AppModel {
             return true
         }
         if flags == .shift, event.keyCode == 36 || event.keyCode == 76, !isTabbing {
-            if let row, let stack = menuActions(on: row).lazy.compactMap({ if case .openStack(let number) = $0 { number } else { nil } }).first { run(.openStack(stack), on: row) }
+            if let row,
+                let stack = menuActions(on: row).lazy.compactMap({
+                    if case .openStack(let number) = $0 { number } else { nil }
+                }).first
+            {
+                run(.openStack(stack), on: row)
+            }
             return true
         }
         if flags == .shift, event.keyCode == 125 || event.keyCode == 126 {
@@ -907,14 +994,19 @@ final class AppModel {
         }
         guard flags.isEmpty else { return false }
         switch (event.keyCode, letter) {
-        case (125, _), (_, "j"): isTabbing = false; move(1)
-        case (126, _), (_, "k"): isTabbing = false; move(-1)
+        case (125, _), (_, "j"):
+            isTabbing = false
+            move(1)
+        case (126, _), (_, "k"):
+            isTabbing = false
+            move(-1)
         case (123, _), (124, _):
             isTabbing = false
             if let repository = selectedHeading { fold(repository, event.keyCode == 123) }
         case (36, _) where !isTabbing, (76, _) where !isTabbing:
             if let row { act(.open, on: row) } else if case .repository(let name) = selected { toggle(name) }
-        case (51, _) where !isTabbing: if let row, selection.allows(.clear, for: row, among: rows(for: row)) { act(.clear, on: row) }
+        case (51, _) where !isTabbing:
+            if let row, selection.allows(.clear, for: row, among: rows(for: row)) { act(.clear, on: row) }
         case (49, _) where !isTabbing:
             switch spaceKey(at: selected, hasDone: !board.done(tab).isEmpty && !isSignedOut) {
             case .fold(let name): toggle(name)
@@ -958,8 +1050,12 @@ final class AppModel {
 
     /// On by default: asked for once, the first time the installed app runs.
     func openAtLoginByDefault() {
-        let folders = [URL.applicationDirectory, URL.homeDirectory.appending(path: "Applications")].map { $0.standardizedFileURL.path + "/" }
-        guard !defaults.bool(forKey: "askedForLogin"), folders.contains(where: { Bundle.main.bundleURL.standardizedFileURL.path.hasPrefix($0) }) else { return }
+        let folders = [URL.applicationDirectory, URL.homeDirectory.appending(path: "Applications")].map {
+            $0.standardizedFileURL.path + "/"
+        }
+        guard !defaults.bool(forKey: "askedForLogin"),
+            folders.contains(where: { Bundle.main.bundleURL.standardizedFileURL.path.hasPrefix($0) })
+        else { return }
         defaults.set(true, forKey: "askedForLogin")
         setOpensAtLogin(true)
     }
@@ -988,7 +1084,10 @@ final class AppModel {
         if let refused { footnote = Footnote(text: refused, isDone: false) }
     }
 
-    func pretend(trouble: Trouble? = nil, isChecking: Bool = false, recording: Recording = .off, opensAtLogin: Bool = true, checkedAt: Date? = .now, chatTrouble: String? = nil, hasCopied: Bool = false) {
+    func pretend(
+        trouble: Trouble? = nil, isChecking: Bool = false, recording: Recording = .off, opensAtLogin: Bool = true,
+        checkedAt: Date? = .now, chatTrouble: String? = nil, hasCopied: Bool = false
+    ) {
         footnote = hasCopied ? Footnote(text: "Link copied", isDone: true) : nil
         self.chatTrouble = chatTrouble
         self.trouble = trouble

@@ -18,9 +18,14 @@ actor GitHub {
     /// Fewer than a tenth of the hour's requests are left.
     private(set) var isLow = false
     private let session: URLSession
+    private let login: @Sendable () async throws -> String
 
-    init() {
-        let config = URLSessionConfiguration.ephemeral
+    /// Tests give a configuration that never reaches the network, and a token of their own.
+    init(
+        _ config: URLSessionConfiguration = .ephemeral,
+        login: @escaping @Sendable () async throws -> String = { try await CLI.token() }
+    ) {
+        self.login = login
         config.timeoutIntervalForRequest = 20
         config.httpAdditionalHeaders = [
             "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "prty",
@@ -65,11 +70,11 @@ actor GitHub {
     }
 
     private func get(_ path: String, tag: String? = nil) async throws -> Answer {
-        if token == nil { token = try await CLI.token() }
+        if token == nil { token = try await login() }
         let answer = try await send(path, tag: tag)
         guard answer.status == 401 else { return answer }
         // The login may have changed since. Ask the CLI once more.
-        token = try await CLI.token()
+        token = try await login()
         let again = try await send(path, tag: tag)
         if again.status == 401 {
             token = nil
@@ -82,8 +87,11 @@ actor GitHub {
         guard let url = GitHubAPI.url(path) else { throw Trouble.failed("Bad address.") }
         let request = GitHubAPI.request(url, token: token ?? "", tag: tag)
 
-        let data: Data, response: URLResponse
-        do { (data, response) = try await session.data(for: request) } catch is CancellationError { throw CancellationError() } catch { throw Trouble.offline }
+        let data: Data
+        let response: URLResponse
+        do { (data, response) = try await session.data(for: request) } catch is CancellationError {
+            throw CancellationError()
+        } catch { throw Trouble.offline }
         guard let http = response as? HTTPURLResponse else { throw Trouble.offline }
         var headers: [String: String] = [:]
         for (name, value) in http.allHeaderFields { headers["\(name)".lowercased()] = "\(value)" }
@@ -99,7 +107,11 @@ actor GitHub {
 
     private func nextPage(_ link: String?) -> String? {
         link?.split(separator: ",").first { $0.contains("rel=\"next\"") }
-            .flatMap { part in part.firstIndex(of: "<").flatMap { a in part.firstIndex(of: ">").map { String(part[part.index(after: a)..<$0]) } } }
+            .flatMap { part in
+                part.firstIndex(of: "<").flatMap { a in
+                    part.firstIndex(of: ">").map { String(part[part.index(after: a)..<$0]) }
+                }
+            }
     }
 }
 
@@ -107,13 +119,18 @@ actor GitHub {
 enum CLI {
     static func token() async throws -> String {
         guard let gh = await path() else { throw Trouble.noCLI }
-        guard let token = await run(gh, ["auth", "token", "--hostname", "github.com"]), !token.isEmpty else { throw Trouble.signedOut }
+        guard let token = await run(gh, ["auth", "token", "--hostname", "github.com"]), !token.isEmpty else {
+            throw Trouble.signedOut
+        }
         return token
     }
 
     private static func path() async -> String? {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
-        let usual = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "\(home)/.local/bin/gh", "/opt/local/bin/gh", "/run/current-system/sw/bin/gh"]
+        let usual = [
+            "/opt/homebrew/bin/gh", "/usr/local/bin/gh", "\(home)/.local/bin/gh", "/opt/local/bin/gh",
+            "/run/current-system/sw/bin/gh",
+        ]
         if let found = usual.first(where: FileManager.default.isExecutableFile(atPath:)) { return found }
         // A login shell may print a greeting first.
         let said = await run(shell, ["-lc", "command -v gh"])?.split(separator: "\n").last.map(String.init)
@@ -126,7 +143,8 @@ enum CLI {
     static func launch(_ program: String, _ arguments: [String]) async -> Bool {
         await withCheckedContinuation { done in
             DispatchQueue.global(qos: .userInitiated).async {
-                let process = Process(), ended = DispatchSemaphore(value: 0)
+                let process = Process()
+                let ended = DispatchSemaphore(value: 0)
                 process.executableURL = URL(fileURLWithPath: program)
                 process.arguments = arguments
                 process.standardOutput = FileHandle.nullDevice
@@ -143,14 +161,17 @@ enum CLI {
     static func run(_ program: String, _ arguments: [String], seconds: Double = 10) async -> String? {
         await withCheckedContinuation { done in
             DispatchQueue.global(qos: .utility).async {
-                let process = Process(), pipe = Pipe()
+                let process = Process()
+                let pipe = Pipe()
                 process.executableURL = URL(fileURLWithPath: program)
                 process.arguments = arguments
                 process.standardOutput = pipe
                 process.standardError = FileHandle.nullDevice
                 process.standardInput = FileHandle.nullDevice
                 guard (try? process.run()) != nil else { return done.resume(returning: nil) }
-                DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { if process.isRunning { process.terminate() } }
+                DispatchQueue.global().asyncAfter(deadline: .now() + seconds) {
+                    if process.isRunning { process.terminate() }
+                }
                 let data = pipe.fileHandleForReading.readDataToEndOfFile()
                 process.waitUntilExit()
                 let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)

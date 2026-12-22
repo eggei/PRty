@@ -1,17 +1,19 @@
 import Foundation
 import Testing
 
-#if canImport(FoundationNetworking)
-import FoundationNetworking
-#endif
-
 @testable import PRtyCore
+
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
 
 @Suite struct Mentions {
     @Test(arguments: ["@dana", "hey @Dana, look", "(@dana)", "cc @sam @dana.", "`x` @dana", "a ` b @dana"])
     func yes(_ text: String) { #expect(mentions("dana", in: text)) }
 
-    @Test(arguments: ["dana", "@dana-k", "@danaher", "me@dana.com", "@dana/team", "> @dana said", "`@dana`", "```\n@dana\n```", ""])
+    @Test(arguments: [
+        "dana", "@dana-k", "@danaher", "me@dana.com", "@dana/team", "> @dana said", "`@dana`", "```\n@dana\n```", "",
+    ])
     func no(_ text: String) { #expect(!mentions("dana", in: text)) }
 
     @Test func afterACodeBlock() { #expect(mentions("dana", in: "```\r\nx\r\n```\r\n@dana")) }
@@ -38,16 +40,21 @@ import FoundationNetworking
     @Test func reviews() throws {
         func review(_ id: Int, _ login: String, _ state: String, _ body: String, _ time: String?) -> String {
             let at = time.map { ",\"submitted_at\":\"\($0)\"" } ?? ""
-            return #"{"id":\#(id),"user":{"login":"\#(login)"},"body":"\#(body)","state":"\#(state)","html_url":"https://g/\#(id)"\#(at)}"#
+            return
+                #"{"id":\#(id),"user":{"login":"\#(login)"},"body":"\#(body)","state":"\#(state)","html_url":"https://g/\#(id)"\#(at)}"#
         }
-        let json = "[" + [
-            review(1, "Me", "APPROVED", "", "2026-12-01T10:00:00Z"), review(2, "me", "PENDING", "", nil),
-            review(3, "dana", "COMMENTED", "", "2026-12-01T10:00:00Z"), review(4, "dana", "COMMENTED", "hi @me", "2026-12-01T10:00:00Z"),
-        ].joined(separator: ",") + "]"
+        let json =
+            "["
+            + [
+                review(1, "Me", "APPROVED", "", "2026-12-01T10:00:00Z"), review(2, "me", "PENDING", "", nil),
+                review(3, "dana", "COMMENTED", "", "2026-12-01T10:00:00Z"),
+                review(4, "dana", "COMMENTED", "hi @me", "2026-12-01T10:00:00Z"),
+            ].joined(separator: ",") + "]"
         let (mine, others, notes) = try GitHubJSON.reviews(Data(json.utf8), me: "me")
         #expect(mine.map(\.verdict) == [.approved])
         #expect(others.map(\.id) == ["r3", "r4"])
-        #expect(notes.map(\.id) == ["r4"], "a review without text only carries line comments, which are read on their own")
+        #expect(
+            notes.map(\.id) == ["r4"], "a review without text only carries line comments, which are read on their own")
         #expect(notes[0].mentionsMe)
     }
 
@@ -60,12 +67,17 @@ import FoundationNetworking
     }
 
     @Test func pullsFromForksHaveNoHead() throws {
-        let json = #"[{"number":1,"base":{"ref":"main","repo":{"full_name":"a/b"}},"head":{"ref":"x","repo":{"full_name":"a/b"}}},{"number":2,"base":{"ref":"main","repo":{"full_name":"a/b"}},"head":{"ref":"y","repo":null}}]"#
-        #expect(try GitHubJSON.pulls(Data(json.utf8)) == [PullRef(1, base: "main", head: "x"), PullRef(2, base: "main", head: nil)])
+        let json =
+            #"[{"number":1,"base":{"ref":"main","repo":{"full_name":"a/b"}},"head":{"ref":"x","repo":{"full_name":"a/b"}}},{"number":2,"base":{"ref":"main","repo":{"full_name":"a/b"}},"head":{"ref":"y","repo":null}}]"#
+        #expect(
+            try GitHubJSON.pulls(Data(json.utf8)) == [
+                PullRef(1, base: "main", head: "x"), PullRef(2, base: "main", head: nil),
+            ])
     }
 
     @Test func gitHubNumbersItsStacks() throws {
-        let json = #"[{"number":1,"stack":{"id":9,"number":7,"position":1,"size":2},"base":{"ref":"main","repo":null},"head":{"ref":"x","repo":null}},{"number":2,"stack":null,"base":{"ref":"x","repo":null},"head":{"ref":"y","repo":null}}]"#
+        let json =
+            #"[{"number":1,"stack":{"id":9,"number":7,"position":1,"size":2},"base":{"ref":"main","repo":null},"head":{"ref":"x","repo":null}},{"number":2,"stack":null,"base":{"ref":"x","repo":null},"head":{"ref":"y","repo":null}}]"#
         #expect(try GitHubJSON.pulls(Data(json.utf8)).map(\.stack) == [7, nil])
     }
 }
@@ -74,8 +86,12 @@ import FoundationNetworking
     private let now = Date(timeIntervalSince1970: 1000)
 
     @Test func waitsAsLongAsGitHubSays() {
-        #expect(Limits(headers: ["retry-after": "30"]).blockedUntil(status: 403, now: now) == Date(timeIntervalSince1970: 1030))
-        #expect(Limits(headers: ["x-ratelimit-remaining": "0", "x-ratelimit-reset": "1200"]).blockedUntil(status: 403, now: now) == Date(timeIntervalSince1970: 1200))
+        #expect(
+            Limits(headers: ["retry-after": "30"]).blockedUntil(status: 403, now: now)
+                == Date(timeIntervalSince1970: 1030))
+        #expect(
+            Limits(headers: ["x-ratelimit-remaining": "0", "x-ratelimit-reset": "1200"]).blockedUntil(
+                status: 403, now: now) == Date(timeIntervalSince1970: 1200))
         #expect(Limits(headers: [:]).blockedUntil(status: 429, now: now) == Date(timeIntervalSince1970: 1060))
     }
 
@@ -125,8 +141,10 @@ import FoundationNetworking
     func goesToTheAPI(_ path: String, _ address: String) { #expect(GitHubAPI.url(path)?.absoluteString == address) }
 
     @Test(arguments: [
-        "https://github.com/acme/web", "https://uploads.github.com/x", "https://api.github.com.evil.com/user", "https://evil.com/api.github.com/user",
-        "https://api.github.com@evil.com/user", "https://api.github.com:443@evil.com/user", "http://api.github.com/user", "https://evil.com",
+        "https://github.com/acme/web", "https://uploads.github.com/x", "https://api.github.com.evil.com/user",
+        "https://evil.com/api.github.com/user",
+        "https://api.github.com@evil.com/user", "https://api.github.com:443@evil.com/user",
+        "http://api.github.com/user", "https://evil.com",
         ".evil.com/user", "@evil.com/user", ":443@evil.com/user", "HTTPS://evil.com/user",
     ])
     func goesNowhereElse(_ path: String) { #expect(GitHubAPI.url(path) == nil) }
@@ -136,7 +154,10 @@ import FoundationNetworking
         let request = GitHubAPI.request(url, token: "test-token", tag: "\"abc\"")
         #expect(request.url == url)
         #expect(request.allHTTPHeaderFields == ["Authorization": "Bearer test-token", "If-None-Match": "\"abc\""])
-        #expect(GitHubAPI.request(url, token: "test-token", tag: nil).allHTTPHeaderFields == ["Authorization": "Bearer test-token"])
+        #expect(
+            GitHubAPI.request(url, token: "test-token", tag: nil).allHTTPHeaderFields == [
+                "Authorization": "Bearer test-token"
+            ])
     }
 }
 
@@ -157,9 +178,11 @@ import FoundationNetworking
     func pictures(_ address: String) throws { #expect(isAvatar(try #require(URL(string: address)))) }
 
     @Test(arguments: [
-        "http://avatars.githubusercontent.com/u/1", "https://githubusercontent.com/u/1", "https://evilgithubusercontent.com/u/1",
+        "http://avatars.githubusercontent.com/u/1", "https://githubusercontent.com/u/1",
+        "https://evilgithubusercontent.com/u/1",
         "https://avatars.githubusercontent.com.evil.com/u/1", "https://avatars.githubusercontent.com@evil.com/u/1",
-        "https://evil.com/avatars.githubusercontent.com/u/1", "https://evil.com/?.githubusercontent.com", "ftp://avatars.githubusercontent.com/u/1",
+        "https://evil.com/avatars.githubusercontent.com/u/1", "https://evil.com/?.githubusercontent.com",
+        "ftp://avatars.githubusercontent.com/u/1",
     ])
     func noOtherPictures(_ address: String) throws { #expect(!isAvatar(try #require(URL(string: address)))) }
 }
@@ -173,21 +196,29 @@ import FoundationNetworking
         return followed != nil
     }
 
-    @Test(arguments: ["https://api.github.com/repositories/1/pulls/2", "https://api.github.com/search/issues?q=is%3Aopen&page=2"])
+    @Test(arguments: [
+        "https://api.github.com/repositories/1/pulls/2", "https://api.github.com/search/issues?q=is%3Aopen&page=2",
+    ])
     func withTheTokenToTheAPI(_ address: String) throws { #expect(try follows(Redirect.api, address)) }
 
     @Test(arguments: [
-        "http://api.github.com/user", "https://github.com/acme/web", "https://api.github.com.evil.example/user", "https://evil.example/api.github.com/user",
-        "https://api.github.com@evil.example/user", "https://avatars.githubusercontent.com/u/1", "HTTPS://evil.example/user", "file:///etc/passwd",
+        "http://api.github.com/user", "https://github.com/acme/web", "https://api.github.com.evil.example/user",
+        "https://evil.example/api.github.com/user",
+        "https://api.github.com@evil.example/user", "https://avatars.githubusercontent.com/u/1",
+        "HTTPS://evil.example/user", "file:///etc/passwd",
     ])
     func withTheTokenNowhereElse(_ address: String) throws { #expect(try !follows(Redirect.api, address)) }
 
-    @Test(arguments: ["https://avatars.githubusercontent.com/u/1?v=4&s=48", "https://private-avatars.githubusercontent.com/u/1"])
+    @Test(arguments: [
+        "https://avatars.githubusercontent.com/u/1?v=4&s=48", "https://private-avatars.githubusercontent.com/u/1",
+    ])
     func aPictureToGitHub(_ address: String) throws { #expect(try follows(Redirect.avatar, address)) }
 
     @Test(arguments: [
-        "http://avatars.githubusercontent.com/u/1", "https://evil.example/u/1", "https://api.github.com/user", "https://github.com/octocat.png",
-        "https://avatars.githubusercontent.com.evil.example/u/1", "https://avatars.githubusercontent.com@evil.example/u/1",
+        "http://avatars.githubusercontent.com/u/1", "https://evil.example/u/1", "https://api.github.com/user",
+        "https://github.com/octocat.png",
+        "https://avatars.githubusercontent.com.evil.example/u/1",
+        "https://avatars.githubusercontent.com@evil.example/u/1",
     ])
     func aPictureNowhereElse(_ address: String) throws { #expect(try !follows(Redirect.avatar, address)) }
 

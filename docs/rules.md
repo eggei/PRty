@@ -1,6 +1,6 @@
 # PRty
 
-A menu bar and notch app that shows which pull requests are waiting on you, and what is new on your own. This is what it does and why. The rules are in `Sources/PRtyCore`, with tests in `Tests`, and the app is in `Sources/PRty`.
+A menu bar and notch app that shows which pull requests are waiting on you, and what is new on your own. This is what it does and why. The rules are in `Sources/PRtyCore` and the app is in `Sources/PRty`, both with tests in `Tests`.
 
 ## Two tabs
 

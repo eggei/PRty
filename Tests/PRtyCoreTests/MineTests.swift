@@ -16,7 +16,8 @@ private struct World {
         let key = Key("acme/web", number)
         snapshot.mine.insert(key)
         snapshot.subjects[key] = Subject(
-            key: key, title: "PR \(number)", author: Person("me"), url: URL(string: "https://github.com/acme/web/pull/\(number)")!, createdAt: at(created), updatedAt: at(-60))
+            key: key, title: "PR \(number)", author: Person("me"),
+            url: URL(string: "https://github.com/acme/web/pull/\(number)")!, createdAt: at(created), updatedAt: at(-60))
         snapshot.details[key] = Details(readFor: at(-60))
         snapshot.states[key] = state
         return key
@@ -27,18 +28,21 @@ private struct World {
         let key = Key("acme/web", number)
         snapshot.requested.insert(key)
         snapshot.subjects[key] = Subject(
-            key: key, title: "PR \(number)", author: Person("dana"), url: URL(string: "https://github.com/acme/web/pull/\(number)")!, createdAt: at(-600), updatedAt: at(-60))
+            key: key, title: "PR \(number)", author: Person("dana"),
+            url: URL(string: "https://github.com/acme/web/pull/\(number)")!, createdAt: at(-600), updatedAt: at(-60))
         snapshot.details[key] = Details(readFor: at(-60))
     }
 
     mutating func review(_ key: Key, _ minutes: Double, _ verdict: Verdict, by who: String = "lena") {
         let url = URL(string: "https://github.com/x#r\(Int(minutes))")!
-        snapshot.details[key]!.reviews.append(Review(id: "r\(Int(minutes))", author: Person(who), verdict: verdict, at: at(minutes), url: url))
+        snapshot.details[key]!.reviews.append(
+            Review(id: "r\(Int(minutes))", author: Person(who), verdict: verdict, at: at(minutes), url: url))
     }
 
     mutating func comment(_ key: Key, _ minutes: Double, by who: String = "priya", mentionsMe: Bool = false) {
         let url = URL(string: "https://github.com/x#c\(Int(minutes))")!
-        snapshot.details[key]!.notes.append(Note(id: "c\(Int(minutes))", author: Person(who), at: at(minutes), url: url, mentionsMe: mentionsMe))
+        snapshot.details[key]!.notes.append(
+            Note(id: "c\(Int(minutes))", author: Person(who), at: at(minutes), url: url, mentionsMe: mentionsMe))
     }
 
     @discardableResult
@@ -49,7 +53,9 @@ private struct World {
 
     var board: Board { Board(snapshot, memory: memory, me: "Me") }
     var reasons: [String] { board.news.compactMap { $0.reason?.text } }
-    func standing(_ key: Key) -> String? { (board.news + board.mine.flatMap(\.rows)).first { $0.id == key }?.standing?.text }
+    func standing(_ key: Key) -> String? {
+        (board.news + board.mine.flatMap(\.rows)).first { $0.id == key }?.standing?.text
+    }
 }
 
 @Suite struct NewsOnYourPulls {
@@ -122,7 +128,10 @@ private struct World {
         world.comment(key, 2, by: "me")
         world.refresh(3)
         #expect(world.reasons.isEmpty)
-        world.snapshot.details[key]!.reviews.append(Review(id: "r9", author: Person("omar"), verdict: .commented, at: at(9), url: URL(string: "https://github.com/x#r9")!))
+        world.snapshot.details[key]!.reviews.append(
+            Review(
+                id: "r9", author: Person("omar"), verdict: .commented, at: at(9),
+                url: URL(string: "https://github.com/x#r9")!))
         world.comment(key, 1.5, by: "omar")
         world.refresh(10)
         #expect(world.reasons == ["New comment from omar"], "comments on lines were written before, but sent now")
@@ -213,7 +222,12 @@ private struct World {
 @Suite struct Standings {
     private func text(_ state: PullState, _ reviews: [(String, Verdict)] = []) -> String {
         let url = URL(string: "https://github.com")!
-        return Standing(state, reviews: reviews.enumerated().map { Review(id: "r\($0)", author: Person($1.0), verdict: $1.1, at: at(Double($0)), url: url) }).text
+        return Standing(
+            state,
+            reviews: reviews.enumerated().map {
+                Review(id: "r\($0)", author: Person($1.0), verdict: $1.1, at: at(Double($0)), url: url)
+            }
+        ).text
     }
 
     @Test func eachState() {
@@ -229,8 +243,12 @@ private struct World {
     }
 
     @Test func theLastWordCounts() {
-        #expect(text(PullState(head: "a"), [("lena", .changesRequested), ("Lena", .approved), ("lena", .commented)]) == "Approved")
-        #expect(text(PullState(head: "a", asked: ["Lena"]), [("lena", .changesRequested)]) == "Waiting for Lena", "asked again, so the old answer is gone")
+        #expect(
+            text(PullState(head: "a"), [("lena", .changesRequested), ("Lena", .approved), ("lena", .commented)])
+                == "Approved")
+        #expect(
+            text(PullState(head: "a", asked: ["Lena"]), [("lena", .changesRequested)]) == "Waiting for Lena",
+            "asked again, so the old answer is gone")
     }
 }
 
@@ -239,7 +257,10 @@ private struct World {
         var world = World()
         for number in 1...3 { world.pull(number) }
         world.pull(9)
-        world.snapshot.pulls["acme/web"] = (1...3).map { PullRef($0, base: $0 == 1 ? "main" : "b\($0 - 1)", head: "b\($0)") } + [PullRef(9, base: "main", head: "x")]
+        world.snapshot.pulls["acme/web"] =
+            (1...3).map { PullRef($0, base: $0 == 1 ? "main" : "b\($0 - 1)", head: "b\($0)") } + [
+                PullRef(9, base: "main", head: "x")
+            ]
         world.refresh()
         #expect(world.board.mine.map { $0.rows.map(\.id.number) } == [[3, 2, 1], [9]])
         world.comment(Key("acme/web", 2), 1)
@@ -260,20 +281,24 @@ private struct World {
             for name in names { #expect(all.removeValue(forKey: name) != nil) }
             return try JSONSerialization.data(withJSONObject: all)
         }
-        let memory = try JSONDecoder().decode(Memory.self, from: strip(world.memory, ["mineSince", "problems", "snoozed", "woken", "chats"]))
+        let memory = try JSONDecoder().decode(
+            Memory.self, from: strip(world.memory, ["mineSince", "problems", "snoozed", "woken", "chats"]))
         #expect(memory.startedAt == world.memory.startedAt)
         #expect(memory.mineSince == nil)
         #expect(memory.snoozed.isEmpty && memory.chats.isEmpty)
         let snapshot = try JSONDecoder().decode(Snapshot.self, from: strip(world.snapshot, ["mine", "states"]))
         #expect(snapshot.requested == world.snapshot.requested)
-        #expect(try JSONDecoder().decode(Details.self, from: strip(Details(readFor: at(0)), ["reviews"])).readFor == at(0))
+        #expect(
+            try JSONDecoder().decode(Details.self, from: strip(Details(readFor: at(0)), ["reviews"])).readFor == at(0))
     }
 }
 
 @Suite struct PullAnswers {
     @Test func state() throws {
-        let json = #"{"draft":false,"mergeable_state":"dirty","head":{"ref":"x","sha":"abc"},"base":{"ref":"main","sha":"def"},"requested_reviewers":[{"login":"omar"}],"requested_teams":[{"slug":"web"}]}"#
-        #expect(try GitHubJSON.state(Data(json.utf8)) == PullState(head: "abc", asked: ["omar", "web"], merge: .conflicts))
+        let json =
+            #"{"draft":false,"mergeable_state":"dirty","head":{"ref":"x","sha":"abc"},"base":{"ref":"main","sha":"def"},"requested_reviewers":[{"login":"omar"}],"requested_teams":[{"slug":"web"}]}"#
+        #expect(
+            try GitHubJSON.state(Data(json.utf8)) == PullState(head: "abc", asked: ["omar", "web"], merge: .conflicts))
     }
 
     @Test func checks() throws {
@@ -281,12 +306,16 @@ private struct World {
             #"{"app":{"slug":"\#(app)"},"status":"\#(status)","conclusion":\#(conclusion.map { "\"\($0)\"" } ?? "null"),"latest_check_runs_count":\#(runs)}"#
         }
         let suites = [
-            suite("github-actions", "completed", "success", runs: 3), suite("github-actions", "in_progress", nil, runs: 4),
-            suite("github-actions", "completed", "failure", runs: 11), suite("github-actions", "completed", "cancelled", runs: 11),
+            suite("github-actions", "completed", "success", runs: 3),
+            suite("github-actions", "in_progress", nil, runs: 4),
+            suite("github-actions", "completed", "failure", runs: 11),
+            suite("github-actions", "completed", "cancelled", runs: 11),
             suite("vercel", "queued", nil, runs: 0), suite("github-actions", "queued", nil, runs: 0),
         ]
         let answer = #"{"total_count":6,"check_suites":[\#(suites.joined(separator: ","))]}"#
-        #expect(try GitHubJSON.checkSuites(Data(answer.utf8)) == [.passed, .running, .failed, .passed, .running], "an app that never reports is left out")
+        #expect(
+            try GitHubJSON.checkSuites(Data(answer.utf8)) == [.passed, .running, .failed, .passed, .running],
+            "an app that never reports is left out")
         let old = #"{"state":"pending","statuses":[{"state":"success"},{"state":"pending"},{"state":"error"}]}"#
         #expect(try GitHubJSON.statuses(Data(old.utf8)) == [.passed, .running, .failed])
     }

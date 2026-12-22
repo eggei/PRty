@@ -65,7 +65,9 @@ public enum GitHubJSON {
             var createdAt: Date
         }
         return try decode([Item].self, data).map {
-            Note(id: "c\($0.id)", author: person($0.user), at: $0.createdAt, url: $0.htmlUrl, mentionsMe: mentions(me, in: $0.body ?? ""))
+            Note(
+                id: "c\($0.id)", author: person($0.user), at: $0.createdAt, url: $0.htmlUrl,
+                mentionsMe: mentions(me, in: $0.body ?? ""))
         }
     }
 
@@ -86,19 +88,23 @@ public enum GitHubJSON {
         for item in try decode([Item].self, data) {
             guard let at = item.submittedAt else { continue }
             let author = person(item.user)
-            let verdict: Verdict = switch item.state {
-            case "APPROVED": .approved
-            case "CHANGES_REQUESTED": .changesRequested
-            case "DISMISSED": .dismissed
-            default: .commented
-            }
+            let verdict: Verdict =
+                switch item.state {
+                case "APPROVED": .approved
+                case "CHANGES_REQUESTED": .changesRequested
+                case "DISMISSED": .dismissed
+                default: .commented
+                }
             if author.isSame(as: me) {
                 mine.append(MyReview(verdict, at: at))
                 continue
             }
             others.append(Review(id: "r\(item.id)", author: author, verdict: verdict, at: at, url: item.htmlUrl))
             if let body = item.body, !body.isEmpty {
-                notes.append(Note(id: "r\(item.id)", author: author, at: at, url: item.htmlUrl, mentionsMe: mentions(me, in: body)))
+                notes.append(
+                    Note(
+                        id: "r\(item.id)", author: author, at: at, url: item.htmlUrl, mentionsMe: mentions(me, in: body)
+                    ))
             }
         }
         return (mine, others, notes)
@@ -120,13 +126,14 @@ public enum GitHubJSON {
             var requestedTeams: [Team]?
         }
         let pull = try decode(Pull.self, data)
-        let merge: PullState.Merge = switch pull.mergeableState {
-        case "clean", "has_hooks": .ready
-        case "dirty": .conflicts
-        // GitHub works it out after the first question, and again after every merge.
-        case "unknown", nil: .unknown
-        default: .blocked
-        }
+        let merge: PullState.Merge =
+            switch pull.mergeableState {
+            case "clean", "has_hooks": .ready
+            case "dirty": .conflicts
+            // GitHub works it out after the first question, and again after every merge.
+            case "unknown", nil: .unknown
+            default: .blocked
+            }
         return PullState(
             isDraft: pull.draft ?? false, head: pull.head.sha, base: pull.base.ref,
             asked: (pull.requestedReviewers ?? []).map(\.login) + (pull.requestedTeams ?? []).map(\.slug), merge: merge)
@@ -155,7 +162,9 @@ public enum GitHubJSON {
     public static func statuses(_ data: Data) throws -> [PullState.Checks] {
         struct Status: Decodable { var state: String }
         struct Answer: Decodable { var statuses: [Status] }
-        return try decode(Answer.self, data).statuses.map { $0.state == "success" ? .passed : $0.state == "pending" ? .running : .failed }
+        return try decode(Answer.self, data).statuses.map {
+            $0.state == "success" ? .passed : $0.state == "pending" ? .running : .failed
+        }
     }
 
     public static func pulls(_ data: Data) throws -> [PullRef] {
@@ -172,7 +181,9 @@ public enum GitHubJSON {
             var stack: Stack?
         }
         return try decode([Item].self, data).map {
-            PullRef($0.number, base: $0.base.ref, head: $0.head.repo?.fullName == $0.base.repo?.fullName ? $0.head.ref : nil, stack: $0.stack?.number)
+            PullRef(
+                $0.number, base: $0.base.ref,
+                head: $0.head.repo?.fullName == $0.base.repo?.fullName ? $0.head.ref : nil, stack: $0.stack?.number)
         }
     }
 
@@ -188,7 +199,8 @@ public enum GitHubJSON {
         }
         var times: [Key: Date] = [:]
         for item in try decode([Item].self, data) {
-            guard !item.unread, let at = item.lastReadAt, let url = item.subject.url, url.contains("/pulls/") || url.contains("/issues/"),
+            guard !item.unread, let at = item.lastReadAt, let url = item.subject.url,
+                url.contains("/pulls/") || url.contains("/issues/"),
                 let number = url.split(separator: "/").last.flatMap({ Int($0) })
             else { continue }
             times[Key(item.repository.fullName, number)] = at
@@ -216,7 +228,10 @@ public func mentions(_ login: String, in markdown: String) -> Bool {
             if line.hasPrefix(open) { fence = nil }
             continue
         }
-        if line.hasPrefix("```") || line.hasPrefix("~~~") { fence = line.prefix(3); continue }
+        if line.hasPrefix("```") || line.hasPrefix("~~~") {
+            fence = line.prefix(3)
+            continue
+        }
         if line.hasPrefix(">") { continue }
         // With an odd number of backticks the last one opens nothing.
         let parts = line.split(separator: "`", omittingEmptySubsequences: false)
@@ -234,7 +249,9 @@ private func hasWord(_ name: String, in text: Substring) -> Bool {
         let before = hit.lowerBound == text.startIndex ? nil : text[text.index(before: hit.lowerBound)]
         let after = hit.upperBound == text.endIndex ? nil : text[hit.upperBound]
         // "me@login.com" is an address, "@login/team" a team.
-        if !(before.map { joins($0) || $0 == "/" } ?? false), !(after.map { joins($0) || $0 == "/" } ?? false) { return true }
+        if !(before.map { joins($0) || $0 == "/" } ?? false), !(after.map { joins($0) || $0 == "/" } ?? false) {
+            return true
+        }
         rest = text[hit.upperBound...]
     }
     return false

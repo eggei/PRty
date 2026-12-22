@@ -3,11 +3,32 @@
 # tests in Tests check what the code does; this is only a list of what must never appear.
 # Plain grep, so it runs on macOS and Linux with nothing installed: script/check-rules.sh
 cd "$(dirname "$0")/.." || exit 1
+root=$PWD
 code="Sources Package.swift" failed=0
 
+# The formatter puts the parts of a long call on lines of their own. Search a copy where each call is
+# on its first line again, with empty lines after it so that the line numbers stay right.
+# A list, and a closure that ended, are no part of the call that comes next.
+[ ! -e Package.resolved ] || resolved=Package.resolved
+copy=$(mktemp -d) || exit 1
+trap 'rm -rf "$copy"' EXIT
+# shellcheck disable=SC2086 # $code is a list, so it must be split.
+find $code -name '*.swift' >"$copy/files" || exit 1
+while IFS= read -r file; do
+  mkdir -p "$copy/$(dirname "$file")" && awk '
+    function flush() { if (open) { print text; while (gaps-- > 0) print "" } open = 0 }
+    { line = $0
+      if (open) { sub(/^[ \t]+/, "", line); text = text " " line; gaps++ } else { text = line; gaps = 0; open = 1 }
+      if ($0 ~ /^[ \t]*\/\// || $0 !~ /[(\[,][ \t]*$/ || $0 ~ /(= \[|},)[ \t]*$/) flush() }
+    END { flush() }' "$file" >"$copy/$file" || exit 1
+done <"$copy/files"
+cd "$copy" || exit 1
+
 # report RULE REASON FOUND: prints the rule that is broken and where.
+# shellcheck disable=SC2001 # sed indents every line, which ${variable//} cannot.
 report() { printf 'Rule %s is broken: %s\n%s\n' "$1" "$2" "$(sed 's/^/  /' <<<"$3")"; failed=1; }
 # never RULE REASON PATTERN [FILES]: the rule is broken where PATTERN (grep -E) is in the Swift code.
+# shellcheck disable=SC2086 # FILES and $code are lists, so they must be split.
 never() { local found; found=$(grep -rnHE --include='*.swift' -e "$3" ${4:-$code}); [ $? = 1 ] || report "$1" "$2" "$found"; }
 
 # Rule 1: Chat never checks out a branch or runs anything from a PR.
@@ -35,7 +56,7 @@ found=$(grep -rnoHE --include='*.swift' '[a-z]+://[^/"\\ ]+' Sources | grep -vE 
 
 # Rule 5: no third-party packages.
 never 5 "Package.swift takes in a package, a binary or flags of its own" '\.package\(|binaryTarget|unsafeFlags'
-[ ! -e Package.resolved ] || report 5 "there is a list of downloaded packages" Package.resolved
+[ -z "${resolved:-}" ] || report 5 "there is a list of downloaded packages" "$resolved"
 
 # Rule 6: it never watches your typing in other apps, and never asks for Accessibility, Input
 # Monitoring, Screen Recording or Full Disk Access.
@@ -46,12 +67,12 @@ never 6 "the screen is captured, which needs Screen Recording" \
   'ScreenCaptureKit|SCStream|SCShareable|SCScreenshot|CGWindowListCreateImage|CGDisplayCreateImage|CGDisplayStream|ScreenCaptureAccess'
 never 6 "a privacy setting is opened or read" 'Privacy_|com\.apple\.TCC|TCC\.db|x-apple\.systempreferences'
 
-# Rule 7: the app is signed so other programs can't load their code into it.
-signs=$(grep -nE '(^|[^[:alnum:]])codesign .*(--sign|-s) ' script/bundle.sh)
+# Rule 7: the app is signed so other programs can't load their code into it. These are scripts, not in the copy.
+signs=$(grep -nE '(^|[^[:alnum:]])codesign .*(--sign|-s) ' "$root/script/bundle.sh")
 [ -n "$signs" ] || report 7 "script/bundle.sh does not sign the app" script/bundle.sh
 found=$(grep -vE -- '--options[ =]runtime' <<<"$signs")
 [ -z "$found" ] || report 7 "the app is signed without the hardened runtime" "$found"
-found=$(grep -nHE 'com\.apple\.security\.(cs\.|get-task-allow)' script/*.entitlements 2>/dev/null)
+found=$(cd "$root" && grep -nHE 'com\.apple\.security\.(cs\.|get-task-allow)' script/*.entitlements 2>/dev/null)
 [ -z "$found" ] || report 7 "an entitlement lets other programs in" "$found"
 
 # Rule 8: GitHub text is never run as a command, and only https://github.com links open.

@@ -39,7 +39,10 @@ public struct PullState: Hashable, Codable, Sendable {
     public var merge: Merge
     public var checks: Checks
 
-    public init(isDraft: Bool = false, head: String, base: String = "main", asked: [String] = [], merge: Merge = .unknown, checks: Checks = .none) {
+    public init(
+        isDraft: Bool = false, head: String, base: String = "main", asked: [String] = [], merge: Merge = .unknown,
+        checks: Checks = .none
+    ) {
         self.isDraft = isDraft
         self.head = head
         self.base = base
@@ -91,15 +94,13 @@ public enum Standing: Hashable, Sendable {
         let verdicts = latestVerdicts(reviews, asked: state.asked).map(\.verdict)
         let isApproved = verdicts.contains(.approved)
         self =
-            if state.isDraft { .draft }
-            else if verdicts.contains(.changesRequested) { .changesRequested }
-            else if state.checks == .failed { .checksFailed }
-            else if state.merge == .conflicts { .conflicts(state.base) }
-            else if state.merge == .ready, isApproved || state.asked.isEmpty { .ready }
-            else if !state.asked.isEmpty { .waiting(state.asked) }
-            else if isApproved { .approved }
-            else if state.checks == .running { .checksRunning }
-            else { .unasked }
+            if state.isDraft { .draft } else if verdicts.contains(.changesRequested) {
+                .changesRequested
+            } else if state.checks == .failed { .checksFailed } else if state.merge == .conflicts {
+                .conflicts(state.base)
+            } else if state.merge == .ready, isApproved || state.asked.isEmpty { .ready } else if !state.asked.isEmpty {
+                .waiting(state.asked)
+            } else if isApproved { .approved } else if state.checks == .running { .checksRunning } else { .unasked }
     }
 }
 
@@ -132,27 +133,41 @@ extension Board {
         var quiet: [Row] = []
         for key in snapshot.mine {
             guard let subject = snapshot.subjects[key] else { continue }
-            let notes = snapshot.details[key]?.notes ?? [], reviews = snapshot.details[key]?.reviews ?? [], state = snapshot.states[key]
-            var row = Row(subject: subject, url: subject.url, isNew: false, at: subject.createdAt, stack: stacks[key.repo]?[key.number], signature: "")
+            let notes = snapshot.details[key]?.notes ?? []
+            let reviews = snapshot.details[key]?.reviews ?? []
+            let state = snapshot.states[key]
+            var row = Row(
+                subject: subject, url: subject.url, isNew: false, at: subject.createdAt,
+                stack: stacks[key.repo]?[key.number], signature: "")
             row.standing = state.map { Standing($0, reviews: reviews) }
 
             // Your own comment or reply answers everything before it.
-            let mine = (notes.filter { $0.author.isSame(as: me) }.map(\.at) + (snapshot.details[key]?.myReviews.map(\.at) ?? [])).max() ?? .distantPast
+            let mine =
+                (notes.filter { $0.author.isSame(as: me) }.map(\.at)
+                + (snapshot.details[key]?.myReviews.map(\.at) ?? [])).max() ?? .distantPast
             let seen = max(mine, memory.acknowledged[key] ?? .distantPast, floor)
             let verdicts = latestVerdicts(reviews, asked: state?.asked ?? []).filter { $0.at > seen }
             let said = Set(verdicts.map(\.id))
             // A review without words counts too: it carries comments on lines, which can be older than the review itself.
             let comments =
-                (notes + reviews.filter { $0.verdict == .commented }.map { Note(id: $0.id, author: $0.author, at: $0.at, url: $0.url) })
-                .filter { $0.at > seen && !$0.author.isBot && !$0.author.isSame(as: me) && !said.contains($0.id) }.sorted { $0.at < $1.at }
+                (notes
+                + reviews.filter { $0.verdict == .commented }.map {
+                    Note(id: $0.id, author: $0.author, at: $0.at, url: $0.url)
+                })
+                .filter { $0.at > seen && !$0.author.isBot && !$0.author.isSame(as: me) && !said.contains($0.id) }
+                .sorted { $0.at < $1.at }
             let problems = (memory.problems[key] ?? [:]).filter { !$0.value.seen }
 
             var events = verdicts.map { ($0.at, $0.id) } + comments.map { ($0.at, $0.id) }
             events += problems.map { ($0.value.since, $0.key) }
-            guard let newest = events.max(by: { ($0.0, $0.1) < ($1.0, $1.1) }) else { quiet.append(row); continue }
+            guard let newest = events.max(by: { ($0.0, $0.1) < ($1.0, $1.1) }) else {
+                quiet.append(row)
+                continue
+            }
 
             // The one that asks most of you. Opening the PR answers them all.
-            let refused = verdicts.filter { $0.verdict == .changesRequested }, approved = verdicts.filter { $0.verdict == .approved }
+            let refused = verdicts.filter { $0.verdict == .changesRequested }
+            let approved = verdicts.filter { $0.verdict == .approved }
             if let first = refused.first {
                 (row.reason, row.url) = (.changesRequested(names(refused.map(\.author.login))), first.url)
             } else if problems.keys.contains(where: { $0.hasPrefix("checks") }) {

@@ -13,7 +13,9 @@ struct ActionRow<Content: View>: View {
     private var isPicked: Bool { model.selection.contains(row.id) }
 
     var body: some View {
-        Button { model.click(row) } label: {
+        Button {
+            model.click(row)
+        } label: {
             content.contentShape(.rect)
                 .background {
                     // The gray goes under the light, so the pointer never hides what is selected.
@@ -45,7 +47,10 @@ struct CursorRing: View {
     var isOn: Bool
     @Environment(\.theme) private var theme
 
-    var body: some View { RoundedRectangle(cornerRadius: 8).strokeBorder(theme.focus, lineWidth: 1.5).isCursor(isOn).allowsHitTesting(false) }
+    var body: some View {
+        RoundedRectangle(cornerRadius: 8).strokeBorder(theme.focus, lineWidth: 1.5).isCursor(isOn).allowsHitTesting(
+            false)
+    }
 }
 
 /// Selecting with the pointer, but not when the list scrolls under a pointer at rest.
@@ -71,8 +76,13 @@ struct SelectedMark: View {
     var body: some View {
         Circle().fill(theme.pick).frame(width: 10, height: 10)
             .overlay {
-                Path { $0.move(to: CGPoint(x: 1, y: 3.1)); $0.addLine(to: CGPoint(x: 2.35, y: 4.45)); $0.addLine(to: CGPoint(x: 5, y: 1.7)) }
-                    .stroke(theme.onPick, style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round)).frame(width: 6, height: 6)
+                Path {
+                    $0.move(to: CGPoint(x: 1, y: 3.1))
+                    $0.addLine(to: CGPoint(x: 2.35, y: 4.45))
+                    $0.addLine(to: CGPoint(x: 5, y: 1.7))
+                }
+                .stroke(theme.onPick, style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round)).frame(
+                    width: 6, height: 6)
             }
             .accessibilityHidden(true)
     }
@@ -85,8 +95,13 @@ struct SelectionGlow: View {
     var body: some View {
         GeometryReader { space in
             RadialGradient(
-                stops: [.init(color: Theme.teal.opacity(theme.glow.0), location: 0), .init(color: Theme.teal.opacity(theme.glow.1), location: 0.391), .init(color: Theme.teal.opacity(0), location: 1)],
-                center: UnitPoint(x: 5 / max(space.size.width, 1), y: 5 / max(space.size.height, 1)), startRadius: 0, endRadius: 230)
+                stops: [
+                    .init(color: Theme.teal.opacity(theme.glow.0), location: 0),
+                    .init(color: Theme.teal.opacity(theme.glow.1), location: 0.391),
+                    .init(color: Theme.teal.opacity(0), location: 1),
+                ],
+                center: UnitPoint(x: 5 / max(space.size.width, 1), y: 5 / max(space.size.height, 1)), startRadius: 0,
+                endRadius: 230)
         }
     }
 }

@@ -21,7 +21,9 @@ struct Indicator {
     func draw(in context: CGContext, ink: NSColor, isDark: Bool) {
         let box = Logo.faceBox
         context.saveGState()
-        context.translateBy(x: (Indicator.size.width - Indicator.face.width) / 2, y: (Indicator.size.height - Indicator.face.height) / 2 - lift)
+        context.translateBy(
+            x: (Indicator.size.width - Indicator.face.width) / 2,
+            y: (Indicator.size.height - Indicator.face.height) / 2 - lift)
         context.scaleBy(x: Indicator.face.width / box.width, y: Indicator.face.height / box.height)
         context.translateBy(x: -box.minX, y: -box.minY)
         func fill(_ path: Path, _ color: NSColor) {
@@ -29,7 +31,11 @@ struct Indicator {
             context.addPath(path.cgPath)
             context.fillPath()
         }
-        func line(_ x: Double, _ width: Double, _ color: NSColor) { fill(Path(roundedRect: CGRect(x: x, y: 459, width: width, height: 42), cornerRadius: 21, style: .circular), color) }
+        func line(_ x: Double, _ width: Double, _ color: NSColor) {
+            fill(
+                Path(roundedRect: CGRect(x: x, y: 459, width: width, height: 42), cornerRadius: 21, style: .circular),
+                color)
+        }
         fill(Logo.face(isDark: isDark), ink)
         switch (tabs.contains(.reviews), tabs.contains(.mine)) {
         case (true, true):
@@ -46,7 +52,9 @@ struct Indicator {
     var image: NSImage {
         let image = NSImage(size: Indicator.size, flipped: true) { _ in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            draw(in: context, ink: .labelColor, isDark: NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+            draw(
+                in: context, ink: .labelColor,
+                isDark: NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
             return true
         }
         image.cacheMode = .never
@@ -59,7 +67,8 @@ extension AppModel {
         if isSignedOut { return Indicator(mark: "!") }
         let mark = board.count > 0 ? "\(board.count)" : nil
         // What waits can be done by now, so an old number has no color.
-        return isStale || isFirstCheck ? Indicator(mark: mark, isDim: true) : Indicator(tabs: board.tabsWaiting, mark: mark)
+        return isStale || isFirstCheck
+            ? Indicator(mark: mark, isDim: true) : Indicator(tabs: board.tabsWaiting, mark: mark)
     }
 }
 
@@ -75,7 +84,9 @@ struct PillView: View {
         HStack(spacing: 3) {
             Canvas { context, _ in context.withCGContext { indicator.draw(in: $0, ink: .white, isDark: true) } }
                 .frame(width: Indicator.size.width, height: Indicator.size.height)
-            if let mark = indicator.mark { Text(mark).font(.system(size: 14, weight: .bold)).monospacedDigit().fixedSize().rolls(Int(mark) ?? 0) }
+            if let mark = indicator.mark {
+                Text(mark).font(.system(size: 14, weight: .bold)).monospacedDigit().fixedSize().rolls(Int(mark) ?? 0)
+            }
         }
         .foregroundStyle(.white).opacity(indicator.isDim ? Indicator.dimmed : 1)
         .padding(.leading, 11).frame(width: PillView.wing(indicator.mark), height: height, alignment: .leading)

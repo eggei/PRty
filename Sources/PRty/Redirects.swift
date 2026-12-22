@@ -8,7 +8,8 @@ final class Redirects: NSObject, URLSessionTaskDelegate, Sendable {
     init(_ follow: @escaping @Sendable (URLRequest) -> URLRequest?) { self.follow = follow }
 
     func urlSession(
-        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
+        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
         completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) { completionHandler(follow(request)) }
 }
