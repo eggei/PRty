@@ -6,6 +6,7 @@ struct SettingsPage: View {
     var maxHeight: CGFloat
     @Environment(\.theme) private var theme
     @State private var contentHeight: CGFloat
+    @State private var edges = Edges()
     private static let frame: CGFloat = 91
 
     init(model: AppModel, maxHeight: CGFloat) {
@@ -18,9 +19,9 @@ struct SettingsPage: View {
         HStack {
             Button { model.turn(to: .list) } label: {
                 HStack(spacing: 5) { Icon(kind: .back, size: 15, weight: .large); Text("Settings") }
-                    .font(.system(size: 14, weight: .semibold)).padding(.leading, 5).padding(.trailing, 9).frame(height: 32)
+                    .font(.system(size: 14, weight: .bold)).padding(.leading, 5).padding(.trailing, 9).frame(height: 32)
             }
-            .look(QuietStyle.icon).accessibilityLabel("Back to the list")
+            .look(QuietStyle.icon).accessibilityLabel("Settings, back to the list")
             Spacer()
             Keys("esc")
             Text("back").font(.system(size: 12)).foregroundStyle(theme.muted)
@@ -32,12 +33,14 @@ struct SettingsPage: View {
         // As tall as it is, until the screen ends.
         ScrollView {
             VStack(spacing: 0) { groups }.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { new in withAnimation(model.motion?.animation) { contentHeight = new } }
-                .modifier(Arrives(x: 8, animation: model.motion == nil ? nil : Motion.glide(0.18)))
+                .modifier(FindsEdges(edges: $edges)).modifier(Arrives(x: 8, animation: model.motion == nil ? nil : Motion.glide(0.18)))
         }
         .scrollBounceBehavior(.basedOnSize).frame(height: min(contentHeight, maxHeight - SettingsPage.frame))
+        .modifier(Cues(scrolls: contentHeight > maxHeight - SettingsPage.frame + 1, edges: edges))
 
         HStack {
-            Text("PRty \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0")").foregroundStyle(theme.muted)
+            LogoView(height: 20)
+            Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0").monospacedDigit().foregroundStyle(theme.muted)
             Spacer()
             QuitButton()
         }
@@ -169,19 +172,19 @@ struct SettingsPage: View {
                     ForEach(model.folders.sorted { $0.key.lowercased() < $1.key.lowercased() }, id: \.key) { repo, folder in
                         HStack(spacing: 8) {
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(repo).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                                Text(repo).font(.system(size: 12, weight: .semibold)).lineLimit(1)
                                 Text((folder as NSString).abbreviatingWithTildeInPath).font(.system(size: 11)).foregroundStyle(theme.muted)
                                     .lineLimit(1).truncationMode(.middle)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading).help(folder).accessibilityElement(children: .combine)
-                            Button { model.removeCheckout(repo) } label: { Icon(kind: .cross, size: 12, weight: .semibold).frame(width: 24, height: 24) }
+                            Button { model.removeCheckout(repo) } label: { Icon(kind: .cross, size: 12).frame(width: 24, height: 24) }
                                 .look(QuietStyle.icon).help("Remove. The next chat about \(repo) asks again.").accessibilityLabel("Remove \(repo)")
                         }
                         .padding(.leading, 10).padding(.trailing, 4).padding(.vertical, 5)
-                        .overlay(alignment: .top) { if repo != model.folders.keys.min(by: { $0.lowercased() < $1.lowercased() }) { theme.line.frame(height: 1) } }
+                        .overlay(alignment: .top) { if repo != model.folders.keys.min(by: { $0.lowercased() < $1.lowercased() }) { theme.rail.frame(height: 1) } }
                     }
                 }
-                .background(theme.button, in: .rect(cornerRadius: 7)).overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(theme.keyLine) }
+                .background(theme.button, in: .rect(cornerRadius: 7))
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 9)
@@ -193,14 +196,14 @@ struct SettingsPage: View {
     }
 
     private func choice(_ title: String, _ value: String, @ViewBuilder _ items: () -> some View) -> some View {
-        Menu(content: items) { HStack(spacing: 6) { Text(value); Icon(kind: .choose, size: 11, weight: .semibold) } }
+        Menu(content: items) { HStack(spacing: 6) { Text(value); Icon(kind: .choose, size: 11) } }
             .menuStyle(.button).menuIndicator(.hidden).look(PushStyle(end: 8)).fixedSize().accessibilityLabel("\(title), \(value)")
     }
 
     private func field(_ title: String, text: Binding<String>, hint: String) -> some View {
         TextField(title, text: text, prompt: Text(hint)).textFieldStyle(.plain).labelsHidden().autocorrectionDisabled()
             .font(.system(size: 12, design: .monospaced)).padding(.horizontal, 9).frame(height: 28)
-            .background(theme.button, in: .rect(cornerRadius: 7)).overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(theme.keyLine) }
+            .background(theme.button, in: .rect(cornerRadius: 7)).overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(theme.keyLine, lineWidth: 1.5) }
     }
 
     private var account: String {
@@ -218,7 +221,7 @@ struct SettingsPage: View {
                 Button("Change shortcut") { model.startRecording() }.look(PushStyle())
             case .waiting:
                 name("Open the list", "Press the new keys, or **esc** to cancel.").frame(maxWidth: .infinity, alignment: .leading)
-                Text("Waiting for keys…").font(.system(size: 12, weight: .medium)).padding(.horizontal, 10).frame(height: 28)
+                Text("Waiting for keys…").font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).frame(height: 28)
                     .background(theme.button, in: .rect(cornerRadius: 7)).overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(theme.ink, lineWidth: 2) }
             case .refused(let why):
                 name("Open the list", why).frame(maxWidth: .infinity, alignment: .leading)
@@ -230,7 +233,7 @@ struct SettingsPage: View {
 
     private func name(_ title: String, _ text: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).fontWeight(.medium)
+            Text(title).fontWeight(.semibold)
             if let text { Text(LocalizedStringKey(text)).font(.system(size: 12)).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true) }
         }
         .accessibilityElement(children: .combine)
@@ -242,7 +245,7 @@ struct SettingsPage: View {
 
     private func group(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.muted).padding(.horizontal, 16).padding(.bottom, 2)
+            Text(title).font(.system(size: 12, weight: .bold)).foregroundStyle(theme.muted).padding(.horizontal, 16).padding(.bottom, 2)
                 .accessibilityAddTraits(.isHeader)
             content()
         }

@@ -1,83 +1,135 @@
 import AppKit
 import SwiftUI
 
-/// The app's mark: a pull request, two branches and the arrow that joins them, on a 100-unit grid
-/// with y going down. A starter, to be drawn better.
+/// The logo: a raccoon whose eyes and nose are a pull request, two branches that end in one. All of it is on a grid with y going down.
 enum Logo {
-    /// The color of news, at the notch and in the list.
-    static let accent = NSColor(hex: 0xe06a2c)
-    private static let node = 10.0
+    /// Reviews: the left eye, and all that waits on you.
+    static let orange = NSColor(hex: 0xe06a2c)
+    /// Mine: the right eye, and the news on your own PRs.
+    static let teal = NSColor(hex: 0x00b4c5)
+    /// The dark of the logo and of the app.
+    static let black = NSColor(hex: 0x111111)
 
-    /// The line from the base branch's top node down to its bottom node, and the one from the PR's node
-    /// up and over to the arrow that points at the base.
-    private static var lines: CGPath {
-        let path = CGMutablePath()
-        path.move(to: CGPoint(x: 28, y: 26 + node))
-        path.addLine(to: CGPoint(x: 28, y: 74 - node))
-        path.move(to: CGPoint(x: 72, y: 74 - node))
-        path.addLine(to: CGPoint(x: 72, y: 40))
-        path.addArc(tangent1End: CGPoint(x: 72, y: 26), tangent2End: CGPoint(x: 58, y: 26), radius: 14)
-        path.addLine(to: CGPoint(x: 51, y: 26))
-        path.move(to: CGPoint(x: 59, y: 17))
-        path.addLine(to: CGPoint(x: 50, y: 26))
-        path.addLine(to: CGPoint(x: 59, y: 35))
+    /// The part of the grid with the raccoon, and the one with the name behind it.
+    static let faceBox = CGRect(x: 50, y: 100, width: 412, height: 336)
+    static let box = CGRect(x: 44, y: 100, width: 1146, height: 336)
+
+    private static let head = Path.drawn("M132 138 L208 186 Q256 176 304 186 L380 138 L396 228 L428 298 Q356 400 256 400 Q156 400 84 298 L116 228 Z")
+    private static let mask = Path.drawn(
+        "M256 226 Q222 194 172 200 Q116 210 90 290 Q124 330 182 328 Q206 328 214 344 Q218 396 256 396 Q294 396 298 344 Q306 328 330 328 Q388 330 422 290 Q396 210 340 200 Q290 194 256 226 Z")
+    private static let graph = circles([(182, 262), (330, 262), (256, 352)], radius: 26)
+        .union(Path.drawn("M182 262 C182 314 256 300 256 352 C256 300 330 314 330 262").lined(18))
+
+    /// White on dark: the head is filled, and the mask is cut out of it.
+    static let faceOnDark = head.union(head.lined(44)).subtracting(mask).union(graph)
+    /// Black on light: an outline around the head, so that the face is as large as on dark, and the mask is filled.
+    static let faceOnLight = head.lined(80).subtracting(head.union(head.lined(44))).union(mask.subtracting(graph))
+    static func face(isDark: Bool) -> Path { isDark ? faceOnDark : faceOnLight }
+
+    static let leftEye = circles([(182, 262)], radius: 29), rightEye = circles([(330, 262)], radius: 29)
+
+    /// "PRty", drawn like the logo.
+    static let name: Path = {
+        let letters = [
+            (500.0, "M116 0H469V465H716C1058 465 1269 668 1269 975C1269 1280 1062 1490 726 1490H116ZM469 744V1204H651C817 1204 903 1115 903 975C903 837 817 744 652 744Z"),
+            (689.6, "M116 0H469V513H661L934 0H1321L1010 569C1175 643 1269 789 1269 995C1269 1299 1062 1490 726 1490H116ZM469 792V1204H651C817 1204 903 1134 903 995C903 856 817 792 652 792Z"),
+            (882.2, "M718 1118H517V1384H168V1118H20V859H168V311C168 98 293 -16 530 -16C596 -16 670 -9 748 13L703 267C684 262 630 255 606 255C543 255 517 283 517 342V859H718Z"),
+            (990.7, "M112 -392C164 -412 248 -426 334 -426C585 -426 707 -299 775 -118L1244 1118H880L701 571C671 476 646 381 623 280C604 381 586 475 557 571L390 1118H22L439 -2L440 -49C445 -140 360 -183 234 -149L190 -137Z"),
+        ]
+        var all = Path()
+        for (x, letter) in letters { all.addPath(.drawn(letter), transform: CGAffineTransform(a: 0.14648, b: 0, c: 0, d: -0.14648, tx: x, ty: 362)) }
+        return all
+    }()
+
+    private static func circles(_ middles: [(Double, Double)], radius: Double) -> Path {
+        var path = Path()
+        for (x, y) in middles { path.addEllipse(in: CGRect(x: x - radius, y: y - radius, width: 2 * radius, height: 2 * radius)) }
         return path
     }
 
-    /// `accent` fills the PR's node. Without it, the node is a ring like the others.
-    static func draw(in context: CGContext, rect: CGRect, ink: NSColor, accent: NSColor?) {
-        context.saveGState()
-        context.translateBy(x: rect.minX, y: rect.minY)
-        context.scaleBy(x: rect.width / 100, y: rect.height / 100)
-        context.setStrokeColor(ink.cgColor)
-        context.setLineCap(.round)
-        context.setLineJoin(.round)
-        context.setLineWidth(7)
-        context.addPath(lines)
-        context.strokePath()
-        func circle(_ x: Double, _ y: Double) -> CGRect { CGRect(x: x - node, y: y - node, width: 2 * node, height: 2 * node) }
-        context.strokeEllipse(in: circle(28, 26))
-        context.strokeEllipse(in: circle(28, 74))
-        if let accent {
-            context.setFillColor(accent.cgColor)
-            context.fillEllipse(in: circle(72, 74).insetBy(dx: -3.5, dy: -3.5))
-        } else {
-            context.strokeEllipse(in: circle(72, 74))
-        }
-        context.restoreGState()
-    }
-
-    /// The app's icon: the mark on a dark tile, in Apple's icon grid.
+    /// The app's icon: the raccoon on a black tile, in Apple's icon grid.
     static func appIcon() -> Data? {
         guard let bitmap = NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0), let context = NSGraphicsContext(bitmapImageRep: bitmap)?.cgContext
         else { return nil }
-        context.addPath(CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 186, cornerHeight: 186, transform: nil))
-        context.clip()
-        let colors = [NSColor(hex: 0x3a3a40).cgColor, NSColor(hex: 0x17171a).cgColor] as CFArray
-        if let shade = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
-            context.drawLinearGradient(shade, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
+        func fill(_ path: Path, _ color: NSColor) {
+            context.setFillColor(color.cgColor)
+            context.addPath(path.cgPath)
+            context.fillPath()
         }
-        // A bitmap's y goes up; the mark's goes down.
-        context.translateBy(x: 0, y: 1024)
-        context.scaleBy(x: 1, y: -1)
-        draw(in: context, rect: CGRect(x: 232, y: 232, width: 560, height: 560), ink: .white, accent: accent)
+        fill(Path(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerRadius: 186, style: .circular), black)
+        // A bitmap's y goes up; the logo's goes down. The middle of the face is at (256, 270).
+        let size = 824.0 / 512 * 0.98
+        context.translateBy(x: 512, y: 512)
+        context.scaleBy(x: size, y: -size)
+        context.translateBy(x: -256, y: -270)
+        fill(faceOnDark, .white)
+        fill(leftEye, orange)
+        fill(rightEye, teal)
         return bitmap.representation(using: .png, properties: [:])
     }
 }
 
-/// The faded mark of the empty list.
-struct LogoView: View {
-    var size: CGFloat
-    var ink: Color
+/// A part of the logo as a shape. It can reach out of its frame a little, as the outline of the face does.
+struct Drawing: Shape {
+    var path: Path
+    var box: CGRect
+
+    func path(in rect: CGRect) -> Path {
+        path.applying(CGAffineTransform(translationX: -box.minX, y: -box.minY).concatenating(CGAffineTransform(scaleX: rect.width / box.width, y: rect.height / box.height)))
+            .offsetBy(dx: rect.minX, dy: rect.minY)
+    }
+}
+
+/// The raccoon alone, in one color.
+struct FaceView: View {
+    var width: CGFloat
+    var isDark: Bool
 
     var body: some View {
-        Canvas { context, size in
-            context.withCGContext { Logo.draw(in: $0, rect: CGRect(origin: .zero, size: size), ink: NSColor(ink), accent: nil) }
+        Drawing(path: Logo.face(isDark: isDark), box: Logo.faceBox).frame(width: width, height: width * Logo.faceBox.height / Logo.faceBox.width).accessibilityHidden(true)
+    }
+}
+
+/// The logo with the name.
+struct LogoView: View {
+    var height: CGFloat
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        ZStack {
+            Drawing(path: Logo.face(isDark: scheme == .dark), box: Logo.box)
+            Drawing(path: Logo.name, box: Logo.box)
+            Drawing(path: Logo.leftEye, box: Logo.box).fill(Color(nsColor: Logo.orange))
+            Drawing(path: Logo.rightEye, box: Logo.box).fill(Color(nsColor: Logo.teal))
         }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        .frame(width: height * Logo.box.width / Logo.box.height, height: height)
+        .accessibilityElement(children: .ignore).accessibilityLabel("PRty")
+    }
+}
+
+extension Path {
+    /// The area of a line along the path, with round ends and corners.
+    fileprivate func lined(_ width: CGFloat) -> Path { strokedPath(StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)) }
+
+    /// Reads the path of an SVG. Only what the logo has: M, L, H, V, Q, C and Z, all with absolute numbers.
+    fileprivate static func drawn(_ text: String) -> Path {
+        var path = Path()
+        for step in text.matches(of: /([MLHVQCZ])([^MLHVQCZ]*)/) {
+            let n = step.2.split(separator: " ").compactMap { Double($0) }
+            func point(_ i: Int) -> CGPoint { CGPoint(x: n[i], y: n[i + 1]) }
+            switch step.1 {
+            case "M": path.move(to: point(0))
+            case "L": path.addLine(to: point(0))
+            case "H": path.addLine(to: CGPoint(x: n[0], y: path.currentPoint?.y ?? 0))
+            case "V": path.addLine(to: CGPoint(x: path.currentPoint?.x ?? 0, y: n[0]))
+            case "Q": path.addQuadCurve(to: point(2), control: point(0))
+            case "C": path.addCurve(to: point(4), control1: point(0), control2: point(2))
+            default: path.closeSubpath()
+            }
+        }
+        return path
     }
 }
 

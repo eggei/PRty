@@ -26,7 +26,7 @@ struct ActionRow<Content: View>: View {
                 .overlay { CursorRing(isOn: isSelected && model.isByKey) }
                 .overlay(alignment: .topLeading) { if isPicked { SelectedMark().transition(Soft.mark) } }
         }
-        .buttonStyle(.plain).help(row.subject.key.description)
+        .buttonStyle(.plain).help(row.subject.title + "\n" + row.subject.key.description)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityValue(isPicked ? "Selected" : "")
         .accessibilityActions {

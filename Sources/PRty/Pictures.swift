@@ -107,26 +107,31 @@ enum Pictures {
         try draw(PanelView(model: empty, maxHeight: 1000).padding(24), width: width, to: folder.appending(path: "mine-empty.png"))
         empty.toggleKeys()
         try draw(PanelView(model: empty, maxHeight: 1000).padding(24), width: width, to: folder.appending(path: "mine-empty-keys.png"))
-        try draw(indicators, width: 420, to: folder.appending(path: "indicator.png"))
+        for dark in [false, true] { try draw(indicators, width: 420, dark: dark, to: folder.appending(path: "indicator\(dark ? "-dark" : "").png")) }
     }
 
     private static var indicators: some View {
         // All end at the right edge of the notch.
         VStack(alignment: .trailing, spacing: 36) {
-            let states: [(Dot, String?, Bool)] = [(.waiting, "9", false), (.waiting, "10", true), (.clear, nil, false), (.stale, "9", false), (.stale, nil, false), (.none, "!", false), (.none, nil, false)]
+            let states: [(Indicator, Set<AppModel.Tab>)] = [
+                (Indicator(tabs: [.reviews], mark: "9"), []), (Indicator(tabs: [.reviews], mark: "9"), [.reviews]), (Indicator(tabs: [.mine], mark: "1"), [.mine]),
+                (Indicator(tabs: [.reviews, .mine], mark: "10"), [.reviews, .mine]), (Indicator(), []), (Indicator(mark: "9", isDim: true), []), (Indicator(mark: "!"), []), (Indicator(isDim: true), []),
+            ]
             ForEach(states.indices, id: \.self) { i in
-                let (dot, mark, glows) = states[i]
-                let size = CGSize(width: 186 + PillView.wing(mark), height: 32)
-                PillView(dot: dot, mark: mark, height: 32).padding(.trailing, 186)
+                let (indicator, glowing) = states[i]
+                let size = CGSize(width: 186 + PillView.wing(indicator.mark), height: 32)
+                PillView(indicator: indicator, height: 32).padding(.trailing, 186)
                     .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10))
-                    .background(alignment: .top) { if glows, let light = Light(size).image(at: 5) { Image(decorative: light, scale: 1).interpolation(.high) } }
+                    .background(alignment: .top) { if !glowing.isEmpty, let light = Light(size, tabs: glowing).image(at: 5) { Image(decorative: light, scale: 1).interpolation(.high) } }
             }
+            // In the menu bar.
+            HStack(spacing: 24) { ForEach(0..<4, id: \.self) { i in Image(nsImage: states[[4, 0, 2, 3][i]].0.image) } }
         }
         .padding(60)
     }
 
     private static func draw(_ view: some View, width: CGFloat, dark: Bool = false, to file: URL) throws {
-        let wall = dark ? Color(hex: 0x22303b) : Color(hex: 0xb7ccd9)
+        let wall = dark ? Color(hex: 0x2a2f2f) : Color(hex: 0xdde5e5)
         let host = NSHostingView(rootView: view.frame(width: width).background(wall))
         let window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)

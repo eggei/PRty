@@ -32,8 +32,8 @@ final class AppModel {
     private(set) var checkedAt: Date?
     private(set) var trouble: Trouble?
     private(set) var isChecking = false
-    /// Light at the notch: something new arrived and you have not looked yet.
-    private(set) var isGlowing = false
+    /// Light at the notch: something new arrived on these tabs and you have not looked yet. Each has its color.
+    private(set) var glowing: Set<Tab> = []
     private(set) var isOpen = false
     /// The list stays open until you click its x.
     private(set) var isPinned: Bool
@@ -62,8 +62,8 @@ final class AppModel {
     private(set) var loginNeedsApproval = false
     var hasNotch = true
 
-    var atNotch: Bool { didSet { defaults.set(atNotch, forKey: "atNotch"); if !atNotch { isGlowing = false } } }
-    var glows: Bool { didSet { defaults.set(glows, forKey: "glows"); if !glows { isGlowing = false } } }
+    var atNotch: Bool { didSet { defaults.set(atNotch, forKey: "atNotch"); if !atNotch { glowing = [] } } }
+    var glows: Bool { didSet { defaults.set(glows, forKey: "glows"); if !glows { glowing = [] } } }
     private(set) var shortcut: Shortcut
     var chatCommand: String { didSet { defaults.set(chatCommand, forKey: "chatCommand") } }
     private(set) var terminal: TerminalChoice { didSet { defaults.set(terminal.saved, forKey: "terminal") } }
@@ -227,7 +227,7 @@ final class AppModel {
                     delay = max(5, until.timeIntervalSinceNow)
                 case .noCLI, .signedOut:
                     trouble = found
-                    isGlowing = false
+                    glowing = []
                 }
             } catch {}
             isChecking = false
@@ -279,8 +279,10 @@ final class AppModel {
             then()
         }
         if moves { move(waits: left.filter(stay.contains) != stay.filter(left.contains) || !Set(left).isSubset(of: stay), change) } else { change() }
-        if !saved.memory.announce(board).isEmpty { glow() }
-        if !isTryingGlow, board.news.isEmpty, !board.waiting.contains(where: \.isNew) { isGlowing = false }
+        let fresh = saved.memory.announce(board)
+        if !fresh.isEmpty { glow(board.tabs(of: fresh)) }
+        // A color goes out once you dealt with all of its news on GitHub.
+        if !isTryingGlow, !glowing.isSubset(of: board.tabsWithNew) { glowing.formIntersection(board.tabsWithNew) }
         if old.waiting.map(\.signature) != board.waiting.map(\.signature) || old.news.map(\.signature) != board.news.map(\.signature) || old.reviewed.map(\.id) != board.reviewed.map(\.id) { write() }
     }
 
@@ -290,9 +292,9 @@ final class AppModel {
         saved.write()
     }
 
-    private func glow() {
+    private func glow(_ tabs: Set<Tab>) {
         guard glows, usesNotch else { return }
-        isGlowing = true
+        glowing = isTryingGlow ? tabs : glowing.union(tabs)
         isTryingGlow = false
         glowEnd?.cancel()
         // You are looking at the list already, so a moment is enough. A pinned one can be open without you.
@@ -302,7 +304,7 @@ final class AppModel {
     /// The button in Settings: the same light for a moment, with nothing new and also when the glow is off.
     func tryGlow() {
         guard usesNotch else { return }
-        isGlowing = true
+        glowing = board.tabsWaiting.isEmpty ? [.reviews] : board.tabsWaiting
         isTryingGlow = true
         endGlowSoon()
     }
@@ -312,7 +314,7 @@ final class AppModel {
         glowEnd = Task { [weak self] in
             try? await Task.sleep(for: .seconds(7))
             guard !Task.isCancelled, let self else { return }
-            isGlowing = false
+            glowing = []
             isTryingGlow = false
         }
     }
@@ -376,7 +378,7 @@ final class AppModel {
         isTabbing = false
         findOpenChats()
         readLoginItem()
-        isGlowing = false
+        glowing = []
         isTryingGlow = false
         glowEnd?.cancel()
     }

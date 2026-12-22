@@ -8,7 +8,7 @@ private struct Pill: View {
     var notch: CGSize
 
     var body: some View {
-        PillView(dot: model.dot, mark: model.mark, height: notch.height).padding(.trailing, notch.width)
+        PillView(indicator: model.indicator, height: notch.height).padding(.trailing, notch.width)
             .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(model.summary)
@@ -184,7 +184,7 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
     /// The notch and the indicator on its left.
     private var shape: CGRect? {
         guard model.usesNotch, let notch else { return nil }
-        let wing = PillView.wing(model.mark)
+        let wing = PillView.wing(model.indicator.mark)
         return CGRect(x: notch.frame.minX - wing, y: notch.frame.minY, width: notch.frame.width + wing, height: notch.frame.height)
     }
 
@@ -287,16 +287,16 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
     }
 
     private func updateGlow(_ shape: CGRect?) {
-        guard let shape, model.isGlowing else {
+        guard let shape, !model.glowing.isEmpty else {
             glow.orderOut(nil)
             // Without a view nothing is drawn, so it costs nothing.
             glow.contentView = nil
             return
         }
         let m = GlowView.margin, frame = CGRect(x: shape.minX - m, y: shape.minY - m, width: shape.width + 2 * m, height: shape.height + m)
-        guard glow.contentView == nil || glow.frame != frame else { return }
+        guard glow.frame != frame || (glow.contentView as? GlowView)?.tabs != model.glowing else { return }
         glow.setFrame(frame, display: false)
-        glow.contentView = GlowView(shape: shape.size)
+        glow.contentView = GlowView(shape: shape.size, tabs: model.glowing)
         glow.orderFrontRegardless()
         pill.orderFrontRegardless()
     }
@@ -308,12 +308,13 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
         button.target = self
         button.action = #selector(clickItem)
         button.sendAction(on: [.leftMouseDown, .rightMouseDown])
-        button.image = model.dot.image(size: 20)
+        let indicator = model.indicator
+        button.image = indicator.image
         button.imagePosition = .imageLeading
-        // A hair space: with the 2 pt of the button itself, the number is 3 pt from the icon.
+        // A hair space: with the 2 pt of the button itself and 1 pt in the icon, the number is 4 pt from the raccoon.
         button.attributedTitle = NSAttributedString(
-            string: model.mark.map { "\u{200A}\($0)" } ?? "", attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold)])
-        button.alphaValue = model.isStale ? 0.6 : 1
+            string: indicator.mark.map { "\u{200A}\($0)" } ?? "", attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .bold)])
+        button.alphaValue = indicator.isDim ? Indicator.dimmed : 1
         button.setAccessibilityLabel(model.summary)
         button.toolTip = model.summary
         // Pressed all day, it would say nothing.

@@ -56,6 +56,15 @@ struct MenuArea: NSViewRepresentable {
         return true
     }
 
+    /// Closes the menu and does what its highlighted entry says, as a click on it would. False when there is none.
+    fileprivate static func chooseHighlighted() -> Bool {
+        guard let menu = Area.openMenu, let item = menu.highlightedItem, item.isEnabled, let choice = item.representedObject as? Choice else { return false }
+        menu.cancelTracking()
+        // Once the menu is gone.
+        RunLoop.main.perform(inModes: [.default]) { MainActor.assumeIsolated { choice.pick() } }
+        return true
+    }
+
     func makeNSView(context: Context) -> Area {
         let area = Area()
         Area.all.add(area)
@@ -71,16 +80,27 @@ struct MenuArea: NSViewRepresentable {
     }
 }
 
-/// The app, only so J and K move through a row's menu as they move through the list. An open menu reads each key here first, and would jump to an entry that starts with the letter.
+/// The app, only for two kinds of keys in a row's menu. An open menu reads each key here first.
+/// J and K move through it as they move through the list. It would jump to an entry that starts with the letter.
+/// Enter chooses the entry you moved to. It is also the key of Open, and macOS can take it for that one.
 final class App: NSApplication {
     override func nextEvent(matching mask: NSEvent.EventTypeMask, until expiration: Date?, inMode mode: RunLoop.Mode, dequeue: Bool) -> NSEvent? {
         let event = super.nextEvent(matching: mask, until: expiration, inMode: mode, dequeue: dequeue)
         guard MenuArea.Area.openMenu != nil, let event else { return event }
+        if dequeue, event.isPlainEnter, MenuArea.chooseHighlighted() { return .nothing }
         return event.arrow ?? event
     }
 }
 
 extension NSEvent {
+    /// The one on the keypad too.
+    fileprivate var isPlainEnter: Bool { type == .keyDown && (keyCode == 36 || keyCode == 76) && modifierFlags.intersection(Shortcut.modifiers).isEmpty }
+
+    /// Stands in for a key that is done with.
+    fileprivate static var nothing: NSEvent? {
+        otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0)
+    }
+
     /// J as ↓ and K as ↑.
     fileprivate var arrow: NSEvent? {
         guard type == .keyDown || type == .keyUp, modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock).isEmpty else { return nil }

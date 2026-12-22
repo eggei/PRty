@@ -65,7 +65,7 @@ struct Soft: Transition {
 
     /// A row, a stack or a repository.
     static let row = Soft(from: -4, to: -4, isRow: true)
-    /// The check of a selected row, and the orange dot.
+    /// The check of a selected row, and the dot.
     static let mark = Soft(scale: 0.25)
     /// The bar under the list while rows are selected.
     static let bar = Soft(from: 8, to: 4, blur: 0)

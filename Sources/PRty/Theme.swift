@@ -1,7 +1,13 @@
 import SwiftUI
 
+/// The look of the logo: flat, black on white or white on black, and two colors. Orange is Reviews, teal is Mine.
 struct Theme {
-    var ink, muted, line, background, selected, key, keyLine, good, bad, rail, dash, on, off, bone, ring, button, note, news, goodNews, badNews, goodTint, badTint, calmTint, calm, badge, onBadge, track, thumb: Color
+    var ink, muted, line, background, selected, key, keyLine, good, bad, rail, dash, on, off, bone, ring, button, note, goodNews, badNews, goodTint, badTint, calmTint, calm, track, thumb: Color
+    /// A button under the pointer.
+    var hover: Color
+    /// What is new, in words and as a dot: orange, and teal on Mine. As words the color is darker or lighter, to be easy to read.
+    var news: Color, dot = Theme.orange
+    var ownNews: Color
     /// The check of a selected row, its tick, and how strong the light from it is at its middle and at 90 pt.
     var pick, onPick: Color
     var glow: (Double, Double)
@@ -9,60 +15,45 @@ struct Theme {
     var focus: Color
     /// The thin edge of a picture, so a light one does not melt into the list.
     var photo: Color
-    var edge, edgeOver, cap: Edge
-
-    /// A line of light and shadow around a button or a key, instead of a gray border.
-    struct Edge {
-        var ring: Color
-        var width: CGFloat = 1
-        var near: Color
-        var far = Color.clear
-    }
+    /// The shadow at an end of the list where it goes on.
+    var cue: Color
 
     static let light = Theme(
-        ink: Color(hex: 0x1d1d1f), muted: Color(hex: 0x5e5e66), line: Color(hex: 0xe2e2e6), background: Color(hex: 0xf7f7f8), selected: Color(hex: 0xe3e3e8),
-        key: .white, keyLine: Color(hex: 0xcfcfd5), good: Color(hex: 0x1e7a3c), bad: Color(hex: 0xb3261e), rail: Color(hex: 0xc9c9cf), dash: Color(hex: 0xb4b4bc),
-        on: Color(hex: 0x2f9e54), off: Color(hex: 0x8e8e94), bone: Color(hex: 0xe4e4e8), ring: .black.opacity(0.12), button: .white, note: Color(hex: 0xececf0),
-        news: Color(hex: 0x8f3806), goodNews: Color(hex: 0x155c2d), badNews: Color(hex: 0xa11b14),
-        goodTint: Color(hex: 0xd9eedf), badTint: Color(hex: 0xf6dedb), calmTint: Color(hex: 0xd8d8de), calm: Color(hex: 0x5a5a62),
-        badge: Color(hex: 0xbb4a0d), onBadge: .white, track: Color(hex: 0xe6e6eb), thumb: .white,
-        pick: Color(hex: 0x007783), onPick: .white, glow: (0.30, 0.13), focus: Color(hex: 0x7b7b84), photo: .black.opacity(0.1),
-        edge: Edge(ring: .black.opacity(0.09), near: .black.opacity(0.12), far: .black.opacity(0.05)),
-        edgeOver: Edge(ring: .black.opacity(0.14), near: .black.opacity(0.16), far: .black.opacity(0.08)),
-        cap: Edge(ring: .black.opacity(0.22), width: 0.5, near: .black.opacity(0.12)))
+        ink: black, muted: Color(hex: 0x555555), line: Color(hex: 0xe3e8e8), background: .white, selected: Color(hex: 0xe9eeee),
+        key: black.opacity(0.08), keyLine: Color(hex: 0x7f8989), good: Color(hex: 0x1a6e36), bad: Color(hex: 0xb3261e), rail: Color(hex: 0xc6cfcf), dash: Color(hex: 0xa3adad),
+        on: green, off: Color(hex: 0x7f8989), bone: Color(hex: 0xe3e8e8), ring: black.opacity(0.1), button: Color(hex: 0xe9eeee), note: Color(hex: 0xf3f6f6),
+        goodNews: Color(hex: 0x155c2d), badNews: Color(hex: 0xa11b14), goodTint: Color(hex: 0xd9eedf), badTint: Color(hex: 0xf6dedb), calmTint: Color(hex: 0xdfe6e6), calm: Color(hex: 0x3f4747),
+        track: Color(hex: 0xe9eeee), thumb: .white, hover: Color(hex: 0xdbe3e3), news: Color(hex: 0xa8430f), ownNews: Color(hex: 0x006b76),
+        pick: Color(hex: 0x007783), onPick: .white, glow: (0.30, 0.13), focus: black, photo: .black.opacity(0.1), cue: black.opacity(0.13))
     static let dark = Theme(
-        ink: Color(hex: 0xededef), muted: Color(hex: 0xa3a3ab), line: Color(hex: 0x333338), background: Color(hex: 0x1f1f22), selected: Color(hex: 0x38383f),
-        key: Color(hex: 0x2c2c31), keyLine: Color(hex: 0x4a4a52), good: Color(hex: 0x5fb87a), bad: Color(hex: 0xec7c74), rail: Color(hex: 0x4a4a52), dash: Color(hex: 0x6a6a73),
-        on: Color(hex: 0x2f9e54), off: Color(hex: 0x5c5c64), bone: Color(hex: 0x313136), ring: Color(hex: 0x3d3d43), button: Color(hex: 0x2c2c31), note: Color(hex: 0x2a2a2e),
-        news: Color(hex: 0xffb48a), goodNews: Color(hex: 0x8fdfa5), badNews: Color(hex: 0xffaaa3),
-        goodTint: Color(hex: 0x1f3a29), badTint: Color(hex: 0x472624), calmTint: Color(hex: 0x46464e), calm: Color(hex: 0xc4c4cb),
-        badge: Color(hex: 0xff9255), onBadge: Color(hex: 0x2b1204), track: Color(hex: 0x121214), thumb: Color(hex: 0x3d3d45),
-        pick: Color(hex: 0x4fcbdb), onPick: Color(hex: 0x0b2427), glow: (0.34, 0.14), focus: Color(hex: 0x8c8c96), photo: .white.opacity(0.1),
-        edge: Edge(ring: .white.opacity(0.1), near: .black.opacity(0.3)),
-        edgeOver: Edge(ring: .white.opacity(0.17), near: .black.opacity(0.3)),
-        cap: Edge(ring: .white.opacity(0.24), width: 0.5, near: .black.opacity(0.4)))
+        ink: .white, muted: Color(hex: 0xb5b5b5), line: Color(hex: 0x2b2f2f), background: black, selected: Color(hex: 0x2a2f2f),
+        key: .white.opacity(0.1), keyLine: Color(hex: 0x5d6666), good: Color(hex: 0x5fb87a), bad: Color(hex: 0xec7c74), rail: Color(hex: 0x495151), dash: Color(hex: 0x6c7676),
+        on: green, off: Color(hex: 0x6c7676), bone: Color(hex: 0x2a2f2f), ring: Color(hex: 0x343a3a), button: Color(hex: 0x2a2f2f), note: Color(hex: 0x1b1f1f),
+        goodNews: Color(hex: 0x8fdfa5), badNews: Color(hex: 0xffaaa3), goodTint: Color(hex: 0x1f3a29), badTint: Color(hex: 0x472624), calmTint: Color(hex: 0x3a4141), calm: Color(hex: 0xdfe6e6),
+        track: Color(hex: 0x1f2424), thumb: Color(hex: 0x3f4747), hover: Color(hex: 0x3a4141), news: Color(hex: 0xff9a63), ownNews: Color(hex: 0x3fd0df),
+        pick: Color(hex: 0x4fcbdb), onPick: Color(hex: 0x0b2427), glow: (0.34, 0.14), focus: .white, photo: .white.opacity(0.1), cue: .white.opacity(0.13))
 
-    static let orange = Color(nsColor: Logo.accent)
-    /// The light of a selected row.
-    static let teal = Color(hex: 0x00b4c5)
-    static let red = Color(hex: 0xc4302b)
+    /// For the rows of Mine.
+    var own: Theme {
+        var theme = self
+        (theme.news, theme.dot) = (ownNews, Theme.teal)
+        return theme
+    }
+
+    /// For the buttons on a gray strip, which would not stand out in their own gray.
+    var onNote: Theme {
+        var theme = self
+        (theme.button, theme.hover) = (hover, rail)
+        return theme
+    }
+
+    static let orange = Color(nsColor: Logo.orange), teal = Color(nsColor: Logo.teal), black = Color(nsColor: Logo.black)
+    static let red = Color(hex: 0xc4302b), redOver = Color(hex: 0xa82722)
+    private static let green = Color(hex: 0x2f9e54)
 }
 
 extension EnvironmentValues {
     @Entry var theme = Theme.light
-}
-
-/// The face of a button or a key: its color, and the light around it.
-struct Raised: View {
-    var color: Color
-    var edge: Theme.Edge
-    var radius: CGFloat
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: radius)
-        shape.fill(color.shadow(.drop(color: edge.near, radius: 1, y: 1)).shadow(.drop(color: edge.far, radius: 2, y: 2)))
-            .background { shape.inset(by: -edge.width / 2).stroke(edge.ring, lineWidth: edge.width) }
-    }
 }
 
 /// Where a click counts: some points more than shows, so that every button is 40 pt high for the mouse.
@@ -85,23 +76,25 @@ struct Keys: View {
     var keys: [String]
     /// 16 pt, for a line of 12 pt text.
     var isSmall = false
+    /// On a button, in the color of its word.
+    var isStrong = false
     init(_ keys: String...) { self.keys = keys }
-    init(_ keys: [String], isSmall: Bool = false) { (self.keys, self.isSmall) = (keys, isSmall) }
+    init(_ keys: [String], isSmall: Bool = false, isStrong: Bool = false) { (self.keys, self.isSmall, self.isStrong) = (keys, isSmall, isStrong) }
 
     var body: some View {
         let size: CGFloat = isSmall ? 16 : 18, radius: CGFloat = isSmall ? 4 : 5
         HStack(spacing: isSmall ? 2 : 3) {
             ForEach(Array(keys.enumerated()), id: \.offset) { _, key in
-                Text(key.replacing(" ", with: "\u{a0}")).font(.system(size: isSmall ? 10.5 : 11, weight: .medium)).foregroundStyle(theme.muted).lineLimit(1).fixedSize()
+                Text(key.replacing(" ", with: "\u{a0}")).font(.system(size: 11, weight: .semibold)).foregroundStyle(isStrong ? theme.ink : theme.muted).lineLimit(1).fixedSize()
                     .padding(.horizontal, isSmall ? 3 : 4).frame(minWidth: size).frame(height: size)
-                    .background { Raised(color: theme.key, edge: theme.cap, radius: radius) }
+                    .background(theme.key, in: .rect(cornerRadius: radius))
             }
         }
         .accessibilityHidden(true)
     }
 }
 
-/// A button that stands out a little.
+/// A gray button.
 struct PushStyle: ReachingStyle {
     @Environment(\.theme) private var theme
     @State private var isOver = false
@@ -116,12 +109,10 @@ struct PushStyle: ReachingStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let radius: CGFloat = isSmall ? 9 : 7
-        configuration.label.font(.system(size: 12, weight: isSmall ? .medium : .semibold)).lineLimit(1).fixedSize()
+        configuration.label.font(.system(size: 12, weight: isSmall ? .semibold : .bold)).lineLimit(1).fixedSize()
             .foregroundStyle(isMain ? theme.background : theme.ink)
             .padding(.leading, start ?? (isSmall ? 10 : 11)).padding(.trailing, end ?? (isSmall ? 5 : 11)).frame(height: height)
-            .background {
-                if isMain { RoundedRectangle(cornerRadius: radius).fill(theme.ink) } else { Raised(color: theme.button, edge: isOver ? theme.edgeOver : theme.edge, radius: radius) }
-            }
+            .background(isMain ? theme.ink : isOver ? theme.hover : theme.button, in: .rect(cornerRadius: radius))
             .modifier(Press(isPressed: configuration.isPressed))
             .reaches(reach).onHover { isOver = $0 }
     }
@@ -133,10 +124,12 @@ struct QuitButton: View {
 
     private struct Style: ReachingStyle {
         let reach = Reach(y: 6)
+        @State private var isOver = false
+
         func makeBody(configuration: Configuration) -> some View {
-            configuration.label.font(.system(size: 12, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(.white)
-                .padding(.horizontal, 11).frame(height: 28).background(Theme.red, in: .rect(cornerRadius: 7))
-                .modifier(Press(isPressed: configuration.isPressed)).reaches(reach)
+            configuration.label.font(.system(size: 12, weight: .bold)).lineLimit(1).fixedSize().foregroundStyle(.white)
+                .padding(.horizontal, 11).frame(height: 28).background(isOver ? Theme.redOver : Theme.red, in: .rect(cornerRadius: 7))
+                .modifier(Press(isPressed: configuration.isPressed)).reaches(reach).onHover { isOver = $0 }
         }
     }
 }
@@ -270,7 +263,7 @@ struct Mark: Shape {
 
 struct Icon: View {
     /// How thick its lines are, as thick as those of the text beside it.
-    enum Weight: CGFloat { case regular = 1.2, semibold = 1.5, large = 1.75 }
+    enum Weight: CGFloat { case regular = 1.5, large = 1.75 }
     var kind: Mark.Kind
     var size: CGFloat
     var weight = Weight.regular
