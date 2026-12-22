@@ -32,7 +32,9 @@ final class GlowView: NSView {
         timer = nil
         guard window != nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         // 20 frames a second: the light is slow and soft, so more would only cost power.
-        let timer = Timer(timeInterval: 1 / 20, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.step() } }
+        let timer = Timer(timeInterval: 1 / 20, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.step() }
+        }
         timer.tolerance = 0.01
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
@@ -74,7 +76,9 @@ struct Light {
         var low, high: Double
 
         init(reach: Double, blur: Double, reviews: (Int, Int), mine: (Int, Int), low: Double, high: Double) {
-            func color(_ hex: Int) -> SIMD3<Double> { SIMD3(Double(hex >> 16 & 255), Double(hex >> 8 & 255), Double(hex & 255)) / 255 }
+            func color(_ hex: Int) -> SIMD3<Double> {
+                SIMD3(Double(hex >> 16 & 255), Double(hex >> 8 & 255), Double(hex & 255)) / 255
+            }
             (self.reach, self.blur, self.low, self.high) = (reach, blur, low, high)
             (self.reviews, self.mine) = ((color(reviews.0), color(reviews.1)), (color(mine.0), color(mine.1)))
         }
@@ -89,11 +93,14 @@ struct Light {
     ]
 
     /// How thick the light is at a point of the edge: 2 at the ends, 10 in the middle. It never changes.
-    private static func swell(_ s: Double, of length: Double) -> Double { 2 + 8 * pow(sin(.pi * min(max(s / length, 0), 1)), 2.4) }
+    private static func swell(_ s: Double, of length: Double) -> Double {
+        2 + 8 * pow(sin(.pi * min(max(s / length, 0), 1)), 2.4)
+    }
 
     /// Small, uneven ripples that run along the outline, between -1 and 1.
     private static func ripple(_ s: Double, _ t: Double, _ k: Double) -> Double {
-        0.46 * sin(s / 11 - 0.95 * t + k) + 0.32 * sin(s / 7.3 + 0.7 * t + 2.1 * k + 1.2 * sin(0.23 * t)) + 0.22 * sin(s / 17 - 0.5 * t + 4 * k)
+        0.46 * sin(s / 11 - 0.95 * t + k) + 0.32 * sin(s / 7.3 + 0.7 * t + 2.1 * k + 1.2 * sin(0.23 * t)) + 0.22
+            * sin(s / 17 - 0.5 * t + 4 * k)
     }
 
     /// Which shade sits where, between 0 and 1. It slides along the edge at its own pace.
@@ -111,27 +118,41 @@ struct Light {
     }
 
     init(_ shape: CGSize, tabs: Set<AppModel.Tab>, radius r: Double = 10) {
-        let m = Double(GlowView.margin), w = shape.width, h = shape.height
-        let side = h - r, corner = Double.pi * r / 2, all = 2 * side + 2 * corner + w - 2 * r
-        let width = Int(w + 2 * m), height = Int(h + m)
+        let m = Double(GlowView.margin)
+        let w = shape.width
+        let h = shape.height
+        let side = h - r
+        let corner = Double.pi * r / 2
+        let all = 2 * side + 2 * corner + w - 2 * r
+        let width = Int(w + 2 * m)
+        let height = Int(h + m)
         var spots: [Spot] = []
         for row in 0..<height {
             for column in 0..<width {
-                let x = Double(column) + 0.5 - m, y = Double(row) + 0.5
+                let x = Double(column) + 0.5 - m
+                let y = Double(row) + 0.5
                 // The shape is symmetric: measure from the nearer side.
-                let isLeft = x < w / 2, inward = isLeft ? x : w - x
-                var along: Double, out: Double
+                let isLeft = x < w / 2
+                let inward = isLeft ? x : w - x
+                var along: Double
+                var out: Double
                 if y <= side {
                     (along, out) = (y, -inward)
                 } else if inward >= r {
                     (along, out) = (side + corner + inward - r, y - h)
                 } else {
-                    let dx = r - inward, dy = y - side
+                    let dx = r - inward
+                    let dy = y - side
                     (along, out) = (side + r * atan2(dy, dx), (dx * dx + dy * dy).squareRoot() - r)
                 }
                 if !isLeft { along = all - along }
                 // The shape covers what is further in.
-                if out > -4, out < 22 { spots.append(Spot(pixel: row * width + column, x: min(max(Int(x), 0), Int(w)), along: Int(min(max(along, 0), all) * 2), out: out)) }
+                if out > -4, out < 22 {
+                    spots.append(
+                        Spot(
+                            pixel: row * width + column, x: min(max(Int(x), 0), Int(w)),
+                            along: Int(min(max(along, 0), all) * 2), out: out))
+                }
             }
         }
         (self.width, self.height, length, across, self.spots, self.tabs) = (width, height, all, Int(w), spots, tabs)
@@ -142,8 +163,10 @@ struct Light {
         // The outline and the shades change along the edge only, so work them out once for each point of it.
         let lines = Light.layers.enumerated().map { k, layer in
             (0...Int(length * 2)).map { i in
-                let s = Double(i) / 2, thick = Light.swell(s, of: length)
-                return layer.reach * thick + (0.35 + 0.06 * thick) * (1 - 0.22 * Double(k)) * Light.ripple(s, t, Double(k) * 0.5)
+                let s = Double(i) / 2
+                let thick = Light.swell(s, of: length)
+                return layer.reach * thick + (0.35 + 0.06 * thick) * (1 - 0.22 * Double(k))
+                    * Light.ripple(s, t, Double(k) * 0.5)
             }
         }
         let colors = Light.layers.enumerated().map { k, layer in
@@ -152,12 +175,14 @@ struct Light {
                 // The nearly white one fades toward the ends.
                 let middle = k == Light.layers.count - 1 ? 0.35 + 0.65 * sin(.pi * Double(x) / Double(across)) : 1
                 let share = share(Double(x) / Double(across))
-                let from = layer.reviews.from + (layer.mine.from - layer.reviews.from) * share, to = layer.reviews.to + (layer.mine.to - layer.reviews.to) * share
+                let from = layer.reviews.from + (layer.mine.from - layer.reviews.from) * share
+                let to = layer.reviews.to + (layer.mine.to - layer.reviews.to) * share
                 return (from + (to - from) * e, (layer.low + (layer.high - layer.low) * e) * middle)
             }
         }
         for spot in spots {
-            var color = SIMD3<Double>.zero, alpha = 0.0
+            var color = SIMD3<Double>.zero
+            var alpha = 0.0
             for (k, layer) in Light.layers.enumerated() {
                 let top = (lines[k][spot.along] - spot.out) / layer.blur
                 guard top > -3 else { continue }
@@ -172,10 +197,12 @@ struct Light {
             for c in 0..<3 { pixels[at + c] = UInt8(color[c] * 255) }
             pixels[at + 3] = UInt8(alpha * 255)
         }
-        guard let data = CGDataProvider(data: Data(pixels) as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        guard let data = CGDataProvider(data: Data(pixels) as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB)
+        else { return nil }
         return CGImage(
             width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: space,
-            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: data,
+            decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 
     /// How much light a blurred edge lets through, `z` blurs inside of it.

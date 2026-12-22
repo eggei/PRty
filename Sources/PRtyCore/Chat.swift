@@ -50,12 +50,17 @@ public struct ChatCommand: Sendable {
 
 /// The link of the PR and the number of its stack. Claude only takes it in: a bare link would start a review right away.
 public func chatPrompt(_ url: URL, stack: Int?) -> String {
-    let about = ["Context only. Reply \"OK\" and wait for my instructions.", url.absoluteString, stack.map { "It is part of the stack #\($0)." }]
+    let about = [
+        "Context only. Reply \"OK\" and wait for my instructions.", url.absoluteString,
+        stack.map { "It is part of the stack #\($0)." },
+    ]
     return about.compactMap { $0 }.joined(separator: "\n\n")
 }
 
 /// The script a terminal runs, in `folder`. `note` holds its process and terminal while the window is open. `title` names the window, if the chat lets it.
-public func chatScript(_ lines: [String], in folder: String, shell: String, note: String, title: String? = nil) -> String {
+public func chatScript(_ lines: [String], in folder: String, shell: String, note: String, title: String? = nil)
+    -> String
+{
     """
     #!/bin/sh
     # Written by PRty for one chat, and again for the next one.
@@ -79,7 +84,8 @@ public func shellQuoted(_ text: String) -> String {
 
 /// Your own command for opening a terminal, with the script where `{chat}` is, or at the end.
 public func terminalCommand(_ own: String, script: String) -> String {
-    let own = own.trimmingCharacters(in: .whitespacesAndNewlines), script = shellQuoted(script)
+    let own = own.trimmingCharacters(in: .whitespacesAndNewlines)
+    let script = shellQuoted(script)
     return own.contains("{chat}") ? own.replacingOccurrences(of: "{chat}", with: script) : "\(own) \(script)"
 }
 

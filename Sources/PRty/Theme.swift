@@ -2,7 +2,8 @@ import SwiftUI
 
 /// The look of the logo: flat, black on white or white on black, and two colors. Orange is Reviews, teal is Mine.
 struct Theme {
-    var ink, muted, line, background, selected, key, keyLine, good, bad, rail, dash, on, off, bone, ring, button, note, goodNews, badNews, goodTint, badTint, calmTint, calm, track, thumb: Color
+    var ink, muted, line, background, selected, key, keyLine, good, bad, rail, dash, on, off, bone, ring, button, note,
+        goodNews, badNews, goodTint, badTint, calmTint, calm, track, thumb: Color
     /// A button under the pointer.
     var hover: Color
     /// What is new, in words and as a dot: orange, and teal on Mine. As words the color is darker or lighter, to be easy to read.
@@ -19,19 +20,31 @@ struct Theme {
     var cue: Color
 
     static let light = Theme(
-        ink: black, muted: Color(hex: 0x555555), line: Color(hex: 0xe3e8e8), background: .white, selected: Color(hex: 0xe9eeee),
-        key: black.opacity(0.08), keyLine: Color(hex: 0x7f8989), good: Color(hex: 0x1a6e36), bad: Color(hex: 0xb3261e), rail: Color(hex: 0xc6cfcf), dash: Color(hex: 0xa3adad),
-        on: green, off: Color(hex: 0x7f8989), bone: Color(hex: 0xe3e8e8), ring: black.opacity(0.1), button: Color(hex: 0xe9eeee), note: Color(hex: 0xf3f6f6),
-        goodNews: Color(hex: 0x155c2d), badNews: Color(hex: 0xa11b14), goodTint: Color(hex: 0xd9eedf), badTint: Color(hex: 0xf6dedb), calmTint: Color(hex: 0xdfe6e6), calm: Color(hex: 0x3f4747),
-        track: Color(hex: 0xe9eeee), thumb: .white, hover: Color(hex: 0xdbe3e3), news: Color(hex: 0xa8430f), ownNews: Color(hex: 0x006b76),
-        pick: Color(hex: 0x007783), onPick: .white, glow: (0.30, 0.13), focus: black, photo: .black.opacity(0.1), cue: black.opacity(0.13))
+        ink: black, muted: Color(hex: 0x555555), line: Color(hex: 0xe3e8e8), background: .white,
+        selected: Color(hex: 0xe9eeee),
+        key: black.opacity(0.08), keyLine: Color(hex: 0x7f8989), good: Color(hex: 0x1a6e36), bad: Color(hex: 0xb3261e),
+        rail: Color(hex: 0xc6cfcf), dash: Color(hex: 0xa3adad),
+        on: green, off: Color(hex: 0x7f8989), bone: Color(hex: 0xe3e8e8), ring: black.opacity(0.1),
+        button: Color(hex: 0xe9eeee), note: Color(hex: 0xf3f6f6),
+        goodNews: Color(hex: 0x155c2d), badNews: Color(hex: 0xa11b14), goodTint: Color(hex: 0xd9eedf),
+        badTint: Color(hex: 0xf6dedb), calmTint: Color(hex: 0xdfe6e6), calm: Color(hex: 0x3f4747),
+        track: Color(hex: 0xe9eeee), thumb: .white, hover: Color(hex: 0xdbe3e3), news: Color(hex: 0xa8430f),
+        ownNews: Color(hex: 0x006b76),
+        pick: Color(hex: 0x007783), onPick: .white, glow: (0.30, 0.13), focus: black, photo: .black.opacity(0.1),
+        cue: black.opacity(0.13))
     static let dark = Theme(
-        ink: .white, muted: Color(hex: 0xb5b5b5), line: Color(hex: 0x2b2f2f), background: black, selected: Color(hex: 0x2a2f2f),
-        key: .white.opacity(0.1), keyLine: Color(hex: 0x5d6666), good: Color(hex: 0x5fb87a), bad: Color(hex: 0xec7c74), rail: Color(hex: 0x495151), dash: Color(hex: 0x6c7676),
-        on: green, off: Color(hex: 0x6c7676), bone: Color(hex: 0x2a2f2f), ring: Color(hex: 0x343a3a), button: Color(hex: 0x2a2f2f), note: Color(hex: 0x1b1f1f),
-        goodNews: Color(hex: 0x8fdfa5), badNews: Color(hex: 0xffaaa3), goodTint: Color(hex: 0x1f3a29), badTint: Color(hex: 0x472624), calmTint: Color(hex: 0x3a4141), calm: Color(hex: 0xdfe6e6),
-        track: Color(hex: 0x1f2424), thumb: Color(hex: 0x3f4747), hover: Color(hex: 0x3a4141), news: Color(hex: 0xff9a63), ownNews: Color(hex: 0x3fd0df),
-        pick: Color(hex: 0x4fcbdb), onPick: Color(hex: 0x0b2427), glow: (0.34, 0.14), focus: .white, photo: .white.opacity(0.1), cue: .white.opacity(0.13))
+        ink: .white, muted: Color(hex: 0xb5b5b5), line: Color(hex: 0x2b2f2f), background: black,
+        selected: Color(hex: 0x2a2f2f),
+        key: .white.opacity(0.1), keyLine: Color(hex: 0x5d6666), good: Color(hex: 0x5fb87a), bad: Color(hex: 0xec7c74),
+        rail: Color(hex: 0x495151), dash: Color(hex: 0x6c7676),
+        on: green, off: Color(hex: 0x6c7676), bone: Color(hex: 0x2a2f2f), ring: Color(hex: 0x343a3a),
+        button: Color(hex: 0x2a2f2f), note: Color(hex: 0x1b1f1f),
+        goodNews: Color(hex: 0x8fdfa5), badNews: Color(hex: 0xffaaa3), goodTint: Color(hex: 0x1f3a29),
+        badTint: Color(hex: 0x472624), calmTint: Color(hex: 0x3a4141), calm: Color(hex: 0xdfe6e6),
+        track: Color(hex: 0x1f2424), thumb: Color(hex: 0x3f4747), hover: Color(hex: 0x3a4141),
+        news: Color(hex: 0xff9a63), ownNews: Color(hex: 0x3fd0df),
+        pick: Color(hex: 0x4fcbdb), onPick: Color(hex: 0x0b2427), glow: (0.34, 0.14), focus: .white,
+        photo: .white.opacity(0.1), cue: .white.opacity(0.13))
 
     /// For the rows of Mine.
     var own: Theme {
@@ -47,7 +60,8 @@ struct Theme {
         return theme
     }
 
-    static let orange = Color(nsColor: Logo.orange), teal = Color(nsColor: Logo.teal), black = Color(nsColor: Logo.black)
+    static let orange = Color(nsColor: Logo.orange), teal = Color(nsColor: Logo.teal),
+        black = Color(nsColor: Logo.black)
     static let red = Color(hex: 0xc4302b), redOver = Color(hex: 0xa82722)
     private static let green = Color(hex: 0x2f9e54)
 }
@@ -65,7 +79,9 @@ protocol ReachingStyle: ButtonStyle { var reach: Reach { get } }
 extension View {
     func look(_ style: some ReachingStyle) -> some View { buttonStyle(style).reaching(style.reach) }
     /// Inside the button.
-    func reaches(_ reach: Reach) -> some View { padding(.horizontal, reach.x).padding(.vertical, reach.y).contentShape(.rect) }
+    func reaches(_ reach: Reach) -> some View {
+        padding(.horizontal, reach.x).padding(.vertical, reach.y).contentShape(.rect)
+    }
     /// Around the button, so nothing next to it moves.
     func reaching(_ reach: Reach) -> some View { padding(.horizontal, -reach.x).padding(.vertical, -reach.y) }
 }
@@ -79,13 +95,18 @@ struct Keys: View {
     /// On a button, in the color of its word.
     var isStrong = false
     init(_ keys: String...) { self.keys = keys }
-    init(_ keys: [String], isSmall: Bool = false, isStrong: Bool = false) { (self.keys, self.isSmall, self.isStrong) = (keys, isSmall, isStrong) }
+    init(_ keys: [String], isSmall: Bool = false, isStrong: Bool = false) {
+        (self.keys, self.isSmall, self.isStrong) = (keys, isSmall, isStrong)
+    }
 
     var body: some View {
-        let size: CGFloat = isSmall ? 16 : 18, radius: CGFloat = isSmall ? 4 : 5
+        let size: CGFloat = isSmall ? 16 : 18
+        let radius: CGFloat = isSmall ? 4 : 5
         HStack(spacing: isSmall ? 2 : 3) {
             ForEach(Array(keys.enumerated()), id: \.offset) { _, key in
-                Text(key.replacing(" ", with: "\u{a0}")).font(.system(size: 11, weight: .semibold)).foregroundStyle(isStrong ? theme.ink : theme.muted).lineLimit(1).fixedSize()
+                Text(key.replacing(" ", with: "\u{a0}")).font(.system(size: 11, weight: .semibold)).foregroundStyle(
+                    isStrong ? theme.ink : theme.muted
+                ).lineLimit(1).fixedSize()
                     .padding(.horizontal, isSmall ? 3 : 4).frame(minWidth: size).frame(height: size)
                     .background(theme.key, in: .rect(cornerRadius: radius))
             }
@@ -112,8 +133,12 @@ struct PushStyle: ReachingStyle {
         let radius: CGFloat = isSmall ? 9 : 7
         configuration.label.font(.system(size: 12, weight: isSmall ? .semibold : .bold)).lineLimit(1).fixedSize()
             .foregroundStyle(isMain ? theme.background : theme.ink)
-            .padding(.leading, start ?? (isSmall ? 10 : 11)).padding(.trailing, end ?? (isSmall ? 5 : 11)).frame(height: height)
-            .background(isMain ? theme.ink : isOver && isEnabled ? theme.hover : theme.button, in: .rect(cornerRadius: radius))
+            .padding(.leading, start ?? (isSmall ? 10 : 11)).padding(.trailing, end ?? (isSmall ? 5 : 11)).frame(
+                height: height
+            )
+            .background(
+                isMain ? theme.ink : isOver && isEnabled ? theme.hover : theme.button, in: .rect(cornerRadius: radius)
+            )
             .opacity(isEnabled ? 1 : 0.45)
             .modifier(Press(isPressed: configuration.isPressed))
             .reaches(reach).onHover { isOver = $0 }
@@ -122,7 +147,9 @@ struct PushStyle: ReachingStyle {
 
 /// Quits the app, from the bottom right of the list and of Settings. It has no key, so nothing quits by accident.
 struct QuitButton: View {
-    var body: some View { Button("Quit") { NSApp.terminate(nil) }.look(Style()).help("Quit PRty").accessibilityLabel("Quit PRty") }
+    var body: some View {
+        Button("Quit") { NSApp.terminate(nil) }.look(Style()).help("Quit PRty").accessibilityLabel("Quit PRty")
+    }
 
     private struct Style: ReachingStyle {
         let reach = Reach(y: 6)
@@ -130,7 +157,9 @@ struct QuitButton: View {
 
         func makeBody(configuration: Configuration) -> some View {
             configuration.label.font(.system(size: 12, weight: .bold)).lineLimit(1).fixedSize().foregroundStyle(.white)
-                .padding(.horizontal, 11).frame(height: 28).background(isOver ? Theme.redOver : Theme.red, in: .rect(cornerRadius: 7))
+                .padding(.horizontal, 11).frame(height: 28).background(
+                    isOver ? Theme.redOver : Theme.red, in: .rect(cornerRadius: 7)
+                )
                 .modifier(Press(isPressed: configuration.isPressed)).reaches(reach).onHover { isOver = $0 }
         }
     }
@@ -162,11 +191,15 @@ struct SwitchStyle: ToggleStyle {
     @Environment(\.accessibilityReduceMotion) private var isStill
 
     func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
             HStack(spacing: 16) {
                 configuration.label.frame(maxWidth: .infinity, alignment: .leading)
                 Capsule().fill(configuration.isOn ? theme.on : theme.off).frame(width: 40, height: 24)
-                    .overlay(alignment: configuration.isOn ? .trailing : .leading) { Circle().fill(.white).shadow(color: .black.opacity(0.3), radius: 1, y: 1).padding(2) }
+                    .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+                        Circle().fill(.white).shadow(color: .black.opacity(0.3), radius: 1, y: 1).padding(2)
+                    }
                     .animation(isStill ? nil : Motion.glide(0.18), value: configuration.isOn)
                     .opacity(isEnabled ? 1 : 0.45)
             }
@@ -179,7 +212,10 @@ struct SwitchStyle: ToggleStyle {
 
 /// The line icons of the design, on a 24-unit grid.
 struct Mark: Shape {
-    enum Kind { case settings, refresh, stack, repository, link, open, chain, back, caret, again, mention, comment, check, changes, clock, draft, cross, warning, moon, sun, quiet, choose, pin, copy }
+    enum Kind {
+        case settings, refresh, stack, repository, link, open, chain, back, caret, again, mention, comment, check,
+            changes, clock, draft, cross, warning, moon, sun, quiet, choose, pin, copy
+    }
     var kind: Kind
 
     func path(in rect: CGRect) -> Path {
@@ -187,71 +223,115 @@ struct Mark: Shape {
         func line(_ points: (Double, Double)...) { p.addLines(points.map { CGPoint(x: $0.0, y: $0.1) }) }
         switch kind {
         case .settings:
-            line((4, 7), (13, 7)); line((19, 7), (20, 7)); line((4, 17), (5, 17)); line((11, 17), (20, 17))
+            line((4, 7), (13, 7))
+            line((19, 7), (20, 7))
+            line((4, 17), (5, 17))
+            line((11, 17), (20, 17))
             p.addEllipse(in: CGRect(x: 13, y: 4, width: 6, height: 6))
             p.addEllipse(in: CGRect(x: 5, y: 14, width: 6, height: 6))
         case .refresh:
-            p.addArc(center: CGPoint(x: 12, y: 12), radius: 8, startAngle: .degrees(-7), endAngle: .degrees(22), clockwise: true)
+            p.addArc(
+                center: CGPoint(x: 12, y: 12), radius: 8, startAngle: .degrees(-7), endAngle: .degrees(22),
+                clockwise: true)
             line((20, 4), (20, 11), (13, 11))
         case .stack:
-            line((12, 3), (3, 8), (12, 13), (21, 8), (12, 3)); line((3, 13), (12, 18), (21, 13))
+            line((12, 3), (3, 8), (12, 13), (21, 8), (12, 3))
+            line((3, 13), (12, 18), (21, 13))
         case .repository:
             // A book, as on GitHub.
             func to(_ x: Double, _ y: Double) { p.addLine(to: CGPoint(x: x, y: y)) }
-            func corner(_ x: Double, _ y: Double, to end: CGPoint, _ radius: Double) { p.addArc(tangent1End: CGPoint(x: x, y: y), tangent2End: end, radius: radius) }
+            func corner(_ x: Double, _ y: Double, to end: CGPoint, _ radius: Double) {
+                p.addArc(tangent1End: CGPoint(x: x, y: y), tangent2End: end, radius: radius)
+            }
             p.move(to: CGPoint(x: 5, y: 19.5))
-            corner(5, 3, to: CGPoint(x: 19, y: 3), 2); to(19, 3); to(19, 17)
-            corner(5, 17, to: CGPoint(x: 5, y: 19.5), 2); to(5, 19.5)
-            corner(5, 21, to: CGPoint(x: 19, y: 21), 1.5); to(19, 21); to(19, 17)
+            corner(5, 3, to: CGPoint(x: 19, y: 3), 2)
+            to(19, 3)
+            to(19, 17)
+            corner(5, 17, to: CGPoint(x: 5, y: 19.5), 2)
+            to(5, 19.5)
+            corner(5, 21, to: CGPoint(x: 19, y: 21), 1.5)
+            to(19, 21)
+            to(19, 17)
             line((9, 7), (15, 7))
-        case .link: line((8, 16), (17, 7)); line((9, 7), (17, 7), (17, 15))
-        case .open: line((14, 4), (20, 4), (20, 10)); line((20, 4), (11, 13)); line((18, 14), (18, 20), (4, 20), (4, 6), (10, 6))
+        case .link:
+            line((8, 16), (17, 7))
+            line((9, 7), (17, 7), (17, 15))
+        case .open:
+            line((14, 4), (20, 4), (20, 10))
+            line((20, 4), (11, 13))
+            line((18, 14), (18, 20), (4, 20), (4, 6), (10, 6))
         case .chain:
             line((9, 15), (15, 9))
             for side in [1.0, -1] {
                 // Half of a link: two straight sides and a round end.
                 func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: 12 + side * x, y: 12 + side * y) }
-                p.move(to: at(-1, -5.5)); p.addLine(to: at(0.5, -7))
-                p.addArc(center: at(3.35, -4.15), radius: 4.03, startAngle: .degrees(side > 0 ? 225 : 45), endAngle: .degrees(side > 0 ? 45 : 225), clockwise: false)
+                p.move(to: at(-1, -5.5))
+                p.addLine(to: at(0.5, -7))
+                p.addArc(
+                    center: at(3.35, -4.15), radius: 4.03, startAngle: .degrees(side > 0 ? 225 : 45),
+                    endAngle: .degrees(side > 0 ? 45 : 225), clockwise: false)
                 p.addLine(to: at(4.7, 0.2))
             }
         case .back: line((15, 5), (8, 12), (15, 19))
         case .caret: line((8, 4), (18, 12), (8, 20))
         case .again:
-            p.addArc(center: CGPoint(x: 12, y: 12), radius: 8, startAngle: .degrees(-4), endAngle: .degrees(45), clockwise: true)
+            p.addArc(
+                center: CGPoint(x: 12, y: 12), radius: 8, startAngle: .degrees(-4), endAngle: .degrees(45),
+                clockwise: true)
             line((20, 5), (20, 11.5), (13.5, 11.5))
         case .mention:
             p.move(to: CGPoint(x: 16, y: 8))
-            p.addArc(center: CGPoint(x: 19, y: 13), radius: 3, startAngle: .degrees(180), endAngle: .zero, clockwise: true)
-            p.addArc(center: CGPoint(x: 12, y: 12), radius: 10, startAngle: .zero, endAngle: .degrees(53), clockwise: true)
+            p.addArc(
+                center: CGPoint(x: 19, y: 13), radius: 3, startAngle: .degrees(180), endAngle: .zero, clockwise: true)
+            p.addArc(
+                center: CGPoint(x: 12, y: 12), radius: 10, startAngle: .zero, endAngle: .degrees(53), clockwise: true)
             p.addEllipse(in: CGRect(x: 8, y: 8, width: 8, height: 8))
         case .comment:
             line((5, 5.5), (19, 5.5), (19, 15.5), (11.5, 15.5), (8, 19), (8, 15.5), (5, 15.5))
             p.closeSubpath()
         case .check: line((5.5, 12.5), (9.7, 16.7), (18.5, 8))
-        case .changes: line((12, 4.5), (12, 13.5)); line((7.5, 9), (16.5, 9)); line((7.5, 19), (16.5, 19))
+        case .changes:
+            line((12, 4.5), (12, 13.5))
+            line((7.5, 9), (16.5, 9))
+            line((7.5, 19), (16.5, 19))
         case .clock:
             p.addEllipse(in: CGRect(x: 3.5, y: 3.5, width: 17, height: 17))
             line((12, 7.5), (12, 12), (15, 14))
         case .draft:
             line((5.5, 18.5), (6.3, 14.7), (15.5, 5.5), (18.5, 8.5), (9.3, 17.7))
             p.closeSubpath()
-        case .cross: line((7, 7), (17, 17)); line((17, 7), (7, 17))
-        case .warning: line((12, 5.5), (12, 13.5)); line((12, 18.3), (12, 18.5))
+        case .cross:
+            line((7, 7), (17, 17))
+            line((17, 7), (7, 17))
+        case .warning:
+            line((12, 5.5), (12, 13.5))
+            line((12, 18.3), (12, 18.5))
         case .moon:
             // The outer circle, and the one that cuts into it.
-            p.addArc(center: CGPoint(x: 11.82, y: 12.18), radius: 8.5, startAngle: .degrees(254.1), endAngle: .degrees(15.9), clockwise: true)
-            p.addArc(center: CGPoint(x: 17.68, y: 6.32), radius: 8.5, startAngle: .degrees(74.1), endAngle: .degrees(195.9), clockwise: false)
+            p.addArc(
+                center: CGPoint(x: 11.82, y: 12.18), radius: 8.5, startAngle: .degrees(254.1), endAngle: .degrees(15.9),
+                clockwise: true)
+            p.addArc(
+                center: CGPoint(x: 17.68, y: 6.32), radius: 8.5, startAngle: .degrees(74.1), endAngle: .degrees(195.9),
+                clockwise: false)
             p.closeSubpath()
         case .sun:
             p.addEllipse(in: CGRect(x: 8, y: 8, width: 8, height: 8))
-            for (x, y) in [(0.0, 1.0), (1, 0), (0, -1), (-1, 0), (0.71, 0.71), (0.71, -0.71), (-0.71, 0.71), (-0.71, -0.71)] { line((12 + 7.5 * x, 12 + 7.5 * y), (12 + 9 * x, 12 + 9 * y)) }
+            for (x, y) in [
+                (0.0, 1.0), (1, 0), (0, -1), (-1, 0), (0.71, 0.71), (0.71, -0.71), (-0.71, 0.71), (-0.71, -0.71),
+            ] { line((12 + 7.5 * x, 12 + 7.5 * y), (12 + 9 * x, 12 + 9 * y)) }
         case .quiet:
             // A bell, crossed out.
             line((6, 17), (6, 11))
-            p.addArc(center: CGPoint(x: 12, y: 11), radius: 6, startAngle: .degrees(180), endAngle: .degrees(-54.5), clockwise: false)
-            line((18, 11.5), (18, 17), (9, 17)); line((10.5, 20.5), (13.5, 20.5)); line((4, 4), (20, 20))
-        case .choose: line((7, 9), (12, 4), (17, 9)); line((7, 15), (12, 20), (17, 15))
+            p.addArc(
+                center: CGPoint(x: 12, y: 11), radius: 6, startAngle: .degrees(180), endAngle: .degrees(-54.5),
+                clockwise: false)
+            line((18, 11.5), (18, 17), (9, 17))
+            line((10.5, 20.5), (13.5, 20.5))
+            line((4, 4), (20, 20))
+        case .choose:
+            line((7, 9), (12, 4), (17, 9))
+            line((7, 15), (12, 20), (17, 15))
         case .pin:
             line((8, 3.5), (9.5, 3.5), (9.5, 10), (6, 15), (18, 15), (14.5, 10), (14.5, 3.5), (16, 3.5), (8, 3.5))
             line((12, 15), (12, 21))
@@ -265,7 +345,10 @@ struct Mark: Shape {
 
 struct Icon: View {
     /// How thick its lines are, as thick as those of the text beside it.
-    enum Weight: CGFloat { case regular = 1.5, large = 1.75 }
+    enum Weight: CGFloat {
+        case regular = 1.5
+        case large = 1.75
+    }
     var kind: Mark.Kind
     var size: CGFloat
     var weight = Weight.regular

@@ -1,13 +1,18 @@
 import Foundation
 import Testing
+
 @testable import PRtyCore
 
 @Suite struct RowActions {
     private func row(_ reason: Reason? = nil, isNew: Bool = false, stack: Int? = nil, snooze: Snooze? = nil) -> Row {
-        let key = Key("acme/web", 7), url = URL(string: "https://github.com/acme/web/pull/7")!
+        let key = Key("acme/web", 7)
+        let url = URL(string: "https://github.com/acme/web/pull/7")!
         return Row(
-            subject: Subject(key: key, title: "Title", author: Person("dana"), url: url, createdAt: .distantPast, updatedAt: .distantPast),
-            reason: reason, url: url, isNew: isNew, at: .distantPast, stack: StackPlace(id: 7, position: 1, size: 2, base: "main", number: stack), snooze: snooze, signature: "")
+            subject: Subject(
+                key: key, title: "Title", author: Person("dana"), url: url, createdAt: .distantPast,
+                updatedAt: .distantPast),
+            reason: reason, url: url, isNew: isNew, at: .distantPast,
+            stack: StackPlace(id: 7, position: 1, size: 2, base: "main", number: stack), snooze: snooze, signature: "")
     }
 
     @Test func aReviewCanBeSnoozedAndYourOwnPRCannot() {

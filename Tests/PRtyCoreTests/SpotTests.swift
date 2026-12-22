@@ -4,9 +4,12 @@ import Testing
 @testable import PRtyCore
 
 /// The laptop, 1800 by 1130 under its menu bar, with a lower screen on its right.
-private let laptop = CGRect(x: 0, y: 0, width: 1800, height: 1130), right = CGRect(x: 1800, y: 200, width: 1600, height: 875)
+private let laptop = CGRect(x: 0, y: 0, width: 1800, height: 1130)
+private let right = CGRect(x: 1800, y: 200, width: 1600, height: 875)
 
-private func spot(_ x: CGFloat, _ y: CGFloat, on screens: [CGRect] = [laptop]) -> Spot { Spot(CGPoint(x: x, y: y), width: 460, on: screens) }
+private func spot(_ x: CGFloat, _ y: CGFloat, on screens: [CGRect] = [laptop]) -> Spot {
+    Spot(CGPoint(x: x, y: y), width: 460, on: screens)
+}
 
 @Suite struct Spots {
     @Test func inTheMiddleItStaysWhereYouPutIt() {
@@ -77,14 +80,19 @@ private func spot(_ x: CGFloat, _ y: CGFloat, on screens: [CGRect] = [laptop]) -
         // Saved before you could pin it.
         var old = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         old["pinnedAt"] = nil
-        #expect(try JSONDecoder().decode(Memory.self, from: JSONSerialization.data(withJSONObject: old)).pinnedAt == nil)
+        #expect(
+            try JSONDecoder().decode(Memory.self, from: JSONSerialization.data(withJSONObject: old)).pinnedAt == nil)
     }
 }
 
 @Suite struct Hanging {
     /// The notch with the indicator on its left, or the icon in the menu bar.
-    private func hang(from left: CGFloat, to end: CGFloat = 1000, isAtNotch: Bool = true, on screen: CGRect = laptop) -> Hang {
-        Hang(under: CGRect(x: left, y: 1130, width: end - left, height: 39), isAtNotch: isAtNotch, width: 460, on: screen)
+    private func hang(from left: CGFloat, to end: CGFloat = 1000, isAtNotch: Bool = true, on screen: CGRect = laptop)
+        -> Hang
+    {
+        Hang(
+            under: CGRect(x: left, y: 1130, width: end - left, height: 39), isAtNotch: isAtNotch, width: 460, on: screen
+        )
     }
 
     @Test func itOpensCentered() { #expect(hang(from: 800).x == 670) }
@@ -95,7 +103,9 @@ private func spot(_ x: CGFloat, _ y: CGFloat, on screens: [CGRect] = [laptop]) -
     }
 
     @Test func itKeepsItsPlaceWhenTheNumberGoesOrComesBack() {
-        let open = hang(from: 760), cleared = hang(from: 780).keeping(open), undone = hang(from: 760).keeping(cleared)
+        let open = hang(from: 760)
+        let cleared = hang(from: 780).keeping(open)
+        let undone = hang(from: 760).keeping(cleared)
         #expect(hang(from: 780).x != open.x)
         #expect([cleared.x, undone.x] == [open.x, open.x])
     }
@@ -103,7 +113,9 @@ private func spot(_ x: CGFloat, _ y: CGFloat, on screens: [CGRect] = [laptop]) -
     @Test func openedAgainItIsCenteredAgain() { #expect(hang(from: 780).keeping(nil).x == 660) }
 
     @Test func itMovesWithTheIndicatorToTheMenuBarOrAnotherScreen() {
-        let open = hang(from: 760), icon = hang(from: 1400, to: 1440, isAtNotch: false), other = hang(from: 2500, to: 2600, on: right)
+        let open = hang(from: 760)
+        let icon = hang(from: 1400, to: 1440, isAtNotch: false)
+        let other = hang(from: 2500, to: 2600, on: right)
         #expect(icon.keeping(open) == icon)
         #expect(other.keeping(open) == other)
     }

@@ -9,7 +9,9 @@ enum Checkout {
         return chosen
     }
 
-    private static func holds(_ repo: String, in folder: String) async -> Bool { isRepo(repo, await remotes(in: folder)) }
+    private static func holds(_ repo: String, in folder: String) async -> Bool {
+        isRepo(repo, await remotes(in: folder))
+    }
 
     /// The addresses of the folder's git remotes.
     private static func remotes(in folder: String) async -> [String] {
@@ -17,7 +19,9 @@ enum Checkout {
         return said.split(separator: "\n").compactMap { $0.split(separator: " ", maxSplits: 1).last.map(String.init) }
     }
 
-    private static func git(_ folder: String, _ arguments: String...) async -> String? { await CLI.run("/usr/bin/git", ["-C", folder] + arguments) }
+    private static func git(_ folder: String, _ arguments: String...) async -> String? {
+        await CLI.run("/usr/bin/git", ["-C", folder] + arguments)
+    }
 
     /// Asks until you choose a checkout of it. Nil when you cancel.
     @MainActor static func ask(_ repo: String) async -> String? {

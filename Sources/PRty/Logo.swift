@@ -14,9 +14,11 @@ enum Logo {
     static let faceBox = CGRect(x: 50, y: 100, width: 412, height: 336)
     static let box = CGRect(x: 44, y: 100, width: 1146, height: 336)
 
-    private static let head = Path.drawn("M132 138 L208 186 Q256 176 304 186 L380 138 L396 228 L428 298 Q356 400 256 400 Q156 400 84 298 L116 228 Z")
+    private static let head = Path.drawn(
+        "M132 138 L208 186 Q256 176 304 186 L380 138 L396 228 L428 298 Q356 400 256 400 Q156 400 84 298 L116 228 Z")
     private static let mask = Path.drawn(
-        "M256 226 Q222 194 172 200 Q116 210 90 290 Q124 330 182 328 Q206 328 214 344 Q218 396 256 396 Q294 396 298 344 Q306 328 330 328 Q388 330 422 290 Q396 210 340 200 Q290 194 256 226 Z")
+        "M256 226 Q222 194 172 200 Q116 210 90 290 Q124 330 182 328 Q206 328 214 344 Q218 396 256 396 Q294 396 298 344 Q306 328 330 328 Q388 330 422 290 Q396 210 340 200 Q290 194 256 226 Z"
+    )
     private static let graph = circles([(182, 262), (330, 262), (256, 352)], radius: 26)
         .union(Path.drawn("M182 262 C182 314 256 300 256 352 C256 300 330 314 330 262").lined(18))
 
@@ -31,34 +33,56 @@ enum Logo {
     /// "PRty", drawn like the logo.
     static let name: Path = {
         let letters = [
-            (500.0, "M116 0H469V465H716C1058 465 1269 668 1269 975C1269 1280 1062 1490 726 1490H116ZM469 744V1204H651C817 1204 903 1115 903 975C903 837 817 744 652 744Z"),
-            (689.6, "M116 0H469V513H661L934 0H1321L1010 569C1175 643 1269 789 1269 995C1269 1299 1062 1490 726 1490H116ZM469 792V1204H651C817 1204 903 1134 903 995C903 856 817 792 652 792Z"),
-            (882.2, "M718 1118H517V1384H168V1118H20V859H168V311C168 98 293 -16 530 -16C596 -16 670 -9 748 13L703 267C684 262 630 255 606 255C543 255 517 283 517 342V859H718Z"),
-            (990.7, "M112 -392C164 -412 248 -426 334 -426C585 -426 707 -299 775 -118L1244 1118H880L701 571C671 476 646 381 623 280C604 381 586 475 557 571L390 1118H22L439 -2L440 -49C445 -140 360 -183 234 -149L190 -137Z"),
+            (
+                500.0,
+                "M116 0H469V465H716C1058 465 1269 668 1269 975C1269 1280 1062 1490 726 1490H116ZM469 744V1204H651C817 1204 903 1115 903 975C903 837 817 744 652 744Z"
+            ),
+            (
+                689.6,
+                "M116 0H469V513H661L934 0H1321L1010 569C1175 643 1269 789 1269 995C1269 1299 1062 1490 726 1490H116ZM469 792V1204H651C817 1204 903 1134 903 995C903 856 817 792 652 792Z"
+            ),
+            (
+                882.2,
+                "M718 1118H517V1384H168V1118H20V859H168V311C168 98 293 -16 530 -16C596 -16 670 -9 748 13L703 267C684 262 630 255 606 255C543 255 517 283 517 342V859H718Z"
+            ),
+            (
+                990.7,
+                "M112 -392C164 -412 248 -426 334 -426C585 -426 707 -299 775 -118L1244 1118H880L701 571C671 476 646 381 623 280C604 381 586 475 557 571L390 1118H22L439 -2L440 -49C445 -140 360 -183 234 -149L190 -137Z"
+            ),
         ]
         var all = Path()
-        for (x, letter) in letters { all.addPath(.drawn(letter), transform: CGAffineTransform(a: 0.14648, b: 0, c: 0, d: -0.14648, tx: x, ty: 362)) }
+        for (x, letter) in letters {
+            all.addPath(
+                .drawn(letter), transform: CGAffineTransform(a: 0.14648, b: 0, c: 0, d: -0.14648, tx: x, ty: 362))
+        }
         return all
     }()
 
     private static func circles(_ middles: [(Double, Double)], radius: Double) -> Path {
         var path = Path()
-        for (x, y) in middles { path.addEllipse(in: CGRect(x: x - radius, y: y - radius, width: 2 * radius, height: 2 * radius)) }
+        for (x, y) in middles {
+            path.addEllipse(in: CGRect(x: x - radius, y: y - radius, width: 2 * radius, height: 2 * radius))
+        }
         return path
     }
 
     /// The app's icon: the raccoon on a black tile, in Apple's icon grid.
     static func appIcon() -> Data? {
-        guard let bitmap = NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0), let context = NSGraphicsContext(bitmapImageRep: bitmap)?.cgContext
+        guard
+            let bitmap = NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024, bitsPerSample: 8, samplesPerPixel: 4,
+                hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+            let context = NSGraphicsContext(bitmapImageRep: bitmap)?.cgContext
         else { return nil }
         func fill(_ path: Path, _ color: NSColor) {
             context.setFillColor(color.cgColor)
             context.addPath(path.cgPath)
             context.fillPath()
         }
-        fill(Path(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerRadius: 186, style: .circular), black)
+        fill(
+            Path(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerRadius: 186, style: .circular),
+            black)
         // A bitmap's y goes up; the logo's goes down. The middle of the face is at (256, 270).
         let size = 824.0 / 512 * 0.98
         context.translateBy(x: 512, y: 512)
@@ -77,8 +101,11 @@ struct Drawing: Shape {
     var box: CGRect
 
     func path(in rect: CGRect) -> Path {
-        path.applying(CGAffineTransform(translationX: -box.minX, y: -box.minY).concatenating(CGAffineTransform(scaleX: rect.width / box.width, y: rect.height / box.height)))
-            .offsetBy(dx: rect.minX, dy: rect.minY)
+        path.applying(
+            CGAffineTransform(translationX: -box.minX, y: -box.minY).concatenating(
+                CGAffineTransform(scaleX: rect.width / box.width, y: rect.height / box.height))
+        )
+        .offsetBy(dx: rect.minX, dy: rect.minY)
     }
 }
 
@@ -88,7 +115,9 @@ struct FaceView: View {
     var isDark: Bool
 
     var body: some View {
-        Drawing(path: Logo.face(isDark: isDark), box: Logo.faceBox).frame(width: width, height: width * Logo.faceBox.height / Logo.faceBox.width).accessibilityHidden(true)
+        Drawing(path: Logo.face(isDark: isDark), box: Logo.faceBox).frame(
+            width: width, height: width * Logo.faceBox.height / Logo.faceBox.width
+        ).accessibilityHidden(true)
     }
 }
 
@@ -111,7 +140,9 @@ struct LogoView: View {
 
 extension Path {
     /// The area of a line along the path, with round ends and corners.
-    fileprivate func lined(_ width: CGFloat) -> Path { strokedPath(StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)) }
+    fileprivate func lined(_ width: CGFloat) -> Path {
+        strokedPath(StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+    }
 
     /// Reads the path of an SVG. Only what the logo has: M, L, H, V, Q, C and Z, all with absolute numbers.
     fileprivate static func drawn(_ text: String) -> Path {
@@ -135,7 +166,9 @@ extension Path {
 
 extension NSColor {
     convenience init(hex: Int) {
-        self.init(srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
+        self.init(
+            srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255,
+            blue: CGFloat(hex & 255) / 255, alpha: 1)
     }
 }
 
