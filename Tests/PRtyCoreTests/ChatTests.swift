@@ -29,12 +29,17 @@ private let shells: [String] = [
 
 /// Runs a chat's script in `folder` with `shell` as your shell, and returns what it printed. Your own shell
 /// settings stay out of it: the shell's home is the folder.
+///
+/// An empty command is a plain shell, which waits for you. Run from a terminal, it would take that terminal
+/// over, even with nothing to read. So there `true` stands in for the shell, and ends at once.
 private func chat(
     _ command: String, prompt: String = "hi", urls: [URL] = [link], title: String? = nil, shell: String,
     in folder: URL, checkout: URL? = nil
 ) throws -> String {
+    let command = ChatCommand(command)
+    let shell = command.text.isEmpty ? "/usr/bin/true" : shell
     let script = chatScript(
-        ChatCommand(command), prompt: prompt, urls: urls, in: (checkout ?? folder).path, shell: shell,
+        command, prompt: prompt, urls: urls, in: (checkout ?? folder).path, shell: shell,
         note: folder.appending(path: "window").path, title: title)
     let process = Process()
     let pipe = Pipe()
@@ -135,15 +140,14 @@ private func folder() throws -> URL {
         }
     }
 
-    /// An empty command is your shell, with the links above it. Here the shell has nothing to read, so it ends.
+    /// An empty command is your shell, with the links above it. A stand-in ends at once (see `chat`), and
+    /// `theScriptRunsOnlyTheChatCommand` checks that the real one starts as a login shell.
     @Test func aPlainShellShowsTheLinks() throws {
         let folder = try folder()
         defer { try? FileManager.default.removeItem(at: folder) }
-        for shell in shells {
-            let said = try chat("", shell: shell, in: folder)
-            #expect(said.hasPrefix("https://github.com/acme/web/pull/2\n"), "\(shell)")
-            #expect(!said.contains("ended with error"), "leaving the shell is no error")
-        }
+        let said = try chat("", shell: "/bin/sh", in: folder)
+        #expect(said.hasPrefix("https://github.com/acme/web/pull/2\n"))
+        #expect(!said.contains("ended with error"), "leaving the shell is no error")
     }
 
     @Test func theScriptStopsWhenTheFolderIsGone() throws {
