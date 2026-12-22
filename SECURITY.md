@@ -31,3 +31,12 @@ list only finds what it names, so together they catch common breaks but prove no
 5. **No third-party packages.**
 6. **It never watches your typing in other apps,** and never asks for Accessibility, Input Monitoring,
    Screen Recording or Full Disk Access.
+7. **The app is signed so other programs can't load their code into it.** `script/bundle.sh` signs
+   it with the hardened runtime. Its only entitlement lets Chat drive the terminal with AppleScript.
+   To check: the first shows `runtime` in its flags, such as `flags=0x10002(adhoc,runtime)`, and the
+   second lists only `com.apple.security.automation.apple-events`:
+
+   ```sh
+   codesign -dv /Applications/PRty.app
+   codesign -d --entitlements - /Applications/PRty.app
+   ```

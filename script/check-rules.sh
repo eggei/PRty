@@ -44,5 +44,13 @@ never 6 "the screen is captured, which needs Screen Recording" \
   'ScreenCaptureKit|SCStream|SCShareable|SCScreenshot|CGWindowListCreateImage|CGDisplayCreateImage|CGDisplayStream|ScreenCaptureAccess'
 never 6 "a privacy setting is opened or read" 'Privacy_|com\.apple\.TCC|TCC\.db|x-apple\.systempreferences'
 
+# Rule 7: the app is signed so other programs can't load their code into it.
+signs=$(grep -nE '(^|[^[:alnum:]])codesign .*(--sign|-s) ' script/bundle.sh)
+[ -n "$signs" ] || report 7 "script/bundle.sh does not sign the app" script/bundle.sh
+found=$(grep -vE -- '--options[ =]runtime' <<<"$signs")
+[ -z "$found" ] || report 7 "the app is signed without the hardened runtime" "$found"
+found=$(grep -nHE 'com\.apple\.security\.(cs\.|get-task-allow)' script/*.entitlements 2>/dev/null)
+[ -z "$found" ] || report 7 "an entitlement lets other programs in" "$found"
+
 [ "$failed" = 0 ] || { echo "See the rules of PRty in SECURITY.md."; exit 1; }
 echo "Nothing on the list of PRty's rules was found."

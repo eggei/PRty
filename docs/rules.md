@@ -347,6 +347,12 @@ Things move to show what happened, and stay out of the way of your keys.
 - Every movement starts from where things are, so the next key never waits for the last one.
 - With Reduce Motion in System Settings, everything goes to its place at once.
 
+## Security
+
+The rules are in `SECURITY.md`. This is how the app keeps some of them.
+
+- `script/bundle.sh` signs the app with the hardened runtime, so other programs can't load their code into it (rule 7). Its one entitlement, `com.apple.security.automation.apple-events`, lets Chat drive the terminal with AppleScript. Without it, macOS would not let Chat do that.
+
 ## Stack
 
 Swift 6, SwiftUI in AppKit windows: `NSStatusItem` for the icon, a borderless `NSPanel` at the notch, `SMAppService` for login. The notch comes from `NSScreen.safeAreaInsets` and `auxiliaryTopLeftArea` / `auxiliaryTopRightArea`. No third-party packages.
