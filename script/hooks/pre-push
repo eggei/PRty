@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Checks what CI only does after the merge: that the app builds. Turn it on with
+#
+#   git config core.hooksPath script/hooks
+#
+# It checks the files as they are now, also those not committed. Skip it with git push --no-verify.
+set -euo pipefail
+
+# Deleting a branch pushes no code.
+pushes=no
+while read -r _ sha _; do [[ "$sha" =~ ^0+$ ]] || pushes=yes; done
+[ "$pushes" = yes ] || exit 0
+
+cd "$(git rev-parse --show-toplevel)"
+# Git tells hooks which repository they run for. The git commands of the build and the tests are about others.
+while read -r name; do unset "$name"; done < <(git rev-parse --local-env-vars)
+
+script/check-rules.sh
+swift format lint --strict -r Sources Tests Package.swift
+swift test --quiet
+script/bundle.sh

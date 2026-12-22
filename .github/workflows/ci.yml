@@ -8,22 +8,53 @@ on:
 permissions:
   contents: read
 
-jobs:
-  dependabot:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Validate Dependabot config
-        run: pipx run check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yaml
+# A new push to a PR makes the run before it pointless. On main every commit keeps its run.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
 
-  # The rules in PRtyCore use nothing but Foundation, so they run on Linux. The app itself needs
-  # macOS; build it locally with script/bundle.sh.
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dependabot config
+        run: pipx run check-jsonschema==0.40.0 --builtin-schema vendor.dependabot .github/dependabot.yaml
+      - name: Workflows
+        run: pipx run --spec actionlint-py==1.7.12.25 actionlint
+      - name: Scripts
+        run: shellcheck script/*.sh script/hooks/*
+
+  # The rules in PRtyCore use nothing but Foundation, so they run on Linux.
   rules:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     container: swift:6.2
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Security rules
         run: script/check-rules.sh
+      - name: Format
+        run: swift format lint --strict -r Sources Tests Package.swift
       - name: Test
         run: swift test
+
+  # The app needs macOS. A free Mac can take long to get, so PRs do not wait for one: this runs on main,
+  # after the merge. Before it, run script/bundle.sh yourself, or use the hook in script/hooks.
+  app:
+    if: ${{ github.event_name == 'push' && !github.event.repository.private }}
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test
+        run: swift test
+      - name: Build the app
+        run: script/bundle.sh

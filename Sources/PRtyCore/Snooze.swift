@@ -2,7 +2,12 @@ import Foundation
 
 /// How long Snooze puts a PR off.
 public enum Nap: Int, CaseIterable, Sendable {
-    case fourHours = 4, eightHours = 8, day = 24, twoDays = 48, threeDays = 72, week = 168
+    case fourHours = 4
+    case eightHours = 8
+    case day = 24
+    case twoDays = 48
+    case threeDays = 72
+    case week = 168
 
     public var seconds: TimeInterval { Double(rawValue) * 3600 }
 
@@ -31,8 +36,11 @@ public struct Snooze: Codable, Hashable, Sendable {
 
     /// "35m left", "23h left", "3d left". Never less than is left.
     public func left(at now: Date) -> String {
-        let minutes = max(1, Int((until.timeIntervalSince(now) / 60).rounded(.up))), hours = (minutes + 59) / 60
-        return if minutes < 60 { "\(minutes)m left" } else if hours <= 24 { "\(hours)h left" } else { "\((hours + 23) / 24)d left" }
+        let minutes = max(1, Int((until.timeIntervalSince(now) / 60).rounded(.up)))
+        let hours = (minutes + 59) / 60
+        return if minutes < 60 { "\(minutes)m left" } else if hours <= 24 { "\(hours)h left" } else {
+            "\((hours + 23) / 24)d left"
+        }
     }
 }
 

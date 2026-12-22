@@ -106,7 +106,9 @@ public struct Memory: Codable, Sendable {
         woken[row.id] = nil
         if snapshot.mine.contains(row.id) {
             let details = snapshot.details[row.id]
-            acknowledge(row.id, upTo: ((details?.notes.map(\.at) ?? []) + (details?.reviews.map(\.at) ?? [])).max() ?? .distantPast)
+            acknowledge(
+                row.id,
+                upTo: ((details?.notes.map(\.at) ?? []) + (details?.reviews.map(\.at) ?? [])).max() ?? .distantPast)
             for id in (problems[row.id] ?? [:]).keys { problems[row.id]?[id]?.seen = true }
             return
         }

@@ -16,7 +16,9 @@ struct MenuArea: NSViewRepresentable {
 
         /// Only a right-click or a Control-click stops here. Everything else is for the row.
         override func hitTest(_ point: NSPoint) -> NSView? {
-            guard let event = NSApp.currentEvent, event.type == .rightMouseDown || event.type == .leftMouseDown && event.modifierFlags.contains(.control) else { return nil }
+            guard let event = NSApp.currentEvent,
+                event.type == .rightMouseDown || event.type == .leftMouseDown && event.modifierFlags.contains(.control)
+            else { return nil }
             return super.hitTest(point)
         }
 
@@ -44,7 +46,8 @@ struct MenuArea: NSViewRepresentable {
 
     /// ⌘. opens the menu of the selected row, as a right-click would.
     static func show(_ key: Key) {
-        guard Area.openMenu == nil, let area = Area.all.allObjects.first(where: { $0.key == key && $0.window != nil }) else { return }
+        guard Area.openMenu == nil, let area = Area.all.allObjects.first(where: { $0.key == key && $0.window != nil })
+        else { return }
         // Once the key is done with. Not from the main queue: it would stop while the menu is open.
         RunLoop.main.perform(inModes: [.default]) { MainActor.assumeIsolated { area.showBelow() } }
     }
@@ -58,7 +61,9 @@ struct MenuArea: NSViewRepresentable {
 
     /// Closes the menu and does what its highlighted entry says, as a click on it would. False when there is none.
     fileprivate static func chooseHighlighted() -> Bool {
-        guard let menu = Area.openMenu, let item = menu.highlightedItem, item.isEnabled, let choice = item.representedObject as? Choice else { return false }
+        guard let menu = Area.openMenu, let item = menu.highlightedItem, item.isEnabled,
+            let choice = item.representedObject as? Choice
+        else { return false }
         menu.cancelTracking()
         // Once the menu is gone.
         RunLoop.main.perform(inModes: [.default]) { MainActor.assumeIsolated { choice.pick() } }
@@ -84,7 +89,9 @@ struct MenuArea: NSViewRepresentable {
 /// J and K move through it as they move through the list. It would jump to an entry that starts with the letter.
 /// Enter chooses the entry you moved to. It is also the key of Open, and macOS can take it for that one.
 final class App: NSApplication {
-    override func nextEvent(matching mask: NSEvent.EventTypeMask, until expiration: Date?, inMode mode: RunLoop.Mode, dequeue: Bool) -> NSEvent? {
+    override func nextEvent(
+        matching mask: NSEvent.EventTypeMask, until expiration: Date?, inMode mode: RunLoop.Mode, dequeue: Bool
+    ) -> NSEvent? {
         let event = super.nextEvent(matching: mask, until: expiration, inMode: mode, dequeue: dequeue)
         guard MenuArea.Area.openMenu != nil, let event else { return event }
         if dequeue, event.isPlainEnter, MenuArea.chooseHighlighted() { return .nothing }
@@ -94,21 +101,31 @@ final class App: NSApplication {
 
 extension NSEvent {
     /// The one on the keypad too.
-    fileprivate var isPlainEnter: Bool { type == .keyDown && (keyCode == 36 || keyCode == 76) && modifierFlags.intersection(Shortcut.modifiers).isEmpty }
+    fileprivate var isPlainEnter: Bool {
+        type == .keyDown && (keyCode == 36 || keyCode == 76) && modifierFlags.intersection(Shortcut.modifiers).isEmpty
+    }
 
     /// Stands in for a key that is done with.
     fileprivate static var nothing: NSEvent? {
-        otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0)
+        otherEvent(
+            with: .applicationDefined, location: .zero, modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: 0, context: nil, subtype: 0, data1: 0,
+            data2: 0)
     }
 
     /// J as ↓ and K as ↑.
     fileprivate var arrow: NSEvent? {
-        guard type == .keyDown || type == .keyUp, modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock).isEmpty else { return nil }
-        let arrows: [String: (code: UInt16, key: Int)] = ["j": (125, NSDownArrowFunctionKey), "k": (126, NSUpArrowFunctionKey)]
+        guard type == .keyDown || type == .keyUp,
+            modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock).isEmpty
+        else { return nil }
+        let arrows: [String: (code: UInt16, key: Int)] = [
+            "j": (125, NSDownArrowFunctionKey), "k": (126, NSUpArrowFunctionKey),
+        ]
         guard let (code, key) = arrows[charactersIgnoringModifiers?.lowercased() ?? ""] else { return nil }
         let text = String(Character(UnicodeScalar(UInt16(key))!))
         return NSEvent.keyEvent(
-            with: type, location: locationInWindow, modifierFlags: [.numericPad, .function], timestamp: timestamp, windowNumber: windowNumber, context: nil,
+            with: type, location: locationInWindow, modifierFlags: [.numericPad, .function], timestamp: timestamp,
+            windowNumber: windowNumber, context: nil,
             characters: text, charactersIgnoringModifiers: text, isARepeat: isARepeat, keyCode: code)
     }
 }
@@ -130,7 +147,8 @@ extension AppModel {
         let rows = rows(for: row)
         for action in menuActions(on: row) {
             if action == .copyLink || action == .select || action == .unselect { menu.addItem(.separator()) }
-            let word = rows.count > 1 ? selection.word(for: action, among: rows, nap: nap) : row.word(for: action, nap: nap)
+            let word =
+                rows.count > 1 ? selection.word(for: action, among: rows, nap: nap) : row.word(for: action, nap: nap)
             let item = menu.addItem(withTitle: word, action: #selector(Choice.pick), keyEquivalent: action.key.letter)
             item.keyEquivalentModifierMask = action.key.flags
             item.image = action.mark.image
