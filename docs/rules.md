@@ -144,7 +144,7 @@ Right-click a row, with two fingers or with Control, or press `⌘.` on the sele
 - The list stays open behind the menu. A click elsewhere or `esc` closes the menu alone.
 - A repository has no menu.
 - `⌘.` opens the menu below the selected row, after scrolling to it. On a repository it does nothing.
-- The keys work without the menu. While it is open, `↑` `↓` or `J` `K` and `↵` choose an entry, `esc` closes the menu alone, and macOS keeps `⌫` and `⌘⌫` to itself. `J` and `K` move as in the list: they never jump to an entry by its first letter, and the list behind does not move.
+- The keys work without the menu. While it is open, `↑` `↓` or `J` `K` and `↵` choose an entry, whatever its own key is, `esc` closes the menu alone, and macOS keeps `⌫` and `⌘⌫` to itself. `J` and `K` move as in the list: they never jump to an entry by its first letter, and the list behind does not move.
 - VoiceOver offers the same entries as actions of the row.
 - It is the menu of macOS, so it looks and behaves like the ones in other apps.
 - On a row that is one of several selected rows, the menu is for all of them: **Open 3 PRs**, **Chat about 3 PRs**, **Snooze 3 PRs, 24 hours** (Reviews only; **Wake 3 PRs** if all are snoozed), **Clear news on 2 PRs** (only those with news count; dimmed if none has any), **Copy 3 links**, **Open stack #12** if all of them are in that stack, then **Unselect** and **Unselect all**. On a row that is not selected it is the menu of that row alone.
