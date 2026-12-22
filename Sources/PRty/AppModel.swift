@@ -143,7 +143,7 @@ final class AppModel {
     @ObservationIgnored var useShortcut: (Shortcut?) -> Bool = { _ in true }
     @ObservationIgnored var visit: (URL) -> Void = { NSWorkspace.shared.open($0) }
 
-    init(saved: Saved = .load(), defaults: UserDefaults = .standard) {
+    init(saved: Saved = .load(), defaults: UserDefaults = .standard, github: GitHub = GitHub()) {
         self.saved = saved
         self.defaults = defaults
         atNotch = defaults.object(forKey: "atNotch") as? Bool ?? false
@@ -157,7 +157,7 @@ final class AppModel {
         nap = Nap(rawValue: defaults.integer(forKey: "nap")) ?? .day
         mergedFor = (defaults.object(forKey: "mergedFor") as? Int).flatMap(MergedFor.init) ?? .standard
         interval = Interval(rawValue: defaults.integer(forKey: "interval")) ?? .standard
-        checker = Checker(login: saved.login, snapshot: saved.snapshot)
+        checker = Checker(login: saved.login, snapshot: saved.snapshot, github: github)
         folders = saved.memory.folders
         login = saved.login
         checkedAt = saved.checkedAt

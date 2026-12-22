@@ -18,9 +18,14 @@ actor GitHub {
     /// Fewer than a tenth of the hour's requests are left.
     private(set) var isLow = false
     private let session: URLSession
+    private let login: @Sendable () async throws -> String
 
-    init() {
-        let config = URLSessionConfiguration.ephemeral
+    /// Tests give a configuration that never reaches the network, and a token of their own.
+    init(
+        _ config: URLSessionConfiguration = .ephemeral,
+        login: @escaping @Sendable () async throws -> String = { try await CLI.token() }
+    ) {
+        self.login = login
         config.timeoutIntervalForRequest = 20
         config.httpAdditionalHeaders = [
             "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "prty",
@@ -64,11 +69,11 @@ actor GitHub {
     }
 
     private func get(_ path: String, tag: String? = nil) async throws -> Answer {
-        if token == nil { token = try await CLI.token() }
+        if token == nil { token = try await login() }
         let answer = try await send(path, tag: tag)
         guard answer.status == 401 else { return answer }
         // The login may have changed since. Ask the CLI once more.
-        token = try await CLI.token()
+        token = try await login()
         let again = try await send(path, tag: tag)
         if again.status == 401 {
             token = nil

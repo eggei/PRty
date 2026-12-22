@@ -27,7 +27,7 @@ It needs macOS 14 and Xcode 16 to build. Every rule of what it shows and why is 
 ## Development
 
 ```sh
-swift test               # the rules in Sources/PRtyCore
+swift test               # the rules and, on a Mac, the app
 script/check-rules.sh    # what the security rules never allow
 script/bundle.sh         # builds the app
 
