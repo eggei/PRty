@@ -48,6 +48,7 @@ cp script/install-update.sh "$APP/Contents/Resources/install-update.sh"
 # LSUIElement: no Dock icon and no menus, only the notch or the menu bar.
 # NSAppleEventsUsageDescription: without it macOS refuses to let Chat control the terminal.
 # PRtyUpdates: whether the app looks for and installs new releases.
+# PRtyForgetLogin: the app knows --forget-login, which script/uninstall.sh runs.
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -68,6 +69,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
   <key>NSAppleEventsUsageDescription</key><string>Chat opens a window in your terminal, and brings it back to the front.</string>
   <key>PRtyUpdates</key><$UPDATES/>
+  <key>PRtyForgetLogin</key><true/>
 </dict>
 </plist>
 PLIST
