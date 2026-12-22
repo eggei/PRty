@@ -82,7 +82,10 @@ final class AppModel {
         }
     }
     private(set) var shortcut: Shortcut
+    /// Empty is a plain shell.
     var chatCommand: String { didSet { defaults.set(chatCommand, forKey: "chatCommand") } }
+    /// What `{prompt}` is in the chat command. Empty is the standard one.
+    var firstMessage: String { didSet { defaults.set(firstMessage, forKey: "firstMessage") } }
     private(set) var terminal: TerminalChoice { didSet { defaults.set(terminal.saved, forKey: "terminal") } }
     var ownTerminal: String { didSet { defaults.set(ownTerminal, forKey: "ownTerminal") } }
     var nap: Nap { didSet { defaults.set(nap.rawValue, forKey: "nap") } }
@@ -152,7 +155,8 @@ final class AppModel {
         shortcut =
             defaults.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
             ?? .standard
-        chatCommand = defaults.string(forKey: "chatCommand") ?? ChatCommand.standard
+        chatCommand = defaults.string(forKey: "chatCommand") ?? ""
+        firstMessage = defaults.string(forKey: "firstMessage") ?? FirstMessage.standard
         terminal = TerminalChoice(defaults.string(forKey: "terminal"))
         ownTerminal = defaults.string(forKey: "ownTerminal") ?? ""
         nap = Nap(rawValue: defaults.integer(forKey: "nap")) ?? .day
@@ -693,45 +697,41 @@ final class AppModel {
 
     private func keepSelection() { selection.keep(Set(walk.map(\.id))) }
 
-    private func canResume(_ key: Key) -> Bool {
-        openChats.contains(key) || ChatCommand(chatCommand).resumes && known(key) != nil
+    /// Only a chat whose window is still open: it comes to the front again.
+    private func canResume(_ key: Key) -> Bool { openChats.contains(key) }
+
+    /// The PRs on the list whose chat still has its window.
+    private func findOpenChats() { openChats = Set(saved.snapshot.keys.filter(Terminal.isOpen)) }
+
+    /// A chat command that can't be used starts nothing, and the list says why. Settings says it too.
+    private func refuses(_ command: ChatCommand) -> Bool {
+        guard let problem = command.problem else { return false }
+        chatTrouble = "The chat command can’t be used. \(problem)"
+        return true
     }
 
-    /// The chat Claude Code can go on with.
-    private func known(_ key: Key) -> Chat? {
-        saved.memory.chats[key].flatMap {
-            $0.session != nil && $0.folder.map(FileManager.default.fileExists(atPath:)) == true ? $0 : nil
-        }
-    }
-
-    private func findOpenChats() { openChats = Set(saved.memory.chats.keys.filter(Terminal.isOpen)) }
-
-    /// Brings the PR's chat to the front, goes on with it, or starts one.
+    /// Brings the PR's chat to the front, or starts one.
     private func chat(about row: Row) {
         let key = row.id
         let command = ChatCommand(chatCommand)
         let tab = tab
-        let old = command.resumes ? known(key) : nil
-        let prompt = chatPrompt(row.subject.url, stack: saved.snapshot.stack(of: key))
+        let prompt = chatPrompt(firstMessage, urls: [row.subject.url], stack: saved.snapshot.stack(of: key))
+        if !canResume(key), refuses(command) { return }
         withdrawOffer()
         close()
         Task {
             if await Terminal.show(key, else: terminal) { return }
-            var folder = old?.folder
-            if folder == nil { folder = await Checkout.find(key.repo, chosen: checkout(of: key.repo, in: folders)) }
+            var folder = await Checkout.find(key.repo, chosen: checkout(of: key.repo, in: folders))
             if folder == nil {
                 folder = await Checkout.ask(key.repo)
                 keep(folder, for: key.repo)
             }
             guard let folder else { return comeBack(to: key, on: tab) }
-            let chat = Chat(startedAt: .now, session: command.resumes ? old?.session ?? UUID() : nil, folder: folder)
             do {
                 try await Terminal.start(
-                    [key], command.lines(prompt, chat: chat, isAgain: old != nil), folder: folder, in: terminal,
+                    [key], command, prompt: prompt, urls: [row.subject.url], folder: folder, in: terminal,
                     own: ownTerminal)
-                saved.memory.chats[key] = chat
-                findOpenChats()
-                write()
+                openChats.insert(key)
             } catch {
                 comeBack(to: key, on: tab)
                 chatTrouble =
@@ -740,13 +740,15 @@ final class AppModel {
         }
     }
 
-    /// One new chat with the links of several PRs, in the checkout of their repository. It is never resumed, so it is not kept.
+    /// One new chat with the links of several PRs, in the checkout of their repository. It never comes back.
     private func chat(about rows: [Row]) {
         let repo = rows[0].id.repo
         let keys = rows.map(\.id)
+        let urls = rows.map(\.subject.url)
         let tab = tab
         let command = ChatCommand(chatCommand)
-        let lines = command.lines(chatPrompt(rows.map(\.subject.url)), chat: nil, isAgain: false)
+        let prompt = chatPrompt(firstMessage, urls: urls)
+        if refuses(command) { return }
         withdrawOffer()
         close()
         Task {
@@ -758,8 +760,8 @@ final class AppModel {
             guard let folder else { return comeBack(to: keys[0], on: tab) }
             do {
                 try await Terminal.start(
-                    keys, lines, title: chatTitle(count: keys.count, repo: repo), folder: folder, in: terminal,
-                    own: ownTerminal)
+                    keys, command, prompt: prompt, urls: urls, title: chatTitle(count: keys.count, repo: repo),
+                    folder: folder, in: terminal, own: ownTerminal)
             } catch {
                 comeBack(to: keys[0], on: tab)
                 chatTrouble =

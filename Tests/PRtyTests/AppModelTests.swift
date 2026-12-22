@@ -348,3 +348,34 @@ private final class Desk {
         #expect(folder[.posixPermissions] as? Int == 0o700)
     }
 }
+
+@MainActor @Suite struct ChatSettings {
+    @Test func startEmptyWithTheStandardMessage() {
+        let desk = Desk()
+        #expect(desk.model.chatCommand.isEmpty, "a plain shell")
+        #expect(desk.model.firstMessage == FirstMessage.standard)
+        desk.model.chatCommand = "claude {prompt}"
+        desk.model.firstMessage = "Look at {url}"
+        let again = desk.restarted()
+        #expect(again.chatCommand == "claude {prompt}")
+        #expect(again.firstMessage == "Look at {url}")
+    }
+
+    /// A command from before placeholders still gets the prompt.
+    @Test func keepAnOlderCommand() {
+        let desk = Desk()
+        desk.defaults.set("claude", forKey: "chatCommand")
+        #expect(ChatCommand(desk.restarted().chatCommand).line == #"claude "$PRTY_PROMPT""#)
+    }
+
+    /// Nothing opens, and the list stays to say why.
+    @Test func aCommandThatCantBeUsedStartsNothing() {
+        let desk = Desk(requests(key(1)))
+        desk.model.chatCommand = "claude '{prompt}'"
+        desk.model.open()
+        desk.model.selected = .row(key(1))
+        desk.press(kVK_Return, .command)
+        #expect(desk.model.isOpen)
+        #expect(desk.model.chatTrouble?.hasPrefix("The chat command can’t be used.") == true)
+    }
+}

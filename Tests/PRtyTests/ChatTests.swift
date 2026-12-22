@@ -32,7 +32,9 @@ import Testing
 
 @MainActor @Suite struct ChatWindows {
     private func start(_ number: Int, in choice: TerminalChoice = .own, own: String) async throws {
-        try await Terminal.start([key(number)], ["claude 'a b'"], folder: home.path, in: choice, own: own)
+        try await Terminal.start(
+            [key(number)], ChatCommand("claude {prompt}"), prompt: "a b",
+            urls: [URL(string: "https://github.com/acme/web/pull/\(number)")!], folder: home.path, in: choice, own: own)
     }
 
     @Test func yourOwnCommandGetsAScriptItCanRun() async throws {

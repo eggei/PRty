@@ -59,16 +59,6 @@ private func hours(_ ago: Double) -> Date { start.addingTimeInterval(-ago * 3600
         #expect(board(both).merged.map(\.id) == [key])
     }
 
-    @Test func itsChatStays() {
-        var memory = Memory()
-        let key = Key("acme/web", 1)
-        let all = snapshot([1: 1])
-        memory.take(all, now: hours(1))
-        memory.chats[key] = Chat(startedAt: hours(1), session: UUID(), folder: "/x")
-        memory.take(all, now: start)
-        #expect(memory.chats[key] != nil)
-    }
-
     @Test func anOlderSavedListOpens() throws {
         var all = try JSONSerialization.jsonObject(with: JSONEncoder().encode(snapshot([1: 1]))) as! [String: Any]
         #expect(all.removeValue(forKey: "merged") != nil)

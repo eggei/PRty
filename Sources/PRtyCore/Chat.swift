@@ -1,78 +1,78 @@
 import Foundation
 
-/// A chat about a PR that you started from the list.
-public struct Chat: Codable, Hashable, Sendable {
-    public var startedAt: Date
-    /// Only Claude Code can be asked to go on with a chat.
-    public var session: UUID?
-    /// Claude Code finds a chat only from the folder it started in.
-    public var folder: String?
-
-    public init(startedAt: Date, session: UUID?, folder: String?) {
-        self.startedAt = startedAt
-        self.session = session
-        self.folder = folder
-    }
-
-    /// Claude Code deletes chats after 30 days.
-    static let keep: TimeInterval = 30 * 24 * 3600
-}
-
-/// The command from Settings that starts a chat.
-public struct ChatCommand: Sendable {
-    public static let standard = "claude"
+/// The command from Settings that starts a chat, such as `claude {prompt}`. Empty is a plain shell.
+public struct ChatCommand: Sendable, Equatable {
     public let text: String
 
-    public init(_ text: String) {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.text = text.isEmpty ? ChatCommand.standard : text
+    public init(_ text: String) { self.text = text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// `{prompt}` is the first message, `{url}` the link of the PR, or the links of several.
+    public static let placeholders = ["{prompt}": "PRTY_PROMPT", "{url}": "PRTY_URL"]
+
+    /// Why the command can't be used. A placeholder becomes a variable for your shell, so it has to be a word of its own.
+    public var problem: String? {
+        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        let names = ChatCommand.placeholders.keys
+        let isMixed = words.contains { word in names.contains { word.contains($0) } && !names.contains(word) }
+        return isMixed ? "Put a space before and after {prompt} and {url}, and no quotes." : nil
     }
 
-    /// True for Claude Code, unless the command picks a chat itself. Others have no known way to go on with a chat.
-    public var resumes: Bool {
-        let last = text.replacingOccurrences(of: "&&", with: ";").split(separator: ";").last ?? ""
-        // Settings for one command come before it: NAME=value claude.
-        let words = last.split(separator: " ").drop { $0.contains("=") && !$0.hasPrefix("-") }
-        guard words.first?.split(separator: "/").last == "claude" else { return false }
-        let own = ["--session-id", "--resume", "-r", "--continue", "-c", "--from-pr"]
-        return !words.contains { word in own.contains { word == $0 || word.hasPrefix($0 + "=") } }
-    }
-
-    /// What to run, for your shell. The next one only runs when the one before it fails.
-    public func lines(_ prompt: String, chat: Chat?, isAgain: Bool) -> [String] {
-        let prompt = shellQuoted(prompt)
-        guard resumes, let id = chat?.session?.uuidString.lowercased() else { return ["\(text) \(prompt)"] }
-        let start = "\(text) --session-id \(id) \(prompt)"
-        // You may have left before the first answer, and then there is nothing to go on with.
-        return isAgain ? ["\(text) --resume \(id)", start] : [start]
+    /// What your shell runs: the command, with a quoted variable for each placeholder. Without one, the first
+    /// message goes at the end. Nil for a plain shell, or a command that can't be used.
+    public var line: String? {
+        guard !text.isEmpty, problem == nil else { return nil }
+        let names = ChatCommand.placeholders
+        guard names.keys.contains(where: text.contains) else { return "\(text) \"$PRTY_PROMPT\"" }
+        return names.reduce(text) { $0.replacingOccurrences(of: $1.key, with: "\"$\($1.value)\"") }
     }
 }
 
-/// The link of the PR and the number of its stack. Claude only takes it in: a bare link would start a review right away.
-public func chatPrompt(_ url: URL, stack: Int?) -> String {
-    let about = [
-        "Context only. Reply \"OK\" and wait for my instructions.", url.absoluteString,
-        stack.map { "It is part of the stack #\($0)." },
-    ]
-    return about.compactMap { $0 }.joined(separator: "\n\n")
+/// The first message of a chat, from Settings. A chat CLI only takes it in: a bare link would start a review right away.
+public enum FirstMessage {
+    public static let standard = "Context only. Reply \"OK\" and wait for my instructions.\n\n{url}"
 }
 
-/// The script a terminal runs, in `folder`. `note` holds its process and terminal while the window is open. `title` names the window, if the chat lets it.
-public func chatScript(_ lines: [String], in folder: String, shell: String, note: String, title: String? = nil)
-    -> String
-{
-    """
-    #!/bin/sh
-    # Written by PRty for one chat, and again for the next one.
-    printf '%s %s\\n' "$$" "$(tty)" > \(shellQuoted(note))\(title.map { "\nprintf '\\033]0;%s\\007' \(shellQuoted($0))" } ?? "")
-    trap 'rm -f \(shellQuoted(note).replacingOccurrences(of: "'", with: "'\\''"))' EXIT
-    trap : INT
-    cd \(shellQuoted(folder)) && { \(lines.map { "\(shellQuoted(shell)) -lic \(shellQuoted($0))" }.joined(separator: " || ")); } || {
-      printf '\\nThe chat ended with error %s. Press Return to close.' "$?"
-      read -r _
-    }
+/// What `{prompt}` is: the first message, with the link of the PR, or the links of several, one per line, where it
+/// says `{url}`, or at the end. Then the number of the stack, if GitHub has one. Empty is the standard message.
+public func chatPrompt(_ message: String, urls: [URL], stack: Int? = nil) -> String {
+    let message = message.trimmingCharacters(in: .whitespacesAndNewlines)
+    let template = message.isEmpty ? FirstMessage.standard : message
+    let links = urls.map(\.absoluteString).joined(separator: "\n")
+    let text =
+        template.contains("{url}")
+        ? template.replacingOccurrences(of: "{url}", with: links) : template + "\n\n" + links
+    return [text, stack.map { "It is part of the stack #\($0)." }].compactMap { $0 }.joined(separator: "\n\n")
+}
 
-    """
+/// The script a terminal runs, in `folder`. `note` holds its process and terminal while the window is open. `title`
+/// names the window, if the terminal lets it.
+///
+/// The prompt and the links are only ever in variables. This script quotes them itself, and your shell gets the
+/// command from Settings with `"$PRTY_PROMPT"` and `"$PRTY_URL"` in it, so no text from GitHub is part of a command.
+public func chatScript(
+    _ command: ChatCommand, prompt: String, urls: [URL], in folder: String, shell: String, note: String,
+    title: String? = nil
+) -> String {
+    let links = urls.map(\.absoluteString).joined(separator: " ")
+    // Empty, it is a plain shell in the checkout, with the links above it. Leaving that shell is no error.
+    let run =
+        command.line.map { "\(shellQuoted(shell)) -lic \(shellQuoted($0))" }
+        ?? "printf '%s\\n\\n' \"$PRTY_URL\"; \(shellQuoted(shell)) -li || :"
+    return """
+        #!/bin/sh
+        # Written by PRty for one chat, and again for the next one.
+        printf '%s %s\\n' "$$" "$(tty)" > \(shellQuoted(note))\(title.map { "\nprintf '\\033]0;%s\\007' \(shellQuoted($0))" } ?? "")
+        trap 'rm -f \(shellQuoted(note).replacingOccurrences(of: "'", with: "'\\''"))' EXIT
+        trap : INT
+        PRTY_PROMPT=\(shellQuoted(prompt))
+        PRTY_URL=\(shellQuoted(links))
+        export PRTY_PROMPT PRTY_URL
+        cd \(shellQuoted(folder)) && { \(run); } || {
+          printf '\\nThe chat ended with error %s. Press Return to close.' "$?"
+          read -r _
+        }
+
+        """
 }
 
 /// One word for a shell, whatever is in it.

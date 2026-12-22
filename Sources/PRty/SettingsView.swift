@@ -118,12 +118,7 @@ struct SettingsPage: View {
             group("Indicator") { indicator }
         }
         group("Chat") {
-            HStack(spacing: 16) {
-                name("Chat command", "Gets the link of the PR, and the number of its stack.").frame(
-                    maxWidth: .infinity, alignment: .leading)
-                field("Chat command", text: $model.chatCommand, hint: ChatCommand.standard).frame(width: 132)
-            }
-            .padding(.horizontal, 16).padding(.vertical, 9)
+            chatCommand
             terminal
             checkouts
         }
@@ -244,6 +239,40 @@ struct SettingsPage: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 9)
         }
+    }
+
+    /// What runs in the checkout, and what it gets first.
+    @ViewBuilder private var chatCommand: some View {
+        @Bindable var model = model
+        let problem = ChatCommand(model.chatCommand).problem
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 16) {
+                name(
+                    "Chat command",
+                    "Runs in the checkout. Empty is a plain shell. For example `claude {prompt}`, `codex {prompt}` or `aider`."
+                ).frame(maxWidth: .infinity, alignment: .leading)
+                field("Chat command", text: $model.chatCommand, hint: "a shell").frame(width: 150)
+            }
+            if let problem {
+                Text(LocalizedStringKey(problem)).font(.system(size: 11)).foregroundStyle(theme.bad)
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 9)
+        VStack(alignment: .leading, spacing: 8) {
+            name(
+                "First message",
+                "What `{prompt}` is. `{url}` is the link of the PR, followed by the number of its stack if it has one.")
+            TextField(
+                "First message", text: $model.firstMessage, prompt: Text(FirstMessage.standard), axis: .vertical
+            ).textFieldStyle(.plain).labelsHidden().autocorrectionDisabled()
+                .lineLimit(2...6).font(.system(size: 12, design: .monospaced)).padding(.horizontal, 9).padding(
+                    .vertical, 7
+                )
+                .background(theme.button, in: .rect(cornerRadius: 7)).overlay {
+                    RoundedRectangle(cornerRadius: 7).strokeBorder(theme.keyLine, lineWidth: 1.5)
+                }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 9)
     }
 
     @ViewBuilder private var terminal: some View {

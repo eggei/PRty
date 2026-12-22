@@ -382,7 +382,6 @@ enum Pictures {
                 updatedAt: at, mergedAt: at)
         }
         memory.take(snapshot, now: now - 50)
-        memory.chats[Key("acme/web", 496)] = Chat(startedAt: now - 3600, session: UUID(), folder: NSHomeDirectory())
         let defaults = UserDefaults(suiteName: "pictures")!
         return AppModel(saved: Saved(login: me, snapshot: snapshot, memory: memory, checkedAt: now), defaults: defaults)
     }

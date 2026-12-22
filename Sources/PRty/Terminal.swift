@@ -62,16 +62,18 @@ enum Terminal {
 
     // MARK: Starting
 
-    /// One chat about `keys`, all of one repository.
+    /// One chat about `keys`, all of one repository, with the command from Settings.
     static func start(
-        _ keys: [Key], _ lines: [String], title: String? = nil, folder: String, in choice: TerminalChoice, own: String
+        _ keys: [Key], _ command: ChatCommand, prompt: String, urls: [URL], title: String? = nil, folder: String,
+        in choice: TerminalChoice, own: String
     ) async throws {
         let script = file(keys)
         do {
             try FileManager.default.createDirectory(
                 at: Self.folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-            try chatScript(lines, in: folder, shell: CLI.shell, note: note(keys).path, title: title).write(
-                to: script, atomically: true, encoding: .utf8)
+            try chatScript(
+                command, prompt: prompt, urls: urls, in: folder, shell: CLI.shell, note: note(keys).path, title: title
+            ).write(to: script, atomically: true, encoding: .utf8)
             try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: script.path)
         } catch { throw Failure(text: "The chat’s script could not be saved.") }
 

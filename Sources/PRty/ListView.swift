@@ -146,7 +146,7 @@ private struct ListPage: View {
         header
         VStack(spacing: 0) {
             if let text = model.chatTrouble {
-                banner(text) { Button("Choose terminal") { model.turn(to: .settings) }.look(PushStyle()) }
+                banner(text) { Button("Chat settings") { model.turn(to: .settings) }.look(PushStyle()) }
             } else if let text = bannerText {
                 banner(text) { if case .limited = model.trouble {} else { checkNow } }
             } else {
