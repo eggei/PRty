@@ -40,3 +40,9 @@ list only finds what it names, so together they catch common breaks but prove no
    codesign -dv /Applications/PRty.app
    codesign -d --entitlements - /Applications/PRty.app
    ```
+8. **GitHub text is never run as a command, and only `https://github.com` links open.** A title or a
+   comment never goes into a command: Chat gives Claude its own words, the links and a stack number,
+   quoted for the shell, and the tests try text such as `$(echo no)`. Every link PRty opens goes
+   through one check, `isGitHubPage`, in one place, `Browser.swift`: `https`, the host `github.com`
+   and nothing else, no name or password before it, and no other port. A link that fails it does not
+   open, and the list says so.

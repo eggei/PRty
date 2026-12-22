@@ -64,7 +64,7 @@ enum Pictures {
         try panel("mine-merged-keys") { $0.show(.mine); $0.toggleDone(); $0.toggleKeys() }
         try panel("mine-merged-never") { $0.show(.mine); $0.mergedFor = .never }
         try panel("mine-quiet") { model in
-            model.visit = { _ in }
+            model.visit = { _ in true }
             for row in model.board.news { model.run(.open, on: row) }
             model.open()
             model.show(.mine)

@@ -52,5 +52,12 @@ found=$(grep -vE -- '--options[ =]runtime' <<<"$signs")
 found=$(grep -nHE 'com\.apple\.security\.(cs\.|get-task-allow)' script/*.entitlements 2>/dev/null)
 [ -z "$found" ] || report 7 "an entitlement lets other programs in" "$found"
 
+# Rule 8: GitHub text is never run as a command, and only https://github.com links open.
+# Browser.swift checks each link before it opens it. Terminal.swift opens the chat's own script.
+found=$(grep -rnHE --include='*.swift' \
+  'NSWorkspace\.shared\.open([^[:alnum:]]|$)|NSWorkspace(\.shared)?([^.[:alnum:]]|$)|openURL|OpenURLAction|(^|[^[:alnum:]])Link\(|LSOpen|/usr/bin/open' Sources |
+  grep -v '^Sources/PRty/Browser\.swift:' | grep -vF 'NSWorkspace.shared.open([script], withApplicationAt: app,')
+[ -z "$found" ] || report 8 "a link can open without the check in Browser.swift" "$found"
+
 [ "$failed" = 0 ] || { echo "See the rules of PRty in SECURITY.md."; exit 1; }
 echo "Nothing on the list of PRty's rules was found."

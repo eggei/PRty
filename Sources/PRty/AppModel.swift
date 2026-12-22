@@ -126,7 +126,8 @@ final class AppModel {
     @ObservationIgnored private let network = NWPathMonitor()
     /// Registers the shortcut, or nothing while new keys are recorded.
     @ObservationIgnored var useShortcut: (Shortcut?) -> Bool = { _ in true }
-    @ObservationIgnored var visit: (URL) -> Void = { NSWorkspace.shared.open($0) }
+    /// Opens a link in the browser. False when it is not a page on GitHub, and nothing opened.
+    @ObservationIgnored var visit: (URL) -> Bool = { Browser.open($0) }
 
     init(saved: Saved = .load(), defaults: UserDefaults = .standard) {
         self.saved = saved
@@ -312,7 +313,7 @@ final class AppModel {
 
     func sendFeedback() {
         guard let url = feedbackURL else { return }
-        visit(url)
+        guard visit(url) else { return refuseLink() }
         feedback = ""
         close()
     }
@@ -418,7 +419,7 @@ final class AppModel {
 
     private func open(_ row: Row) {
         withdrawOffer()
-        visit(row.url)
+        guard visit(row.url) else { return refuseLink() }
         close()
         saved.memory.open(row, in: saved.snapshot)
         show()
@@ -492,11 +493,9 @@ final class AppModel {
         case .chat, .resume: chat(about: rows)
         case .open:
             withdrawOffer()
-            for row in rows {
-                visit(row.url)
-                saved.memory.open(row, in: saved.snapshot)
-            }
-            close()
+            let opened = rows.filter { visit($0.url) }
+            for row in opened { saved.memory.open(row, in: saved.snapshot) }
+            if opened.count < rows.count { refuseLink() } else { close() }
         case .snooze:
             let rows = rows.filter { $0.snooze == nil }
             for row in rows { saved.memory.snooze(row.id, for: nap, now: .now) }
@@ -780,9 +779,12 @@ final class AppModel {
     func openStack(_ number: Int, of key: Key) {
         guard let url = key.stackURL(number) else { return }
         withdrawOffer()
-        visit(url)
+        guard visit(url) else { return refuseLink() }
         close()
     }
+
+    /// A link that is not a page on GitHub stays closed, and the list says so.
+    private func refuseLink() { say("Only links to GitHub open") }
 
     func toggleKeys() { showsKeys.toggle() }
 
