@@ -223,6 +223,10 @@ enum Pictures {
         try draw(
             PanelView(model: empty, maxHeight: 1000).padding(24), width: width,
             to: folder.appending(path: "mine-empty-keys.png"))
+        empty.togglePin()
+        try draw(
+            PanelView(model: empty, maxHeight: 1000).padding(24), width: width,
+            to: folder.appending(path: "mine-empty-pinned-keys.png"))
         for dark in [false, true] {
             try draw(
                 indicators, width: 420, dark: dark, to: folder.appending(path: "indicator\(dark ? "-dark" : "").png"))

@@ -134,7 +134,7 @@ private struct ListPage: View {
     private var keysHeight: CGFloat {
         guard model.showsKeys else { return 0 }
         return min(
-            CGFloat((keys.count + 2) / 3) * 26 + 11, max(37, maxHeight - ListPage.frame - 70 - bannerHeight - barHeight)
+            CGFloat(keyRows.count) * 26 + 11, max(37, maxHeight - ListPage.frame - 70 - bannerHeight - barHeight)
         )
     }
 
@@ -418,11 +418,14 @@ private struct ListPage: View {
         var word: String
         /// What a key cannot do now is dimmed.
         var works: Bool
+        /// How many thirds of the list it takes.
+        var columns: Int
 
-        init(_ keys: [String], _ word: String, works: Bool = true) {
+        init(_ keys: [String], _ word: String, works: Bool = true, columns: Int = 1) {
             self.keys = keys
             self.word = word
             self.works = works
+            self.columns = columns
         }
     }
 
@@ -437,7 +440,8 @@ private struct ListPage: View {
             ]
             + (model.stops.isEmpty && model.offer == nil ? [] : [Hint(["⌘ Z"], "undo", works: model.offer != nil)])
             + (model.isPinned ? [] : [Hint(["⌘ W"], "close")])
-        guard !model.stops.isEmpty else { return general + [Hint(model.shortcut.keys, "open anywhere")] }
+        // Your own shortcut can have five keys, which do not fit a third of the list.
+        guard !model.stops.isEmpty else { return general + [Hint(model.shortcut.keys, "open anywhere", columns: 2)] }
         let row = model.selectedRow
         let isMine = model.tab == .mine
         let actions = row.map(model.menuActions) ?? []
@@ -470,14 +474,23 @@ private struct ListPage: View {
         ] + general
     }
 
+    /// The keys in rows of three thirds.
+    private var keyRows: [[Hint]] {
+        keys.reduce(into: [[]]) { rows, hint in
+            if rows[rows.count - 1].reduce(hint.columns, { $0 + $1.columns }) > 3 { rows.append([]) }
+            rows[rows.count - 1].append(hint)
+        }
+    }
+
     private var allKeys: some View {
-        let keys = keys
-        return Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
-            ForEach(Array(stride(from: 0, to: keys.count, by: 3)), id: \.self) { start in
-                GridRow {
-                    ForEach(start..<min(start + 3, keys.count), id: \.self) { i in
-                        hint(keys[i]).opacity(keys[i].works ? 1 : 0.38).frame(maxWidth: .infinity, alignment: .leading)
-                            .frame(height: 26)
+        // Each has a fixed width, so that a long one cannot push the others out of the list.
+        let third = (PanelView.width - 2 * 16) / 3
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(keyRows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 0) {
+                    ForEach(Array(row.enumerated()), id: \.offset) { _, key in
+                        hint(key).opacity(key.works ? 1 : 0.38)
+                            .frame(width: third * CGFloat(key.columns), height: 26, alignment: .leading)
                     }
                 }
             }
