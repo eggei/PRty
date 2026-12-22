@@ -40,7 +40,7 @@ public struct Row: Identifiable, Hashable, Sendable {
     public var reason: Reason?
     /// Where a click goes.
     public var url: URL
-    /// The orange dot: you have not opened this yet.
+    /// The dot: you have not opened this yet.
     public var isNew: Bool
     public var at: Date
     public var stack: StackPlace?

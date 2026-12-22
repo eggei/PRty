@@ -2,6 +2,22 @@ import Foundation
 
 public enum Tab: String, Codable, Sendable { case reviews, mine }
 
+/// Each tab has its color, at the notch, in the menu bar and in the list. These say which ones show.
+extension Board {
+    /// The tabs with a number.
+    public var tabsWaiting: Set<Tab> { tabs(waiting, news) }
+    /// The tabs with something you have not seen.
+    public var tabsWithNew: Set<Tab> { tabs(waiting.filter(\.isNew), news) }
+
+    /// Where these rows are.
+    public func tabs(of rows: [Row]) -> Set<Tab> {
+        let own = Set(news.map(\.id))
+        return tabs(rows.filter { !own.contains($0.id) }, rows.filter { own.contains($0.id) })
+    }
+
+    private func tabs(_ reviews: [Row], _ mine: [Row]) -> Set<Tab> { Set((reviews.isEmpty ? [] : [.reviews]) + (mine.isEmpty ? [] : [.mine])) }
+}
+
 /// The PRs of one repository on a tab. The list shows each under a heading that folds.
 public struct Repository: Identifiable, Hashable, Sendable {
     /// "owner/repo".

@@ -31,7 +31,7 @@ struct Avatar: View {
     var login: String
     var url: URL?
     @Environment(\.theme) private var theme
-    private static let colors = [0x3f6fb5, 0x8a5a9e, 0x2f7d74, 0x7a6a2c, 0xa3592f, 0x56616f, 0x4d7a3a, 0x9a4a6b].map { Color(hex: $0) }
+    private static let colors = [0x007783, 0xb34a12, 0x5c6668, 0x3b6f78, 0x8a5236, 0x4a5254, 0x2b5a63, 0x7c6a60].map { Color(hex: $0) }
 
     /// "dana-k" becomes "DK", "dana" "DA".
     private var initials: String {
@@ -44,7 +44,7 @@ struct Avatar: View {
             if let image = Avatars.shared.image(login, at: url) {
                 Image(nsImage: image).resizable().interpolation(.high)
             } else {
-                Text(initials).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(initials).font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Avatar.colors[login.unicodeScalars.reduce(0) { $0 + Int($1.value) } % Avatar.colors.count])
             }
         }

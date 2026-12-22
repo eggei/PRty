@@ -4,12 +4,13 @@ A menu bar and notch app that shows which pull requests are waiting on you, and 
 
 ## Two tabs
 
-| Tab | Key | Shows | Its orange number |
+| Tab | Key | Shows | Its number |
 |---|---|---|---|
-| Reviews | `⌘1` | Other people's PRs, and issues that mention you | Everything that waits on you |
-| Mine | `⌘2` | Your own open PRs | Those with news |
+| Reviews | `⌘1` | Other people's PRs, and issues that mention you | Everything that waits on you, on orange |
+| Mine | `⌘2` | Your own open PRs | Those with news, on teal |
 
 - One number at the notch or in the menu bar: both together. One glow, for news on either tab.
+- Each tab has its color, everywhere: orange (`#e06a2c`) for Reviews and teal (`#00b4c5`) for Mine. Orange is on the left and teal on the right, like the tabs and like the eyes of the raccoon.
 - Each number stands behind the name of its tab. At zero there is none.
 - The list opens on the tab you were last on, also after a restart. The numbers say when there is news on the other one.
 - Each tab remembers its selected row while the list is open.
@@ -20,7 +21,7 @@ A menu bar and notch app that shows which pull requests are waiting on you, and 
 - On both tabs the PRs stand under their repository, with how many there are. The repositories are in the order of their names, so news never moves them around.
 - Inside one: first the rows with something that happened, newest first, then the rest with stacks together.
 - A click on the heading folds it, and so does `Space`, `↵` or `←` while the cursor is on it. Each tab has its own folds, and they stay until you open them again, also after a restart.
-- Folding hides rows, nothing else: the count, the glow and the dots stay as they are. A folded heading shows "2 new" and an orange dot, in line with the dots of the rows, while there are rows with a dot in it.
+- Folding hides rows, nothing else: the count, the glow and the dots stay as they are. A folded heading shows "2 new" and a dot, in line with the dots of the rows, while there are rows with a dot in it.
 - The list opens with the first row selected, or the first heading if everything is folded.
 
 ### Pin and move the list
@@ -70,9 +71,9 @@ A review or re-review request is different: opening it only removes the dot. It 
 
 A newer comment or mention brings the PR back to "Needs your attention". A merged or closed PR leaves Reviewed at the next refresh.
 
-### The orange dot
+### The dot
 
-- Every new item gets an orange dot at the right end of its row: a review request, a re-review request, a comment, a mention. It means "you have not opened this yet".
+- Every new item gets a dot at the right end of its row, orange on Reviews and teal on Mine: a review request, a re-review request, a comment, a mention. It means "you have not opened this yet".
 - Opening the item (click or Enter) opens GitHub and removes the dot. A review request stays in the list; a comment or mention moves, as above. Opening the list does not remove dots.
 - Clearing the item removes the dot without opening GitHub.
 - Something new on the same item brings the dot back.
@@ -90,8 +91,8 @@ A newer comment or mention brings the PR back to "Needs your attention". A merge
 | CI finished and failed | "Checks failed" | Red | The PR's checks |
 | The branch cannot be merged | "Conflicts with main", or the branch it merges into | Red | The PR |
 | Approval | "Lena approved" | Green | The review |
-| Mention | "Dana mentioned you in a comment" | Orange | The comment |
-| Comment, or a review without a verdict | "New comment from Priya" | Orange | The oldest new comment |
+| Mention | "Dana mentioned you in a comment" | Teal | The comment |
+| Comment, or a review without a verdict | "New comment from Priya" | Teal | The oldest new comment |
 
 - With several, the row shows the first of this table. Opening the PR once takes all of them in: the dot and the count go, and the PR moves to the rest.
 - Your own comment or reply answers every review and comment before it. Reading the PR in GitHub's inbox does too.
@@ -183,21 +184,23 @@ Right-click a row, with two fingers or with Control, or press `⌘.` on the sele
 
 ## Indicator
 
-A ring with a dot of light in it, and the number beside it. On a 100-unit grid: ring radius 44 and line 8, dot radius 19, with a halo out to 40.
+The face of the raccoon, the number beside it, and a line under it in the colors of the tabs. The face is 22 x 18 pt and has one color, as colored eyes cannot be seen at that size.
 
-| State | Dot | Number |
+| State | Line | Number |
 |---|---|---|
-| Something waits on you | Orange (`#e06a2c`), lighter in the middle | The count |
-| Nothing waits | Green (`#2fb35c`) | None |
-| GitHub cannot be reached, or asks to wait | Gray, no halo, and all of it dimmed | The last count, if there is one |
+| Something waits on Reviews | Orange | The count |
+| There is news on Mine | Teal | The count |
+| Both | Half orange, half teal | Both together |
+| Nothing waits | None | None |
+| GitHub cannot be reached, or asks to wait | None, and all of it dimmed to half | The last count, if there is one |
 | GitHub CLI is missing or signed out | None | "!" |
-| The first check is not done | None | None |
+| The first check is not done | None, and dimmed | None |
 
-- **At the notch** (setting, on by default): on the left, black like the notch. It makes the notch 44 pt wider without a number, and 48 pt plus 9 pt per digit with one.
-- **In the menu bar** (setting off, or a Mac without a notch): the same as an icon. The ring follows the color of the bar.
+- **At the notch** (setting, on by default): on the left, black like the notch. It makes the notch 46 pt wider without a number, and 51 pt plus 9 pt per digit with one.
+- **In the menu bar** (setting off, or a Mac without a notch): the same as an icon. The raccoon follows the color of the bar.
 - The list hangs from the middle of the notch and the indicator together, and moves along when the number gets wider, until you move or pin it.
-- The app icon is a starter mark, to be drawn better: a pull request, two branches and the arrow that joins them, in white on a dark tile. The PR's node is orange, the color of news. The empty list shows the same mark, faded and all in rings.
-- **Glow**: when something new arrives, soft light shows along the whole edge of the notch, about 2 pt thick at the ends and 10 pt in the middle. The swell stays in the middle. Only its outline moves, in small, uneven ripples, and the shades slide through it. They go from deep orange (`#d64e12`) outside to nearly white (`#fff7ee`) right at the edge, and the white is only a touch. The pattern never repeats. Keep it thin: 17 pt was too much. It keeps going until you open the list, by click or by shortcut, and stops early if you deal with everything new on GitHub. If you are in the list already: about 7 s, then it stops. A pinned list that does not have the keys counts as one you do not look at, so the glow goes on until you click it or press the shortcut. Reduce Motion: the light stays still. No glow on first launch.
+- The logo is a raccoon whose eyes and nose are the nodes of a merge, one eye orange and one teal. The app icon shows it on a dark tile. With the name beside it, it is in the footer of Settings, and in the header while there are no tabs: signed out, without GitHub CLI, and during the first check. An empty list shows the face, faded.
+- **Glow**: when something new arrives, soft light shows along the whole edge of the notch, about 2 pt thick at the ends and 10 pt in the middle. The swell stays in the middle. Only its outline moves, in small, uneven ripples, and the shades slide through it. For Reviews they go from deep orange (`#d64e12`) outside to nearly white (`#fff7ee`) right at the edge, and for Mine from deep teal (`#007684`) to nearly white (`#eefdff`). The white is only a touch. With news on both tabs the left half is orange and the right half teal, and they blend in the middle. A color goes out when you have dealt with the news of its tab. The pattern never repeats. Keep it thin: 17 pt was too much. It keeps going until you open the list, by click or by shortcut, and stops early if you deal with everything new on GitHub. If you are in the list already: about 7 s, then it stops. A pinned list that does not have the keys counts as one you do not look at, so the glow goes on until you click it or press the shortcut. Reduce Motion: the light stays still. No glow on first launch.
 ### Selecting several rows
 
 To open, chat about, snooze, clear or copy several PRs at once.
@@ -310,7 +313,7 @@ Things move to show what happened, and stay out of the way of your keys.
 |---|---|
 | A row, a stack or a repository leaves or comes in: snooze, clear, wake, undo, fold, Reviewed, a refresh | It fades first, so no text runs through other text. Then the rest closes up, in 0.22 s |
 | The bar of a selection | Comes out from behind the footer |
-| The check, the light and the dimming of a selection, the orange dot, what the footer says | A short fade |
+| The check, the light and the dimming of a selection, the dot, what the footer says | A short fade |
 | A count | The digits roll |
 | Settings and back | The page slides in a few points, and the list goes to its new height |
 | Opening by a click | A short fade and scale from the notch or the icon |

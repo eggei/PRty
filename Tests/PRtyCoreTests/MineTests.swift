@@ -22,6 +22,15 @@ private struct World {
         return key
     }
 
+    /// Somebody else's PR that asks for your review.
+    mutating func request(_ number: Int) {
+        let key = Key("acme/web", number)
+        snapshot.requested.insert(key)
+        snapshot.subjects[key] = Subject(
+            key: key, title: "PR \(number)", author: Person("dana"), url: URL(string: "https://github.com/acme/web/pull/\(number)")!, createdAt: at(-600), updatedAt: at(-60))
+        snapshot.details[key] = Details(readFor: at(-60))
+    }
+
     mutating func review(_ key: Key, _ minutes: Double, _ verdict: Verdict, by who: String = "lena") {
         let url = URL(string: "https://github.com/x#r\(Int(minutes))")!
         snapshot.details[key]!.reviews.append(Review(id: "r\(Int(minutes))", author: Person(who), verdict: verdict, at: at(minutes), url: url))
@@ -287,5 +296,36 @@ private struct World {
         #expect(PullState.Checks.verdict([.passed, .failed]) == .failed)
         #expect(PullState.Checks.verdict([.passed, .passed]) == .passed)
         #expect(PullState.Checks.verdict([]) == PullState.Checks.none)
+    }
+}
+
+@Suite struct TabsWithSomething {
+    @Test func theLineAndTheGlowTakeTheColorsOfTheirTabs() {
+        var world = World()
+        #expect(world.refresh().tabsWaiting.isEmpty)
+        let own = world.pull(1)
+        world.refresh()
+        world.comment(own, 1)
+        let mine = world.refresh(2)
+        #expect(mine.tabsWaiting == [.mine])
+        #expect(mine.tabsWithNew == [.mine])
+        #expect(mine.tabs(of: world.memory.announce(mine)) == [.mine])
+
+        world.request(2)
+        let both = world.refresh(3)
+        #expect(both.tabsWaiting == [.reviews, .mine])
+        // The comment has glowed already.
+        #expect(both.tabs(of: world.memory.announce(both)) == [.reviews])
+    }
+
+    @Test func aRequestYouOpenedWaitsButIsNotNew() {
+        var world = World()
+        world.refresh()
+        world.request(1)
+        let row = world.refresh(1).waiting[0]
+        world.memory.open(row, in: world.snapshot)
+        let board = world.refresh(2)
+        #expect(board.tabsWaiting == [.reviews])
+        #expect(board.tabsWithNew.isEmpty)
     }
 }
