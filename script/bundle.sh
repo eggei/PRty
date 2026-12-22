@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds ".build/PRty.app": a release build with an icon, signed ad hoc so macOS
-# runs it on this machine. It needs Xcode 16 or newer.
+# runs it on this machine. It needs Xcode 16 or newer. script/check.sh has to pass first.
 #
 # It is signed with the hardened runtime, so other programs can't load their code into it
 # (rule 7 in SECURITY.md). Its one entitlement, in script/PRty.entitlements, lets Chat drive
@@ -20,6 +20,8 @@ BUNDLE_ID=${BUNDLE_ID:-local.prty}
 SIGN_IDENTITY=${SIGN_IDENTITY:--}
 VERSION=0.1.0
 APP=".build/$NAME.app"
+
+script/check.sh
 
 swift build -c release
 built="$(swift build -c release --show-bin-path)/$BINARY"
