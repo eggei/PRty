@@ -1,4 +1,0 @@
-# git blame skips these on GitHub, and here after: git config blame.ignoreRevsFile .git-blame-ignore-revs
-
-# Format the code with swift format
-d853e70a0d56dfab475a1a901c1a49f24fa516b4
