@@ -29,6 +29,9 @@ It needs macOS 14 and Xcode 16 to build. Every rule of what it shows and why is 
 ```sh
 swift test               # the rules in Sources/PRtyCore
 script/check-rules.sh    # what the security rules never allow
+script/bundle.sh         # builds the app
+
+git config core.hooksPath script/hooks  # optional: all three before every push
 ```
 
 Set `PRTY_HOME` to an empty folder to try the app without touching your saved list.
