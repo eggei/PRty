@@ -163,3 +163,38 @@ import FoundationNetworking
     ])
     func noOtherPictures(_ address: String) throws { #expect(!isAvatar(try #require(URL(string: address)))) }
 }
+
+/// Rules 2 and 4 in SECURITY.md: a redirect never takes the token away from the API, or a picture away from GitHub.
+@Suite struct Redirects {
+    private func follows(_ follow: (URLRequest) -> URLRequest?, _ address: String) throws -> Bool {
+        let request = URLRequest(url: try #require(URL(string: address)))
+        let followed = follow(request)
+        if let followed { #expect(followed == request, "nothing about it changes") }
+        return followed != nil
+    }
+
+    @Test(arguments: ["https://api.github.com/repositories/1/pulls/2", "https://api.github.com/search/issues?q=is%3Aopen&page=2"])
+    func withTheTokenToTheAPI(_ address: String) throws { #expect(try follows(Redirect.api, address)) }
+
+    @Test(arguments: [
+        "http://api.github.com/user", "https://github.com/acme/web", "https://api.github.com.evil.example/user", "https://evil.example/api.github.com/user",
+        "https://api.github.com@evil.example/user", "https://avatars.githubusercontent.com/u/1", "HTTPS://evil.example/user", "file:///etc/passwd",
+    ])
+    func withTheTokenNowhereElse(_ address: String) throws { #expect(try !follows(Redirect.api, address)) }
+
+    @Test(arguments: ["https://avatars.githubusercontent.com/u/1?v=4&s=48", "https://private-avatars.githubusercontent.com/u/1"])
+    func aPictureToGitHub(_ address: String) throws { #expect(try follows(Redirect.avatar, address)) }
+
+    @Test(arguments: [
+        "http://avatars.githubusercontent.com/u/1", "https://evil.example/u/1", "https://api.github.com/user", "https://github.com/octocat.png",
+        "https://avatars.githubusercontent.com.evil.example/u/1", "https://avatars.githubusercontent.com@evil.example/u/1",
+    ])
+    func aPictureNowhereElse(_ address: String) throws { #expect(try !follows(Redirect.avatar, address)) }
+
+    @Test func notWithoutAnAddress() {
+        var request = URLRequest(url: URL(string: "https://api.github.com/user")!)
+        request.url = nil
+        #expect(Redirect.api(request) == nil)
+        #expect(Redirect.avatar(request) == nil)
+    }
+}

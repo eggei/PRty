@@ -3,12 +3,18 @@ import PRtyCore
 import Observation
 import SwiftUI
 
-/// People's pictures from GitHub, kept while the app runs.
+/// People's pictures from GitHub, kept in memory while the app runs.
 @MainActor @Observable
 final class Avatars {
     static let shared = Avatars()
     private var images: [String: NSImage] = [:]
     @ObservationIgnored private var asked: [String: Date] = [:]
+    /// Nothing goes to disk: the pictures stay in `images`. A redirect away from GitHub's servers for pictures is refused.
+    private static let session: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        return URLSession(configuration: config, delegate: Redirects(Redirect.avatar), delegateQueue: nil)
+    }()
 
     func image(_ login: String, at url: URL?) -> NSImage? {
         if let image = images[login] { return image }
@@ -21,7 +27,7 @@ final class Avatars {
         asked[login] = .now
         Task {
             let small = url.appending(queryItems: [URLQueryItem(name: "s", value: "48")])
-            guard let (data, _) = try? await URLSession.shared.data(from: small), let image = NSImage(data: data) else { return }
+            guard let (data, _) = try? await Avatars.session.data(from: small), let image = NSImage(data: data) else { return }
             images[login] = image
         }
     }

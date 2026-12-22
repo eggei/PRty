@@ -16,7 +16,8 @@ list only finds what it names, so together they catch common breaks but prove no
 
 1. **Chat never checks out a branch or runs anything from a PR.** It opens your checkout as it is and
    gives Claude the link.
-2. **The GitHub token stays in memory and goes only to `api.github.com`.**
+2. **The GitHub token stays in memory and goes only to `api.github.com`.** Its requests follow a
+   redirect only to `api.github.com`.
 3. **It only reads from GitHub, never writes.** Your `gh` login can write to GitHub; PRty only
    uses it to read. To check that in the code: `GitHub.swift` makes every request to the API in one
    function, `send`, as a plain `GET`, and the only `gh` command PRty runs is `gh auth token`.
@@ -27,7 +28,8 @@ list only finds what it names, so together they catch common breaks but prove no
    grep -rnw gh Sources
    ```
 4. **It contacts only GitHub, and has no analytics.** The API is `api.github.com`, and profile
-   pictures come from `*.githubusercontent.com`. Your browser and `claude` make their own connections.
+   pictures come from `*.githubusercontent.com`. A redirect for a picture is followed only to there,
+   and pictures stay in memory. Your browser and `claude` make their own connections.
 5. **No third-party packages.**
 6. **It never watches your typing in other apps,** and never asks for Accessibility, Input Monitoring,
    Screen Recording or Full Disk Access.

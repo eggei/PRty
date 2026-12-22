@@ -27,6 +27,8 @@ never 3 "gh is asked for more than the token" '(^|[^[:alnum:]])gh[^[:alnum:]]+(a
 # Rule 4: it contacts only GitHub, and has no analytics.
 never 4 "another way to reach the network" \
   'NWConnection|NWListener|NWBrowser|NSURLConnection|CFSocket|CFStream|CFHTTP|getaddrinfo|[^[:alnum:]_.]socket\(|WebView|AsyncImage|SFSafari'
+never 4 "a session that keeps answers on disk, or follows a redirect anywhere" \
+  'URLSession\.shared|URLSessionConfiguration\.(default|background)|URLCache\.shared|URLSession\(configuration:[^,]*\)'
 never 4 "analytics or crash reports" 'Analytics|Telemetry|Crashlytics|Sentry|Mixpanel|Amplitude|PostHog|Firebase'
 found=$(grep -rnoHE --include='*.swift' '[a-z]+://[^/"\\ ]+' Sources | grep -vE '://(api\.)?github\.com$')
 [ -z "$found" ] || report 4 "an address that is not GitHub's" "$found"
