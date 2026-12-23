@@ -39,10 +39,17 @@ struct MenuArea: NSViewRepresentable {
             guard let menu = menuOfRow() else { return }
             scrollToVisible(bounds)
             Area.openMenu = menu
-            menu.popUp(positioning: nil, at: NSPoint(x: 44, y: isFlipped ? bounds.maxY : bounds.minY), in: self)
+            menu.popUp(positioning: nil, at: NSPoint(x: 44.pt, y: isFlipped ? bounds.maxY : bounds.minY), in: self)
             Area.openMenu = nil
         }
     }
+
+    /// A menu has the size of macOS, unless you chose a larger text.
+    static func enlarge(_ menu: NSMenu) {
+        guard textSize != .standard else { return }
+        menu.font = .menuFont(ofSize: textSize.points(NSFont.menuFont(ofSize: 0).pointSize))
+    }
+    private static var textSize: TextSize { Scale.shared.size }
 
     /// ⌘. opens the menu of the selected row, as a right-click would.
     static func show(_ key: Key) {
@@ -145,6 +152,7 @@ extension AppModel {
         let menu = NSMenu()
         menu.autoenablesItems = false
         menu.appearance = theme.appearance
+        MenuArea.enlarge(menu)
         let rows = rows(for: row)
         for action in menuActions(on: row) {
             if action == .copyLink || action == .select || action == .unselect { menu.addItem(.separator()) }
@@ -196,8 +204,8 @@ extension RowAction {
 
 extension Mark.Kind {
     /// For a menu, which colors it like its text.
-    fileprivate var image: NSImage {
-        let image = NSImage(size: NSSize(width: 14, height: 14), flipped: true) { rect in
+    @MainActor fileprivate var image: NSImage {
+        let image = NSImage(size: NSSize(width: 14.pt, height: 14.pt), flipped: true) { rect in
             let path = NSBezierPath(cgPath: Mark(kind: self).path(in: rect).cgPath)
             path.lineWidth = 2 * rect.width / 24
             path.lineCapStyle = .round

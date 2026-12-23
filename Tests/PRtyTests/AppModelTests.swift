@@ -8,7 +8,7 @@ import Testing
 
 /// The app without its windows, for the account "me". It never reaches the network, your settings or your browser.
 @MainActor
-private final class Desk {
+final class Desk {
     let fake = FakeGitHub()
     let defaults = FakeSettings()
     let model: AppModel
@@ -324,8 +324,8 @@ private final class Desk {
 
 @MainActor @Suite struct TheShortcut {
     private let desk = Desk()
-    /// ⌃⌥⇧↵. Return is the same key on every keyboard.
-    private let keys: NSEvent.ModifierFlags = [.control, .option, .shift]
+    /// ⌃⇧⌘↵. Return is the same key on every keyboard.
+    private let keys: NSEvent.ModifierFlags = [.control, .shift, .command]
 
     @Test func isRecordedAndKept() {
         var used: [Shortcut?] = []
@@ -337,7 +337,7 @@ private final class Desk {
         #expect(used == [nil], "the old keys must not open the list while you press new ones")
         desk.press(kVK_Return, keys)
         #expect(desk.model.recording == .off)
-        #expect(desk.model.shortcut.keys == ["⌃", "⌥", "⇧", "↵"])
+        #expect(desk.model.shortcut.keys == ["⌃", "⇧", "⌘", "↵"])
         #expect(used.last == desk.model.shortcut)
         #expect(desk.restarted().shortcut == desk.model.shortcut)
     }
@@ -364,6 +364,31 @@ private final class Desk {
             }
         }
         #expect(desk.model.shortcut == .standard)
+    }
+
+    /// VoiceOver takes every key with ⌃⌥ before any app sees it.
+    @Test func keysOfVoiceOverAreRefused() {
+        for flags: NSEvent.ModifierFlags in [[.control, .option], [.control, .option, .command]] {
+            desk.model.startRecording()
+            desk.press(kVK_Return, flags)
+            guard case .refused(let why) = desk.model.recording else {
+                Issue.record("\(flags) was taken")
+                return
+            }
+            #expect(why.contains("VoiceOver"))
+        }
+        #expect(!Shortcut.standard.isForVoiceOver)
+        #expect(Shortcut.standard.problem == nil)
+    }
+
+    @Test func whoUsedPRtyBeforeKeepsTheOldKeys() {
+        let saved = Saved(login: "me", checkedAt: .now)
+        #expect(Desk(saved: saved).model.shortcut == .old)
+        // Kept the first time too, so a new list does not get other keys at its second start.
+        let new = Desk()
+        #expect(new.model.shortcut == .standard)
+        new.take(requests(key(1)))
+        #expect(new.restarted().shortcut == .standard)
     }
 
     @Test func keysThatMacOSRefusesAreNotKept() {

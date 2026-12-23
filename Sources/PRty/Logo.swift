@@ -111,9 +111,9 @@ struct Brand: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 7) {
-            LogoView(height: 18)
-            Text(AppModel.version).font(.system(size: 12)).monospacedDigit().foregroundStyle(theme.muted).fixedSize()
+        HStack(spacing: 7.pt) {
+            LogoView(height: 18.pt)
+            Text(AppModel.version).font(.system(size: 12.pt)).monospacedDigit().foregroundStyle(theme.muted).fixedSize()
         }
         .foregroundStyle(theme.ink).accessibilityElement(children: .ignore).accessibilityLabel(
             "PRty \(AppModel.version)")

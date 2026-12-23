@@ -71,6 +71,12 @@ private func spot(_ x: CGFloat, _ y: CGFloat, on screens: [CGRect] = [laptop]) -
         }
     }
 
+    @Test func withLargerTextARowStillFits() {
+        let large = Spot(CGPoint(x: 600, y: 100), width: 736, scale: 1.6, on: [laptop])
+        #expect(large.height == Spot.least * 1.6)
+        #expect(large.corner.y == 8 + Spot.least * 1.6)
+    }
+
     @Test func aSavedListKeepsItsPlace() throws {
         var memory = Memory()
         #expect(memory.pinnedAt == nil)
@@ -108,6 +114,13 @@ private func spot(_ x: CGFloat, _ y: CGFloat, on screens: [CGRect] = [laptop]) -
         let undone = hang(from: 760).keeping(cleared)
         #expect(hang(from: 780).x != open.x)
         #expect([cleared.x, undone.x] == [open.x, open.x])
+    }
+
+    @Test func itIsCenteredAgainWhenTheTextGrows() {
+        let notch = CGRect(x: 800, y: 1130, width: 200, height: 39)
+        let wide = Hang(under: notch, isAtNotch: true, width: 736, on: laptop)
+        #expect(wide.keeping(hang(from: 800)).x == wide.x)
+        #expect(wide.x == 532)
     }
 
     @Test func openedAgainItIsCenteredAgain() { #expect(hang(from: 780).keeping(nil).x == 660) }

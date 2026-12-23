@@ -2,7 +2,7 @@ import Foundation
 
 /// How long ago the list was checked, or a PR was merged.
 public struct Age: Equatable, Sendable {
-    private var seconds: Int
+    let seconds: Int
 
     public init(of date: Date, now: Date) { seconds = max(0, Int(now.timeIntervalSince(date))) }
 
@@ -17,7 +17,7 @@ public struct Age: Equatable, Sendable {
         }
     }
 
-    /// In a sentence, and for VoiceOver, which should not count seconds: "less than a minute ago", "4 min ago".
+    /// In a sentence: "less than a minute ago", "4 min ago".
     public var long: String {
         switch seconds {
         case ..<60: "less than a minute ago"

@@ -7,6 +7,8 @@ import SwiftUI
 enum Motion {
     /// For the pictures of every state, which show how things end.
     static var isStill = false
+    /// For the picture of a check with Reduce Motion.
+    static var isReduced = false
     /// Reduce Motion in System Settings turns all of it off.
     static var isOff: Bool { isStill || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 

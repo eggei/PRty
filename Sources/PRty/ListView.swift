@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The panel under the notch or the menu bar icon.
 struct PanelView: View {
-    static let width: CGFloat = 460
+    static var width: CGFloat { 460.pt }
     var model: AppModel
     /// The panel never grows past this.
     var maxHeight: CGFloat
@@ -12,10 +12,12 @@ struct PanelView: View {
     /// The same in every frame of a movement, for the shadow.
     var drawn: @MainActor @Sendable (CGFloat) -> Void = { _ in }
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let isDark = model.theme.isDark ?? (scheme == .dark)
-        let theme = model.theme.theme(systemIsDark: isDark)
+        let theme = model.theme.theme(
+            systemIsDark: isDark, systemIsStrong: contrast == .increased || ThemeChoice.isStrong)
         VStack(spacing: 0) {
             switch model.page {
             case .list: ListPage(model: model, maxHeight: maxHeight).transition(.identity)
@@ -23,11 +25,11 @@ struct PanelView: View {
             }
         }
         .environment(\.theme, theme).environment(\.colorScheme, isDark ? .dark : .light)
-        .font(.system(size: 13)).foregroundStyle(theme.ink)
+        .font(.system(size: 13.pt)).foregroundStyle(theme.ink)
         .frame(width: PanelView.width).fixedSize(horizontal: false, vertical: true)
         .background { Sheet(drawn: drawn).fill(theme.background) }
-        .clipShape(.rect(cornerRadius: 14))
-        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(theme.ring) }
+        .clipShape(.rect(cornerRadius: 14.pt))
+        .overlay { RoundedRectangle(cornerRadius: 14.pt).strokeBorder(theme.ring) }
         .gesture(drag(model, after: 4))
         .onGeometryChange(for: CGFloat.self) {
             $0.size.height
@@ -87,11 +89,14 @@ private struct PinButton: View {
                     }
                 }
             }
-            .frame(width: 32, height: 32).background(isPinned ? theme.selected : .clear, in: .rect(cornerRadius: 6))
+            .frame(width: 32.pt, height: 32.pt).background(
+                isPinned ? theme.selected : .clear, in: .rect(cornerRadius: 6.pt))
         }
         .look(QuietStyle.icon).foregroundStyle(isPinned ? theme.ink : theme.muted)
         .help(isPinned ? "Unpin, ⌘P" : "Pin: the list stays open, ⌘P")
-        .accessibilityLabel("Pin").accessibilityValue(isPinned ? "On" : "Off").accessibilityAddTraits(.isToggle)
+        .accessibilityHint("Keeps the list open. Command P").accessibilityLabel("Pin").accessibilityValue(
+            isPinned ? "On" : "Off"
+        ).accessibilityAddTraits(.isToggle)
     }
 }
 
@@ -104,7 +109,7 @@ struct CloseButton: View {
         Button {
             model.unpinAndClose()
         } label: {
-            Icon(kind: .cross, size: 18).frame(width: 32, height: 32)
+            Icon(kind: .cross, size: 18).frame(width: 32.pt, height: 32.pt)
         }
         .look(QuietStyle.icon).foregroundStyle(theme.muted).help("Unpin and close").accessibilityLabel(
             "Unpin and close the list")
@@ -121,7 +126,8 @@ private struct ListPage: View {
     @State private var edges = Edges()
     private var barHeight: CGFloat { model.selection.isEmpty ? 0 : SelectionBar.height }
     /// The header and the footer.
-    static let frame: CGFloat = 91
+    static var frame: CGFloat { 50.pt + 40.pt + 1 }
+    @Environment(\.accessibilityReduceMotion) private var isStill
 
     init(model: AppModel, maxHeight: CGFloat) {
         (self.model, self.maxHeight) = (model, maxHeight)
@@ -135,7 +141,8 @@ private struct ListPage: View {
     private var keysHeight: CGFloat {
         guard model.showsKeys else { return 0 }
         return min(
-            CGFloat(keyRows.count) * 26 + 11, max(37, maxHeight - ListPage.frame - 70 - bannerHeight - barHeight)
+            CGFloat(keyRows.count) * 26.pt + 11.pt,
+            max(37.pt, maxHeight - ListPage.frame - 70.pt - bannerHeight - barHeight)
         )
     }
 
@@ -161,7 +168,7 @@ private struct ListPage: View {
         ScrollViewReader { scroll in
             ScrollView {
                 content.environment(\.theme, tab == .mine ? theme.own : theme).padding(
-                    .init(top: 4, leading: 6, bottom: 6, trailing: 6)
+                    .init(top: 4.pt, leading: 6.pt, bottom: 6.pt, trailing: 6.pt)
                 )
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.height
@@ -190,7 +197,7 @@ private struct ListPage: View {
         Button {
             model.refresh()
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 6.pt) {
                 if model.isChecking { Spinner(isOn: true, size: 12) }
                 Text("Check GitHub now")
             }
@@ -199,10 +206,10 @@ private struct ListPage: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 8.pt) {
             if model.isSignedOut || model.isFirstCheck {
                 if model.isFirstCheck, model.trouble == nil {
-                    Text("Checking GitHub…").foregroundStyle(theme.muted).padding(.leading, 4)
+                    Text("Checking GitHub…").foregroundStyle(theme.muted).padding(.leading, 4.pt)
                 }
             } else {
                 TabSwitch(model: model)
@@ -215,12 +222,13 @@ private struct ListPage: View {
                 model.turn(to: .settings)
             } label: {
                 ZStack { if model.holdsCommand { Keys(",") } else { Icon(kind: .settings, size: 16) } }.frame(
-                    width: 32, height: 32)
+                    width: 32.pt, height: 32.pt)
             }
             .look(QuietStyle.icon).foregroundStyle(theme.muted).help("Settings, ⌘,").accessibilityLabel("Settings")
+            .accessibilityHint("Command Comma")
             if model.isPinned { CloseButton(model: model) }
         }
-        .padding(.leading, 12).padding(.trailing, 8).frame(height: 50)
+        .padding(.leading, 12.pt).padding(.trailing, 8.pt).frame(height: 50.pt)
         .overlay(alignment: .bottom) { theme.line.frame(height: 1) }
         .modifier(Handle(model: model))
     }
@@ -230,12 +238,15 @@ private struct ListPage: View {
         Button {
             model.refresh()
         } label: {
-            HStack(spacing: 6) {
-                if let at = model.checkedAt, !model.isSignedOut {
+            HStack(spacing: 6.pt) {
+                if model.isChecking, isStill || Motion.isReduced {
+                    // The arrow does not turn then, so a word says it.
+                    Text("Checking…").font(.system(size: 12.pt)).fixedSize().accessibilityLabel("Refresh. Checking")
+                } else if let at = model.checkedAt, !model.isSignedOut {
                     TimelineView(.periodic(from: .now, by: 1)) { time in
                         let age = Age(of: at, now: time.date)
-                        Text(age.short).font(.system(size: 12)).monospacedDigit().fixedSize().accessibilityLabel(
-                            "Refresh. Checked \(age.long)")
+                        Text(age.short).font(.system(size: 12.pt)).monospacedDigit().fixedSize().accessibilityLabel(
+                            "Refresh. Checked \(age.spoken) ago")
                     }
                 } else {
                     Color.clear.frame(width: 0, height: 0).accessibilityLabel("Refresh")
@@ -244,11 +255,12 @@ private struct ListPage: View {
                     Spinner(isOn: model.isChecking).opacity(model.holdsCommand ? 0 : 1)
                     if model.holdsCommand { Keys("R") }
                 }
-                .frame(width: 18)
+                .frame(width: 18.pt)
             }
-            .padding(.horizontal, 7).frame(height: 32)
+            .padding(.horizontal, 7.pt).frame(height: 32.pt)
         }
         .look(QuietStyle.icon).foregroundStyle(theme.muted).help("Refresh, ⌘R")
+        .accessibilityHint("Command R")
     }
 
     private var bannerText: String? {
@@ -265,12 +277,12 @@ private struct ListPage: View {
     }
 
     private func banner(_ text: String, @ViewBuilder button: () -> some View) -> some View {
-        HStack(spacing: 12) {
-            Text(text).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true).frame(
+        HStack(spacing: 12.pt) {
+            Text(text).font(.system(size: 12.pt)).fixedSize(horizontal: false, vertical: true).frame(
                 maxWidth: .infinity, alignment: .leading)
             button().environment(\.theme, theme.onNote)
         }
-        .padding(.init(top: 10, leading: 16, bottom: 10, trailing: 12)).frame(minHeight: 53)
+        .padding(.init(top: 10.pt, leading: 16.pt, bottom: 10.pt, trailing: 12.pt)).frame(minHeight: 53.pt)
         .background(theme.note).overlay(alignment: .bottom) { theme.line.frame(height: 1) }
     }
 
@@ -293,7 +305,7 @@ private struct ListPage: View {
                 ForEach(repositories) { repository in
                     VStack(spacing: 0) {
                         RepositoryHeading(model: model, repository: repository).padding(
-                            .top, repository.id == repositories.first?.id ? 0 : 4
+                            .top, repository.id == repositories.first?.id ? 0 : 4.pt
                         )
                         .id(Stop.repository(repository.id))
                         if !model.isFolded(repository.id) {
@@ -317,33 +329,33 @@ private struct ListPage: View {
         func arrives(_ wait: TimeInterval) -> Arrives {
             Arrives(y: 6, blur: 4, animation: comes ? Motion.glide(0.3).delay(wait) : nil)
         }
-        return VStack(spacing: 2) {
-            Text("Nothing! Let’s PRty!").font(.system(size: 17, weight: .bold)).frame(height: 22)
+        return VStack(spacing: 2.pt) {
+            Text("Nothing! Let’s PRty!").font(.system(size: 17.pt, weight: .bold)).frame(height: 22.pt)
                 .accessibilityAddTraits(.isHeader).modifier(arrives(0.08))
             PartyView(isPinned: model.isPinned).modifier(arrives(0.18))
         }
         // The floor goes from side to side.
-        .padding(.init(top: 24, leading: -6, bottom: 2, trailing: -6))
+        .padding(.init(top: 24.pt, leading: (-6).pt, bottom: 2.pt, trailing: (-6).pt))
     }
 
     /// The section at the bottom: Reviewed, or Merged on Mine.
     @ViewBuilder private var done: some View {
         let rows = model.board.done(model.tab)
-        theme.line.frame(height: 1).padding(.init(top: 8, leading: 10, bottom: 4, trailing: 10))
+        theme.line.frame(height: 1).padding(.init(top: 8.pt, leading: 10.pt, bottom: 4.pt, trailing: 10.pt))
         Button {
             model.toggleDone()
         } label: {
-            HStack(spacing: 6) {
-                Mark(kind: .caret).fill().frame(width: 10, height: 10).rotationEffect(
+            HStack(spacing: 6.pt) {
+                Mark(kind: .caret).fill().frame(width: 10.pt, height: 10.pt).rotationEffect(
                     .degrees(model.showsDone ? 90 : 0))
                 Text(model.tab == .mine ? "Merged" : "Reviewed").fontWeight(.bold)
                 Text("\(rows.count)").monospacedDigit().foregroundStyle(theme.muted)
                 Spacer()
                 Keys("Space")
             }
-            .padding(.horizontal, 10).frame(height: 36)
+            .padding(.horizontal, 10.pt).frame(height: 36.pt)
         }
-        .look(QuietStyle(radius: 8, reach: Reach(y: 2), givesWay: false)).accessibilityValue(
+        .look(QuietStyle(radius: 8.pt, reach: Reach(y: 2.pt), givesWay: false)).accessibilityValue(
             model.showsDone ? "Open" : "Closed")
         if model.showsDone {
             ForEach(rows) {
@@ -358,44 +370,44 @@ private struct ListPage: View {
     private var footer: some View {
         VStack(spacing: 0) {
             if model.showsKeys {
-                ScrollView { allKeys.padding(.top, 11) }.scrollBounceBehavior(.basedOnSize).frame(height: keysHeight)
+                ScrollView { allKeys.padding(.top, 11.pt) }.scrollBounceBehavior(.basedOnSize).frame(height: keysHeight)
             }
-            HStack(spacing: 12) {
+            HStack(spacing: 12.pt) {
                 Brand()
                 Button {
                     model.toggleKeys()
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 6.pt) {
                         Keys("?")
                         // A note or an undo needs the room of the words.
                         if model.footnote == nil, model.offer?.undo == nil {
                             Text(model.showsKeys ? "hide shortcuts" : "shortcuts").fixedSize().transition(Soft.line)
                         }
                     }
-                    .padding(.horizontal, 6).frame(height: 28)
+                    .padding(.horizontal, 6.pt).frame(height: 28.pt)
                 }
-                .look(QuietStyle(reach: Reach(y: 6))).padding(.leading, -6)
+                .look(QuietStyle(reach: Reach(y: 6.pt))).padding(.leading, (-6).pt)
                 .accessibilityLabel(model.showsKeys ? "Hide shortcuts" : "Show shortcuts")
                 // One goes while the next one comes, so they share the place.
                 ZStack(alignment: .trailing) {
                     if let note = model.footnote {
-                        HStack(spacing: 5) {
+                        HStack(spacing: 5.pt) {
                             if note.isDone { Icon(kind: .check, size: 13) }
                             Text(note.text).lineLimit(1)
                         }
                         .accessibilityHidden(true).transition(Soft.line)
                     } else if let undo = model.offer?.undo {
-                        HStack(spacing: 5) {
+                        HStack(spacing: 5.pt) {
                             Text(undo.text).lineLimit(1).accessibilityHidden(true)
                             Button {
                                 model.undo()
                             } label: {
-                                HStack(spacing: 6) {
+                                HStack(spacing: 6.pt) {
                                     Text("Undo").fontWeight(.bold).foregroundStyle(theme.ink)
                                     Keys("⌘Z")
-                                }.padding(.horizontal, 7).frame(height: 28)
+                                }.padding(.horizontal, 7.pt).frame(height: 28.pt)
                             }
-                            .look(QuietStyle(reach: Reach(y: 6))).padding(.trailing, -4).accessibilityLabel(
+                            .look(QuietStyle(reach: Reach(y: 6.pt))).padding(.trailing, (-4).pt).accessibilityLabel(
                                 "Undo. \(undo.text)")
                         }
                         .transition(Soft.line)
@@ -408,9 +420,9 @@ private struct ListPage: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 QuitButton()
             }
-            .frame(height: 40).padding(.top, 1)
+            .frame(height: 40.pt).padding(.top, 1)
         }
-        .font(.system(size: 12)).foregroundStyle(theme.muted).padding(.horizontal, 16)
+        .font(.system(size: 12.pt)).foregroundStyle(theme.muted).padding(.horizontal, 16.pt)
         .background(theme.background).overlay(alignment: .top) { theme.line.frame(height: 1) }
         // It moves as one, with what is leaving it, and the bar of a selection comes out from behind it.
         .geometryGroup().zIndex(1)
@@ -491,25 +503,26 @@ private struct ListPage: View {
 
     private var allKeys: some View {
         // Each has a fixed width, so that a long one cannot push the others out of the list.
-        let third = (PanelView.width - 2 * 16) / 3
+        let third = (PanelView.width - 2 * 16.pt) / 3
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(keyRows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 0) {
                     ForEach(Array(row.enumerated()), id: \.offset) { _, key in
                         hint(key).opacity(key.works ? 1 : 0.38)
-                            .frame(width: third * CGFloat(key.columns), height: 26, alignment: .leading)
+                            .frame(width: third * CGFloat(key.columns), height: 26.pt, alignment: .leading)
                     }
                 }
             }
         }
-        .accessibilityHidden(true)
     }
 
     private func hint(_ hint: Hint) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 6.pt) {
             Keys(hint.keys)
             Text(hint.word).fixedSize()
         }
+        .accessibilityElement(children: .ignore).accessibilityLabel("\(hint.word). \(Spoken.keys(hint.keys))")
+        .accessibilityAddTraits(.isStaticText)
     }
 }
 
@@ -521,52 +534,55 @@ extension View {
 /// The other repositories, while you select in one.
 private struct Dims: ViewModifier {
     var isDim: Bool
-    func body(content: Content) -> some View { content.paced(Motion.light) { $0.opacity(isDim ? 0.5 : 1) } }
+    func body(content: Content) -> some View { content.paced(Motion.light) { $0.opacity(isDim ? 0.7 : 1) } }
 }
 
 /// Under the list while rows are selected: how many, where, and what you can do with them.
 private struct SelectionBar: View {
-    static let height: CGFloat = 65
+    static var height: CGFloat { 9.pt + 26.pt + 5.pt + 16.pt + 9.pt }
     var model: AppModel
     /// Not read from the model, which has nothing selected any more while the bar fades out.
     var count: Int, repository: String
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: 5.pt) {
+            HStack(spacing: 6.pt) {
                 SelectedMark()
                 Text("\(Text("\(count) selected").fontWeight(.bold)) in \(Text(verbatim: repository))").foregroundStyle(
                     theme.ink)
-                Spacer(minLength: 8)
+                Spacer(minLength: 8.pt)
                 Button {
                     model.unselectAll()
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 6.pt) {
                         Text("Unselect all")
                         Keys(["esc"], isSmall: true, isStrong: true)
                     }
                 }
                 .look(PushStyle(isSmall: true)).environment(\.theme, theme.onNote)
             }
-            .frame(height: 26)
-            HStack(spacing: 14) {
+            .frame(height: 26.pt)
+            HStack(spacing: 14.pt) {
                 hint(["⇧↑↓"], "select")
                 hint(["⌘→", "⌘←"], "add, remove")
                 hint(["⌘C"], "copy links")
                 hint(["⌘↵"], "one chat")
             }
-            .frame(height: 16).accessibilityHidden(true)
+            .frame(height: 16.pt).accessibilityHidden(true)
         }
-        .lineLimit(1).font(.system(size: 12)).foregroundStyle(theme.muted)
-        .padding(.init(top: 9, leading: 16, bottom: 9, trailing: 10)).frame(maxWidth: .infinity, alignment: .leading)
+        .lineLimit(1).font(.system(size: 12.pt)).foregroundStyle(theme.muted)
+        .padding(.init(top: 9.pt, leading: 16.pt, bottom: 9.pt, trailing: 10.pt)).frame(
+            maxWidth: .infinity, alignment: .leading
+        )
         .frame(height: SelectionBar.height)
         .background(theme.note).overlay(alignment: .top) { theme.line.frame(height: 1) }
-        .accessibilityElement(children: .contain).accessibilityLabel("\(count) selected in \(repository)")
+        .accessibilityElement(children: .contain).accessibilityLabel(
+            "\(count) selected in \(Spoken.name(repository))")
     }
 
     private func hint(_ keys: [String], _ word: String) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 4.pt) {
             Keys(keys, isSmall: true)
             Text(word).fixedSize()
         }
@@ -580,11 +596,11 @@ private struct TabSwitch: View {
     @State private var over: AppModel.Tab?
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 2.pt) {
             tab(.reviews, "Reviews", key: "1", count: model.board.waiting.count)
             tab(.mine, "Mine", key: "2", count: model.board.news.count)
         }
-        .padding(2).background(theme.track, in: .rect(cornerRadius: 9))
+        .padding(2.pt).background(theme.track, in: .rect(cornerRadius: 9.pt))
         .accessibilityElement(children: .contain).accessibilityLabel("Lists")
     }
 
@@ -593,29 +609,29 @@ private struct TabSwitch: View {
         return Button {
             model.show(tab)
         } label: {
-            HStack(spacing: 6) {
-                Text(word).font(.system(size: 13, weight: .bold)).foregroundStyle(
+            HStack(spacing: 6.pt) {
+                Text(word).font(.system(size: 13.pt, weight: .bold)).foregroundStyle(
                     isOn || over == tab ? theme.ink : theme.muted)
                 if count > 0 {
-                    Text("\(count)").font(.system(size: 11, weight: .heavy)).monospacedDigit().rolls(count)
+                    Text("\(count)").font(.system(size: 11.pt, weight: .heavy)).monospacedDigit().rolls(count)
                         .foregroundStyle(Theme.black)
-                        .padding(.horizontal, 4).frame(minWidth: 16).frame(height: 16).background(
+                        .padding(.horizontal, 4.pt).frame(minWidth: 16.pt).frame(height: 16.pt).background(
                             tab == .mine ? Theme.teal : Theme.orange, in: .capsule)
                 }
-                Text("⌘\(key)").font(.system(size: 12)).foregroundStyle(theme.muted)
+                Text("⌘\(key)").font(.system(size: 12.pt)).foregroundStyle(theme.muted)
             }
-            .lineLimit(1).fixedSize().padding(.horizontal, 9).frame(height: 28)
+            .lineLimit(1).fixedSize().padding(.horizontal, 9.pt).frame(height: 28.pt)
             .background {
                 if isOn {
-                    RoundedRectangle(cornerRadius: 7).fill(theme.thumb).shadow(
+                    RoundedRectangle(cornerRadius: 7.pt).fill(theme.thumb).shadow(
                         color: .black.opacity(0.14), radius: 1.5, y: 1
                     )
-                    .overlay { RoundedRectangle(cornerRadius: 7).stroke(.black.opacity(0.06), lineWidth: 0.5) }
+                    .overlay { RoundedRectangle(cornerRadius: 7.pt).stroke(.black.opacity(0.06), lineWidth: 0.5) }
                 }
             }
-            .reaches(Reach(y: 6)).onHover { if $0 { over = tab } else if over == tab { over = nil } }
+            .reaches(Reach(y: 6.pt)).onHover { if $0 { over = tab } else if over == tab { over = nil } }
         }
-        .buttonStyle(.plain).reaching(Reach(y: 6))
+        .buttonStyle(.plain).reaching(Reach(y: 6.pt))
         .accessibilityLabel(count == 0 ? word : tab == .mine ? "\(word), \(count) with news" : "\(word), \(count)")
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
@@ -627,6 +643,8 @@ private struct RepositoryHeading: View {
     var repository: Repository
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var isStill
+    /// VoiceOver reads this heading, so the keys of the list are for it too.
+    @AccessibilityFocusState private var isRead: Bool
 
     var body: some View {
         let isFolded = model.isFolded(repository.id)
@@ -637,38 +655,41 @@ private struct RepositoryHeading: View {
         Button {
             model.toggle(repository.id)
         } label: {
-            HStack(spacing: 6) {
-                Mark(kind: .caret).fill().foregroundStyle(theme.muted).frame(width: 10, height: 10).rotationEffect(
-                    .degrees(isFolded ? 0 : 90)
-                )
-                .animation(isStill ? nil : Motion.glide(Motion.close), value: isFolded)
+            HStack(spacing: 6.pt) {
+                Mark(kind: .caret).fill().foregroundStyle(theme.muted).frame(width: 10.pt, height: 10.pt)
+                    .rotationEffect(
+                        .degrees(isFolded ? 0 : 90)
+                    )
+                    .animation(isStill ? nil : Motion.glide(Motion.close), value: isFolded)
                 Icon(kind: .repository, size: 14).foregroundStyle(theme.muted)
                 Text(
                     "\(Text(verbatim: name[0] + "/").foregroundStyle(theme.muted))\(Text(verbatim: name.last ?? "").fontWeight(.bold))"
                 ).lineLimit(1)
                 Text("\(count)").monospacedDigit().foregroundStyle(theme.muted).fixedSize()
-                Spacer(minLength: 8)
+                Spacer(minLength: 8.pt)
                 Keys(isFolded ? "→" : "←").isCursor(isSelected)
                 if fresh > 0 {
                     // The dot stands where those of the rows do.
-                    HStack(spacing: 6) {
-                        Text("\(fresh) new").font(.system(size: 12, weight: .bold)).monospacedDigit().foregroundStyle(
-                            theme.news)
-                        Circle().fill(theme.dot).frame(width: 8, height: 8)
+                    HStack(spacing: 6.pt) {
+                        Text("\(fresh) new").font(.system(size: 12.pt, weight: .bold)).monospacedDigit()
+                            .foregroundStyle(
+                                theme.news)
+                        Dot()
                     }
                     .fixedSize().transition(Soft())
                 }
             }
-            .padding(.horizontal, 10).frame(height: 36)
-            .background { RoundedRectangle(cornerRadius: 8).fill(theme.selected).isCursor(isSelected) }
+            .padding(.horizontal, 10.pt).frame(height: 36.pt)
+            .background { RoundedRectangle(cornerRadius: 8.pt).fill(theme.selected).isCursor(isSelected) }
             .overlay { CursorRing(isOn: isSelected && model.isByKey) }
-            .reaches(Reach(y: 2))
+            .reaches(Reach(y: 2.pt))
         }
-        .buttonStyle(.plain).reaching(Reach(y: 2)).help(repository.id).modifier(
+        .buttonStyle(.plain).reaching(Reach(y: 2.pt)).help(repository.id).modifier(
             Selects(model: model, stop: .repository(repository.id))
         )
-        .accessibilityLabel("\(repository.id), \(count)\(fresh > 0 ? ", \(fresh) new" : "")")
-        .accessibilityValue(isFolded ? "Folded" : "Open")
+        .accessibilityLabel(repository.spoken(isFolded: isFolded)).accessibilityHint("")
+        .accessibilityFocused($isRead)
+        .onChange(of: isRead) { _, reads in if reads { model.read(.repository(repository.id)) } }
         .accessibilityAddTraits(isSelected ? [.isHeader, .isSelected] : .isHeader)
     }
 }
@@ -689,31 +710,32 @@ private struct StackHeading: View {
             } label: {
                 line(number)
             }
-            .buttonStyle(.plain).onHover { isOver = $0 }.help("Open stack #\(number) on GitHub").accessibilityHint(
-                "Opens stack \(number) on GitHub")
+            .buttonStyle(.plain).onHover { isOver = $0 }.help("Open stack #\(number) on GitHub")
+            .accessibilityLabel("\(group.isWhole ? "Stack" : "Part of a stack") of \(stack.size)")
+            .accessibilityHint("Opens the stack on GitHub")
         } else {
             line(nil)
         }
     }
 
     private func line(_ number: Int?) -> some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 5.pt) {
             Icon(kind: .stack, size: 14)
             Text(
                 "\(Text(group.isWhole ? "Stack of \(stack.size)" : "Part of a stack of \(stack.size)").fontWeight(.bold).foregroundStyle(theme.ink))\(group.isWhole ? " · on \(stack.base)" : isMine ? "" : " · \(group.rows.count) for you")"
             )
             .monospacedDigit().lineLimit(1)
             if let number {
-                HStack(spacing: 2) {
+                HStack(spacing: 2.pt) {
                     Text(verbatim: "#\(number)").monospacedDigit().underline(color: isOver ? theme.ink : theme.dash)
                     Icon(kind: .link, size: 11)
                 }
-                .fontWeight(.bold).foregroundStyle(theme.ink).fixedSize().padding(.leading, 4)
+                .fontWeight(.bold).foregroundStyle(theme.ink).fixedSize().padding(.leading, 4.pt)
             }
         }
-        .font(.system(size: 12)).foregroundStyle(theme.muted).padding(.top, 8).frame(
+        .font(.system(size: 12.pt)).foregroundStyle(theme.muted).padding(.top, 8.pt).frame(
             maxWidth: .infinity, alignment: .leading
-        ).frame(height: 36).contentShape(.rect)
+        ).frame(height: 36.pt).contentShape(.rect)
     }
 }
 
@@ -731,16 +753,16 @@ private struct GroupView: View {
                 VStack(spacing: 0) {
                     ForEach(group.rows) { RowView(model: model, row: $0, isGrouped: true).asRow(.row($0.id)) }
                 }
-                .padding(.leading, 6)
+                .padding(.leading, 6.pt)
                 .overlay(alignment: .leading) {
                     Line().stroke(
                         group.isWhole ? theme.rail : theme.dash,
-                        style: StrokeStyle(lineWidth: 2, dash: group.isWhole ? [] : [4, 4])
+                        style: StrokeStyle(lineWidth: 2, dash: group.isWhole ? [] : [4.pt, 4.pt])
                     ).frame(width: 2)
                 }
-                .padding(.leading, 4)
+                .padding(.leading, 4.pt)
             }
-            .padding(.init(top: 4, leading: 10, bottom: 4, trailing: 0)).geometryGroup().transition(Soft.row)
+            .padding(.init(top: 4.pt, leading: 10.pt, bottom: 4.pt, trailing: 0)).geometryGroup().transition(Soft.row)
         } else {
             ForEach(group.rows) { RowView(model: model, row: $0, isGrouped: false).asRow(.row($0.id)) }
         }
@@ -765,7 +787,7 @@ private struct RowView: View {
 
     var body: some View {
         ActionRow(model: model, row: row) {
-            HStack(spacing: 10) {
+            HStack(spacing: 10.pt) {
                 SwiftUI.Group {
                     if isMine {
                         StandingMark(row: row)
@@ -774,18 +796,18 @@ private struct RowView: View {
                     }
                 }
                 .frame(maxHeight: .infinity, alignment: .top)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 2.pt) {
                     if let reason = row.reason {
-                        HStack(spacing: 5) {
+                        HStack(spacing: 5.pt) {
                             // Your own PRs have it in the circle in front.
                             if !isMine { Icon(kind: reason.mark, size: 13) }
                             Text(reason.text)
                         }
-                        .font(.system(size: 12, weight: .bold)).foregroundStyle(theme.news(reason.tone)).frame(
-                            height: 16)
+                        .font(.system(size: 12.pt, weight: .bold)).foregroundStyle(theme.news(reason.tone)).frame(
+                            height: 16.pt)
                     }
-                    Text(row.subject.title).fontWeight(.semibold).frame(height: 17)
-                    HStack(spacing: 4) {
+                    Text(row.subject.title).fontWeight(.semibold).frame(height: 17.pt)
+                    HStack(spacing: 4.pt) {
                         Text(verbatim: isMine ? "#\(row.id.number)" : "\(row.subject.author.login) · #\(row.id.number)")
                             .layoutPriority(isMine ? 1 : 0)
                         if let status = row.status {
@@ -799,17 +821,16 @@ private struct RowView: View {
                             Text("in a stack").fixedSize()
                         }
                     }
-                    .font(.system(size: 12)).foregroundStyle(theme.muted).frame(height: 16)
+                    .font(.system(size: 12.pt)).foregroundStyle(theme.muted).frame(height: 16.pt)
                 }
                 .lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 // Before the dot, with its place kept, so that the dot never moves for the cursor.
                 Keys("↵").isCursor(model.selected == .row(row.id))
                 if row.isNew {
-                    Circle().fill(theme.dot).frame(width: 8, height: 8).accessibilityLabel("New, not opened yet")
-                        .transition(Soft.mark)
+                    Dot().transition(Soft.mark)
                 }
             }
-            .padding(.horizontal, 10).padding(.vertical, 8).fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 10.pt).padding(.vertical, 8.pt).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -822,7 +843,7 @@ private struct StandingMark: View {
     var body: some View {
         let tone = row.reason?.tone ?? row.standing?.tone ?? .calm
         Icon(kind: row.reason?.mark ?? row.standing?.mark ?? .clock, size: 15)
-            .foregroundStyle(tone == .calm ? theme.calm : theme.news(tone)).frame(width: 24, height: 24)
+            .foregroundStyle(tone == .calm ? theme.calm : theme.news(tone)).frame(width: 24.pt, height: 24.pt)
             .background(tone == .good ? theme.goodTint : tone == .bad ? theme.badTint : theme.calmTint, in: .circle)
     }
 }
@@ -877,8 +898,8 @@ private struct DoneRow: View {
 
     var body: some View {
         ActionRow(model: model, row: row) {
-            HStack(spacing: 8) {
-                HStack(spacing: 4) {
+            HStack(spacing: 8.pt) {
+                HStack(spacing: 4.pt) {
                     Text(row.subject.title)
                     Text(verbatim: "#\(row.id.number)").foregroundStyle(theme.muted).layoutPriority(1)
                 }
@@ -886,7 +907,7 @@ private struct DoneRow: View {
                 Keys("↵").isCursor(model.selected == .row(row.id))
                 if let snooze = row.snooze {
                     TimelineView(.periodic(from: .now, by: 30)) { time in
-                        HStack(spacing: 4) {
+                        HStack(spacing: 4.pt) {
                             Icon(kind: .moon, size: 12)
                             Text("Snoozed, \(snooze.left(at: time.date))")
                         }
@@ -901,7 +922,7 @@ private struct DoneRow: View {
                     Text(state.text).fontWeight(.semibold).foregroundStyle(state.color).fixedSize()
                 }
             }
-            .font(.system(size: 12)).padding(.leading, 26).padding(.trailing, 10).frame(height: 40)
+            .font(.system(size: 12.pt)).padding(.leading, 26.pt).padding(.trailing, 10.pt).frame(height: 40.pt)
         }
     }
 }
@@ -917,21 +938,21 @@ private struct SetupView: View {
     @State private var copied: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(size: 15, weight: .bold))
-                Text(text).lineSpacing(2).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 10.pt) {
+            VStack(alignment: .leading, spacing: 4.pt) {
+                Text(title).font(.system(size: 15.pt, weight: .bold))
+                Text(text).lineSpacing(2.pt).foregroundStyle(theme.muted).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(commands, id: \.self) { command in
                 HStack {
-                    Text(command).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                    Text(command).font(.system(size: 12.pt, design: .monospaced)).textSelection(.enabled)
                     Spacer()
                     Button {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(command, forType: .string)
                         copied = command
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: 6.pt) {
                             ZStack {
                                 Icon(kind: .copy, size: 14).modifier(Swap(isIn: copied != command))
                                 Icon(kind: .check, size: 14).modifier(Swap(isIn: copied == command))
@@ -940,14 +961,16 @@ private struct SetupView: View {
                             Text(copied == command ? "Copied" : "Copy")
                         }
                     }
-                    .look(PushStyle(start: 8)).environment(\.theme, theme.onNote).accessibilityLabel("Copy \(command)")
+                    .look(PushStyle(start: 8.pt)).environment(\.theme, theme.onNote).accessibilityLabel(
+                        "Copy \(command)")
                 }
-                .padding(.init(top: 6, leading: 12, bottom: 6, trailing: 6)).background(
-                    theme.note, in: .rect(cornerRadius: 13))
+                .padding(.init(top: 6.pt, leading: 12.pt, bottom: 6.pt, trailing: 6.pt)).background(
+                    theme.note, in: .rect(cornerRadius: 13.pt))
             }
-            Button("Check sign-in again", action: check).look(PushStyle(isMain: true)).padding(.top, 2)
+            Button("Check sign-in again", action: check).look(PushStyle(isMain: true)).padding(.top, 2.pt)
         }
-        .padding(.init(top: 12, leading: 10, bottom: 8, trailing: 10)).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.init(top: 12.pt, leading: 10.pt, bottom: 8.pt, trailing: 10.pt)).frame(
+            maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -1008,24 +1031,24 @@ private struct Placeholder: View {
     @Environment(\.accessibilityReduceMotion) private var isStill
     @State private var isDim = false
     /// What a row has left for its text, next to the face.
-    private let room = PanelView.width - 66
+    private var room: CGFloat { PanelView.width - 66.pt }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 8.pt) {
             ForEach([(0.78, 0.46), (0.62, 0.52), (0.84, 0.40), (0.56, 0.48), (0.70, 0.44)], id: \.0) { wide, short in
-                HStack(alignment: .top, spacing: 10) {
-                    Circle().frame(width: 24, height: 24)
-                    VStack(alignment: .leading, spacing: 8) {
-                        Capsule().frame(width: room * wide, height: 10)
-                        Capsule().frame(width: room * short, height: 8)
+                HStack(alignment: .top, spacing: 10.pt) {
+                    Circle().frame(width: 24.pt, height: 24.pt)
+                    VStack(alignment: .leading, spacing: 8.pt) {
+                        Capsule().frame(width: room * wide, height: 10.pt)
+                        Capsule().frame(width: room * short, height: 8.pt)
                     }
-                    .padding(.top, 4)
+                    .padding(.top, 4.pt)
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 10).padding(.vertical, 8)
+                .padding(.horizontal, 10.pt).padding(.vertical, 8.pt)
             }
         }
-        .foregroundStyle(theme.bone).padding(.vertical, 8).opacity(isDim ? 0.5 : 1)
+        .foregroundStyle(theme.bone).padding(.vertical, 8.pt).opacity(isDim ? 0.5 : 1)
         .onAppear { if !isStill { withAnimation(.easeInOut(duration: 0.8).repeatForever()) { isDim = true } } }
         .accessibilityElement().accessibilityLabel("Loading")
     }
@@ -1043,7 +1066,7 @@ private struct Spinner: View {
         Icon(kind: .refresh, size: size, weight: weight).rotationEffect(.degrees(turns * 360))
             .task(id: isOn) {
                 // A canceled sleep ends the loop, and the turn that has begun still finishes.
-                while isOn, !isStill, !Task.isCancelled {
+                while isOn, !isStill, !Motion.isReduced, !Task.isCancelled {
                     withAnimation(.linear(duration: 0.7)) { turns += 1 }
                     try? await Task.sleep(for: .milliseconds(700))
                 }
