@@ -76,6 +76,8 @@ struct Soft: Transition {
     static let mark = Soft(scale: 0.25)
     /// The bar under the list while rows are selected.
     static let bar = Soft(from: 8, to: 4, blur: 0)
+    /// The note about an update, from under the header.
+    static let drop = Soft(from: -16, to: -8, blur: 0)
     /// What the footer says.
     static let line = Soft(from: 2, to: 2, blur: 2)
 

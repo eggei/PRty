@@ -48,6 +48,13 @@ final class Updater {
     /// An update that "Restart & Install" can install.
     var installable: Ready? { isAvailable && canReplace ? ready : nil }
 
+    /// The same for the note at the top of the list, until you dismiss it. Settings keeps its button.
+    var noted: Ready? { isNoteDismissed ? nil : installable }
+    /// Never saved, so the note is back the next time PRty runs.
+    private var isNoteDismissed = false
+    /// Makes a change that brings or takes the note, so an open list can move with it.
+    @ObservationIgnored var moves: (() -> Void) -> Void = { $0() }
+
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private let current: Version?
     @ObservationIgnored private let bundleID: String?
@@ -67,7 +74,7 @@ final class Updater {
         static let found = "updateFound"
     }
 
-    private init() {
+    init() {
         let info = Bundle.main.infoDictionary ?? [:]
         current = (info["CFBundleShortVersionString"] as? String).flatMap { Version($0) }
         bundleID = Bundle.main.bundleIdentifier
@@ -135,11 +142,14 @@ final class Updater {
         NSApp.terminate(nil)
     }
 
-    /// For `prty --pictures`: shows a state without looking for anything. Nil goes back to a build without updates.
+    func dismissNote() { isNoteDismissed = true }
+
+    /// For `prty --pictures` and the tests: shows a state without looking for anything. Nil goes back to a build without updates.
     func pretend(_ state: State?, canReplace: Bool = true) {
         isAvailable = state != nil
         self.state = state ?? .idle
         self.canReplace = canReplace
+        if state == nil { isNoteDismissed = false }
     }
 
     /// The helper's log, next to the staging folder, so it outlives it.
@@ -213,9 +223,10 @@ final class Updater {
                 return
             }
             notInstalled = nil
-            state = .downloading(offer.version)
-            state = .ready(
-                try await fetcher.stage(offer, publicKey: UpdateKey.publicKey, bundleID: bundleID, current: current))
+            moves { state = .downloading(offer.version) }
+            let staged = try await fetcher.stage(
+                offer, publicKey: UpdateKey.publicKey, bundleID: bundleID, current: current)
+            moves { state = .ready(staged) }
         } catch {
             let reason: String
             switch error {

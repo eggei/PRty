@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "Restart & Install", in the footer of the list and in Settings, while an update waits. The orange dot is
+/// "Restart & Install", in the note at the top of the list and in Settings, while an update waits. The orange dot is
 /// the color of something waiting for you.
 struct InstallButton: View {
     var version: String
@@ -16,6 +16,23 @@ struct InstallButton: View {
         }
         .look(PushStyle(start: 9)).help("Install PRty \(version) and open it again")
         .accessibilityLabel("Restart and install PRty \(version)")
+    }
+}
+
+/// Takes the note about an update away until PRty runs again.
+struct DismissUpdateButton: View {
+    var model: AppModel
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        Button {
+            model.dismissUpdate()
+        } label: {
+            Icon(kind: .cross, size: 16).frame(width: 28, height: 28)
+        }
+        .look(QuietStyle(reach: Reach(x: 4, y: 6))).foregroundStyle(theme.muted)
+        .help("Dismiss until PRty restarts. Settings can still install it.")
+        .accessibilityLabel("Dismiss the note about the update")
     }
 }
 

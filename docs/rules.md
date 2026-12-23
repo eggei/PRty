@@ -343,7 +343,8 @@ A release of PRty looks for a newer release once a day, downloads it and checks 
 
 ### Installing
 
-- While an update is ready, the list's footer and Settings show **Restart & Install**. Settings says which version is ready and which one you have.
+- While an update is ready, a note at the top of the list says so, with **Restart & Install** and an x. Settings has the same button, and says which version is ready and which one you have.
+- The x takes the note away until PRty runs again. That is never saved, so each run of PRty shows the note once its update is ready. Settings keeps its button. A note about trouble (offline, GitHub's limit, a chat that didn't open) takes the place while it lasts.
 - Only when PRty can replace itself: the app's folder and the app itself can be written to. Otherwise (a standard user and `/Applications`, say) there is no button, and Settings says to run the install command again.
 - The click starts `/bin/sh <PRty.app>/Contents/Resources/install-update.sh <pid> <PRty.app> <new PRty.app>` and quits PRty, which saves the list. The helper is a fixed script in the running app's bundle, covered by its signature. It gets only the pid and the two paths, never text from GitHub, and runs nothing of the new app but the app itself, opened with `/usr/bin/open` as Finder would.
 - It refuses, changing nothing, unless the pid is a number, both paths are plain absolute paths to folders ending in `.app` with no symbolic links, the new one is `<updates>/<x.y.z>/unpacked/PRty.app`, and the installed one is outside the updates folder and can be moved.
@@ -363,6 +364,7 @@ Things move to show what happened, and stay out of the way of your keys.
 | A row, a stack or a repository leaves or comes in: snooze, clear, wake, undo, fold, Reviewed, Merged, a refresh | It fades first, so no text runs through other text. Then the rest closes up, in 0.22 s |
 | The bar of a selection | Comes out from behind the footer |
 | The check, the light and the dimming of a selection, the dot, what the footer says | A short fade |
+| The note about an update | Drops from under the header, and the list makes room |
 | A count | The digits roll |
 | Settings and back | The page slides in a few points, and the list goes to its new height |
 | Opening by a click | A short fade and scale from the notch or the icon |

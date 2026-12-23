@@ -239,12 +239,15 @@ enum Pictures {
                 try panel("settings-update-not-installed" + end, dark: dark, maxHeight: 1400) { $0.page = .settings }
             }
         }
-        // Undo takes the place for a moment.
+        // Undo has the footer to itself, the note stays.
         try update(ready) {
             try panel("list-update-undo") { model in
                 if let row = model.walk.first(where: { $0.id.number == 482 }) { model.run(.snooze, on: row) }
             }
         }
+        try update(ready) { try panel("list-update-short", maxHeight: Spot.least) { $0.togglePin() } }
+        try update(ready) { try panel("list-update-dismissed") { $0.dismissUpdate() } }
+        try update(ready) { try panel("list-update-offline") { $0.pretend(trouble: .offline, checkedAt: now - 250) } }
         try update(.checking) { try panel("settings-update-checking", maxHeight: 1400) { $0.page = .settings } }
         try update(.downloading(Version("1.3.0")!)) {
             try panel("settings-update-downloading", maxHeight: 1400) { $0.page = .settings }

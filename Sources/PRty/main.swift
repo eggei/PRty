@@ -19,6 +19,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
         hotKey.use(model.shortcut)
         model.openAtLoginByDefault()
         model.start()
+        Updater.shared.moves = { [model] in model.moveForUpdate($0) }
         Updater.shared.start()
         // Show where it lives, once. A pinned list is always open.
         if isFirst || model.isPinned { model.open() }
