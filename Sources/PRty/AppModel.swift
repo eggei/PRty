@@ -217,6 +217,12 @@ final class AppModel {
         withTransaction(transaction, change)
     }
 
+    /// An update got ready while the list may be open, so its note drops in.
+    func moveForUpdate(_ change: () -> Void) { move(change) }
+
+    /// Takes the note about an update away until PRty runs again.
+    func dismissUpdate() { move(waits: true) { Updater.shared.dismissNote() } }
+
     /// Goes to Settings, or back to the list.
     func turn(to new: Page) {
         isAtFeedback = false

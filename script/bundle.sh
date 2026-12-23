@@ -48,6 +48,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$built" "$APP/Contents/MacOS/$BINARY"
 iconutil -c icns "$iconset" -o "$APP/Contents/Resources/$BINARY.icns"
+# "Restart & Install" runs it with /bin/sh. Copied before signing, so the signature covers it.
+cp script/install-update.sh "$APP/Contents/Resources/install-update.sh"
 
 # LSUIElement: no Dock icon and no menus, only the notch or the menu bar.
 # NSAppleEventsUsageDescription: without it macOS refuses to let Chat control the terminal.

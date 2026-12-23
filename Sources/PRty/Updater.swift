@@ -1,3 +1,4 @@
+import AppKit
 import Darwin
 import Foundation
 import Observation
@@ -5,6 +6,7 @@ import PRtyCore
 
 /// Looks for a new release of PRty once a day, downloads it, checks it, and unpacks it in the staging folder,
 /// ready to install. Nothing it downloads is run here. "Updates" in docs/rules.md says what it does and refuses.
+/// "Restart & Install" hands the swap to `install-update.sh` in this app's bundle and quits.
 @MainActor @Observable
 final class Updater {
     /// A new PRty that passed every check, waiting to be installed.
@@ -22,6 +24,9 @@ final class Updater {
         case ready(Ready)
         /// Why the last check or download did not work. The next daily check tries again.
         case failed(String)
+        /// The last Restart & Install of this version put the old app back. The daily check doesn't offer it
+        /// again; "Check for updates" tries once more, and a newer version ends it.
+        case notInstalled(Version)
     }
 
     static let shared = Updater()
@@ -30,12 +35,25 @@ final class Updater {
     /// Whether it looks once a day by itself. "Check for updates" works either way.
     var isAutomatic: Bool { didSet { defaults.set(isAutomatic, forKey: Keys.automatic) } }
     /// Only a release build with the key looks for updates. Anything else never contacts the network here.
-    let isAvailable: Bool
+    private(set) var isAvailable: Bool
+    /// Whether this copy can put a new one in its place: its folder and the app itself can be written to.
+    /// A standard user's /Applications can't, so the install command has to run again.
+    private(set) var canReplace: Bool
 
     var ready: Ready? {
         if case .ready(let ready) = state { return ready }
         return nil
     }
+
+    /// An update that "Restart & Install" can install.
+    var installable: Ready? { isAvailable && canReplace ? ready : nil }
+
+    /// The same for the note at the top of the list, until you dismiss it. Settings keeps its button.
+    var noted: Ready? { isNoteDismissed ? nil : installable }
+    /// Never saved, so the note is back the next time PRty runs.
+    private var isNoteDismissed = false
+    /// Makes a change that brings or takes the note, so an open list can move with it.
+    @ObservationIgnored var moves: (() -> Void) -> Void = { $0() }
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private let current: Version?
@@ -43,6 +61,8 @@ final class Updater {
     @ObservationIgnored private var fetcher: Fetcher?
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var isRunning = false
+    /// From the helper's log at launch: a version that couldn't be installed.
+    @ObservationIgnored private var notInstalled: Version?
 
     private enum Keys {
         static let automatic = "updatesAutomatically"
@@ -54,14 +74,16 @@ final class Updater {
         static let found = "updateFound"
     }
 
-    private init() {
+    init() {
         let info = Bundle.main.infoDictionary ?? [:]
         current = (info["CFBundleShortVersionString"] as? String).flatMap { Version($0) }
         bundleID = Bundle.main.bundleIdentifier
-        isAvailable =
+        let isAvailable =
             info["PRtyUpdates"] as? Bool == true && Update.isKey(UpdateKey.publicKey) && current != nil
             && bundleID != nil
+        self.isAvailable = isAvailable
         isAutomatic = UserDefaults.standard.object(forKey: Keys.automatic) as? Bool ?? true
+        canReplace = isAvailable && Updater.canReplace(Bundle.main.bundleURL)
     }
 
     /// The staging folder. `PRTY_HOME` moves it, for tests.
@@ -74,6 +96,10 @@ final class Updater {
     func start() {
         guard isAvailable, loop == nil, let current else { return }
         fetcher = Fetcher(version: current.description)
+        if case .notInstalled(let version)? = Updater.lastInstall(), version > current {
+            notInstalled = version
+            state = .notInstalled(version)
+        }
         // Nothing an earlier run left is trusted. An update found then is downloaded and checked again.
         try? FileManager.default.removeItem(at: Updater.folder)
         loop = Task { [weak self] in
@@ -81,7 +107,7 @@ final class Updater {
             var atLaunch = true
             while !Task.isCancelled {
                 guard let self else { return }
-                if isAutomatic, isDue(atLaunch: atLaunch) { await run() }
+                if isAutomatic, isDue(atLaunch: atLaunch) { await run(manual: false) }
                 atLaunch = false
                 // A Mac that slept past the time checks within the hour after it wakes.
                 try? await Task.sleep(for: .seconds(3600))
@@ -92,7 +118,67 @@ final class Updater {
     /// "Check for updates".
     func check() {
         guard isAvailable else { return }
-        Task { await run() }
+        Task { await run(manual: true) }
+    }
+
+    /// "Restart & Install": starts the helper in this app's bundle with plain paths and this app's pid, and
+    /// quits, which saves the list. Once PRty has quit, the helper swaps the apps and opens the new one, and
+    /// puts this one back if the new one doesn't start. Nothing from GitHub goes into the command.
+    func install() {
+        guard let ready = installable else { return }
+        let app = Bundle.main.bundleURL
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = [
+            Updater.helper(in: app).path, String(ProcessInfo.processInfo.processIdentifier), app.path, ready.app.path,
+        ]
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do { try process.run() } catch {
+            state = .failed("PRty could not start the install.")
+            return
+        }
+        NSApp.terminate(nil)
+    }
+
+    func dismissNote() { isNoteDismissed = true }
+
+    /// For `prty --pictures` and the tests: shows a state without looking for anything. Nil goes back to a build without updates.
+    func pretend(_ state: State?, canReplace: Bool = true) {
+        isAvailable = state != nil
+        self.state = state ?? .idle
+        self.canReplace = canReplace
+        if state == nil { isNoteDismissed = false }
+    }
+
+    /// The helper's log, next to the staging folder, so it outlives it.
+    nonisolated static var log: URL { folder.deletingLastPathComponent().appending(path: "install-update.log") }
+
+    /// How the last install ended, from the log's last line. Only its end is read, only from a plain file,
+    /// and it is only matched against a fixed form.
+    private nonisolated static func lastInstall() -> InstallResult? {
+        let kind = try? log.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        guard kind?.isRegularFile == true, kind?.isSymbolicLink == false,
+            let file = try? FileHandle(forReadingFrom: log)
+        else { return nil }
+        defer { try? file.close() }
+        guard let end = try? file.seekToEnd(),
+            (try? file.seek(toOffset: end - min(end, UInt64(InstallResult.largestTail)))) != nil,
+            let tail = try? file.read(upToCount: InstallResult.largestTail)
+        else { return nil }
+        return InstallResult(log: String(decoding: tail, as: UTF8.self))
+    }
+
+    /// The swap helper, sealed in the bundle's signature by `script/bundle.sh`.
+    private nonisolated static func helper(in app: URL) -> URL {
+        app.appending(path: "Contents/Resources/install-update.sh")
+    }
+
+    private nonisolated static func canReplace(_ app: URL) -> Bool {
+        let files = FileManager.default
+        return app.pathExtension == "app" && files.isWritableFile(atPath: app.deletingLastPathComponent().path)
+            && files.isWritableFile(atPath: app.path) && files.isReadableFile(atPath: helper(in: app).path)
     }
 
     private func isDue(atLaunch: Bool) -> Bool {
@@ -105,13 +191,15 @@ final class Updater {
         return false
     }
 
-    private func run() async {
+    private func run(manual: Bool) async {
         guard let current, let bundleID, let fetcher, !isRunning else { return }
         isRunning = true
         defer { isRunning = false }
-        // One that is ready stays ready, unless a newer one passes every check.
+        // One that is ready stays ready, unless a newer one passes every check. So does one that couldn't be
+        // installed, for the daily check.
         let ready = ready
-        if ready == nil { state = .checking }
+        let resting = ready.map { State.ready($0) } ?? (manual ? nil : notInstalled.map { State.notInstalled($0) })
+        if resting == nil { state = .checking }
         defaults.set(Date.now, forKey: Keys.checkedAt)
         let tag =
             defaults.string(forKey: Keys.etagFor) == current.description ? defaults.string(forKey: Keys.etag) : nil
@@ -119,9 +207,9 @@ final class Updater {
             let offer: Offer
             switch try await fetcher.latest(tag: tag) {
             case .unchanged, .none:
-                return upToDate(ready, etag: nil)
+                return upToDate(resting, etag: nil)
             case .release(let release, let etag):
-                guard let found = Update.offer(release, over: current) else { return upToDate(ready, etag: etag) }
+                guard let found = Update.offer(release, over: current) else { return upToDate(resting, etag: etag) }
                 offer = found
             }
             forgetETag()
@@ -130,9 +218,15 @@ final class Updater {
                 state = .ready(ready)
                 return
             }
-            state = .downloading(offer.version)
-            state = .ready(
-                try await fetcher.stage(offer, publicKey: UpdateKey.publicKey, bundleID: bundleID, current: current))
+            if !manual, let notInstalled, offer.version <= notInstalled {
+                state = .notInstalled(notInstalled)
+                return
+            }
+            notInstalled = nil
+            moves { state = .downloading(offer.version) }
+            let staged = try await fetcher.stage(
+                offer, publicKey: UpdateKey.publicKey, bundleID: bundleID, current: current)
+            moves { state = .ready(staged) }
         } catch {
             let reason: String
             switch error {
@@ -141,18 +235,18 @@ final class Updater {
                 reason = "A download was sent somewhere PRty does not download from."
             default: reason = "Could not reach GitHub."
             }
-            state = ready.map { .ready($0) } ?? .failed(reason)
+            state = resting ?? .failed(reason)
         }
     }
 
     /// Nothing newer. A 304 or a 404 keeps the saved ETag as it is; a 404 is what a private repository says.
-    private func upToDate(_ ready: Ready?, etag: String?) {
+    private func upToDate(_ resting: State?, etag: String?) {
         defaults.removeObject(forKey: Keys.found)
         if let etag, let current {
             defaults.set(etag, forKey: Keys.etag)
             defaults.set(current.description, forKey: Keys.etagFor)
         }
-        state = ready.map { .ready($0) } ?? .upToDate
+        state = resting ?? .upToDate
     }
 
     private func forgetETag() {

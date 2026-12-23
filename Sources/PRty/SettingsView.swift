@@ -119,6 +119,7 @@ struct SettingsPage: View {
                 if model.isSignedOut { Button("Sign in to GitHub") { model.turn(to: .list) }.look(PushStyle()) }
             }
             .padding(.horizontal, 16).padding(.vertical, 9)
+            if Updater.shared.isAvailable { UpdateSettings() }
         }
         // All of it is about the notch. Without one the menu bar shows the count, and the choices stay for a screen that has one.
         if model.hasNotch {

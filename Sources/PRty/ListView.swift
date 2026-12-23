@@ -148,14 +148,24 @@ private struct ListPage: View {
                 banner(text) { Button("Choose terminal") { model.turn(to: .settings) }.look(PushStyle()) }
             } else if let text = bannerText {
                 banner(text) { if case .limited = model.trouble {} else { checkNow } }
+            } else if let update = Updater.shared.noted {
+                // Trouble comes first: there is one note at a time.
+                banner("PRty \(update.version) is ready.") {
+                    HStack(spacing: 8) {
+                        InstallButton(version: update.version.description)
+                        DismissUpdateButton(model: model)
+                    }
+                }
+                .transition(Soft.drop)
             } else {
                 Color.clear.frame(height: 0)
             }
         }
+        .clipped()
         .onGeometryChange(for: CGFloat.self) {
             $0.size.height
-        } action: {
-            bannerHeight = $0
+        } action: { new in
+            withAnimation(model.motion?.animation) { bannerHeight = new }
         }
         ScrollViewReader { scroll in
             ScrollView {
