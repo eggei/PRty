@@ -375,6 +375,9 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
     }
 
     private func updatePanel() {
+        // Nil follows the system.
+        let appearance = model.theme.appearance
+        if panel.appearance != appearance { panel.appearance = appearance }
         guard model.isOpen else {
             if panel.isVisible {
                 closedAt = .now

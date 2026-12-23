@@ -18,6 +18,10 @@ struct Theme {
     var photo: Color
     /// The shadow at an end of the list where it goes on.
     var cue: Color
+    /// What an empty field says.
+    var hint = Color(nsColor: .placeholderTextColor)
+    /// The Quit button, and under the pointer.
+    var quit = Color(hex: 0xc4302b), quitOver = Color(hex: 0xa82722)
 
     static let light = Theme(
         ink: black, muted: Color(hex: 0x555555), line: Color(hex: 0xe3e8e8), background: .white,
@@ -45,6 +49,66 @@ struct Theme {
         news: Color(hex: 0xff9a63), ownNews: Color(hex: 0x3fd0df),
         pick: Color(hex: 0x4fcbdb), onPick: Color(hex: 0x0b2427), glow: (0.34, 0.14), focus: .white,
         photo: .white.opacity(0.1), cue: .white.opacity(0.13))
+    /// Low contrast, for tired eyes and dim rooms: less far apart, but every word still has the 4.5:1 of WCAG AA.
+    static let softLight = Theme(
+        ink: Color(hex: 0x3a4242), muted: Color(hex: 0x535c5c), line: Color(hex: 0xd3d9d9),
+        background: Color(hex: 0xeaeded),
+        selected: Color(hex: 0xdbe1e1),
+        key: black.opacity(0.06), keyLine: Color(hex: 0x7f8989), good: Color(hex: 0x23603a), bad: Color(hex: 0x9c3a34),
+        rail: Color(hex: 0xbcc6c6), dash: Color(hex: 0x9ca6a6),
+        on: green, off: Color(hex: 0x7f8989), bone: Color(hex: 0xd9dfdf), ring: black.opacity(0.1),
+        button: Color(hex: 0xdbe1e1), note: Color(hex: 0xe2e7e7),
+        goodNews: Color(hex: 0x22573a), badNews: Color(hex: 0x8b332d), goodTint: Color(hex: 0xcfdfd4),
+        badTint: Color(hex: 0xe6d3d0), calmTint: Color(hex: 0xd3dbdb), calm: Color(hex: 0x4a5353),
+        track: Color(hex: 0xdbe1e1), thumb: Color(hex: 0xf3f5f5), hover: Color(hex: 0xcdd5d5),
+        news: Color(hex: 0x8f431b), ownNews: Color(hex: 0x1b5f67),
+        pick: Color(hex: 0x1f747e), onPick: .white, glow: (0.24, 0.10), focus: Color(hex: 0x4a5353),
+        photo: .black.opacity(0.08), cue: black.opacity(0.10))
+    /// The same on dark gray.
+    static let softDark = Theme(
+        ink: Color(hex: 0xc9cfcf), muted: Color(hex: 0xa0a8a8), line: Color(hex: 0x363c3c),
+        background: Color(hex: 0x262b2b),
+        selected: Color(hex: 0x343a3a),
+        key: .white.opacity(0.07), keyLine: Color(hex: 0x6c7676), good: Color(hex: 0x7fb592), bad: Color(hex: 0xdc9089),
+        rail: Color(hex: 0x4b5454), dash: Color(hex: 0x6c7676),
+        on: green, off: Color(hex: 0x6c7676), bone: Color(hex: 0x343a3a), ring: Color(hex: 0x404747),
+        button: Color(hex: 0x343a3a), note: Color(hex: 0x2c3232),
+        goodNews: Color(hex: 0x9accab), badNews: Color(hex: 0xe5aaa4), goodTint: Color(hex: 0x30443a),
+        badTint: Color(hex: 0x4a3735), calmTint: Color(hex: 0x414949), calm: Color(hex: 0xc9cfcf),
+        track: Color(hex: 0x1f2424), thumb: Color(hex: 0x414949), hover: Color(hex: 0x404747),
+        news: Color(hex: 0xe0a07c), ownNews: Color(hex: 0x7fc0c8),
+        pick: Color(hex: 0x6fb6c0), onPick: Color(hex: 0x1c2a2c), glow: (0.24, 0.10), focus: Color(hex: 0xc9cfcf),
+        photo: .white.opacity(0.08), cue: .white.opacity(0.10))
+    /// High contrast: every word has the 7:1 of WCAG AAA. What is good is blue, not green, because red and green look alike to many people.
+    static let strongLight = Theme(
+        ink: .black, muted: Color(hex: 0x333333), line: Color(hex: 0x6f7878), background: .white,
+        selected: Color(hex: 0xd3dcdc),
+        key: black.opacity(0.08), keyLine: Color(hex: 0x4a5353), good: Color(hex: 0x003e91), bad: Color(hex: 0x830e09),
+        rail: Color(hex: 0x6f7878), dash: Color(hex: 0x5a6363),
+        on: Color(hex: 0x004fb8), off: Color(hex: 0x5a6363), bone: Color(hex: 0xd3dcdc), ring: .black,
+        button: Color(hex: 0xdfe6e6), note: Color(hex: 0xeef2f2),
+        goodNews: Color(hex: 0x00357d), badNews: Color(hex: 0x7d0b07), goodTint: Color(hex: 0xdbe7fa),
+        badTint: Color(hex: 0xfae0dd), calmTint: Color(hex: 0xdfe6e6), calm: Color(hex: 0x1f2424),
+        track: Color(hex: 0xd3dcdc), thumb: .white, hover: Color(hex: 0xc6d0d0),
+        news: Color(hex: 0x6e2800), ownNews: Color(hex: 0x00444c),
+        pick: Color(hex: 0x004f58), onPick: .white, glow: (0.30, 0.13), focus: .black,
+        photo: .black.opacity(0.5), cue: black.opacity(0.3),
+        hint: Color(hex: 0x333333), quit: Color(hex: 0x9b1c17), quitOver: Color(hex: 0x7f130f))
+    /// The same on black.
+    static let strongDark = Theme(
+        ink: .white, muted: Color(hex: 0xdcdcdc), line: Color(hex: 0x7f8989), background: .black,
+        selected: Color(hex: 0x343a3a),
+        key: .white.opacity(0.16), keyLine: Color(hex: 0xa3adad), good: Color(hex: 0xa9ceff), bad: Color(hex: 0xffbab4),
+        rail: Color(hex: 0x7f8989), dash: Color(hex: 0xa3adad),
+        on: Color(hex: 0x2f7de0), off: Color(hex: 0x7f8989), bone: Color(hex: 0x343a3a), ring: .white,
+        button: Color(hex: 0x2f3535), note: Color(hex: 0x1b1f1f),
+        goodNews: Color(hex: 0xb5d5ff), badNews: Color(hex: 0xffc2bd), goodTint: Color(hex: 0x12305a),
+        badTint: Color(hex: 0x561c18), calmTint: Color(hex: 0x3a4141), calm: .white,
+        track: Color(hex: 0x1f2424), thumb: Color(hex: 0x4a5353), hover: Color(hex: 0x434a4a),
+        news: Color(hex: 0xffbe99), ownNews: Color(hex: 0x7fe6f1),
+        pick: Color(hex: 0x6fe0ee), onPick: .black, glow: (0.34, 0.14), focus: .white,
+        photo: .white.opacity(0.5), cue: .white.opacity(0.3),
+        hint: Color(hex: 0xdcdcdc), quit: Color(hex: 0x9b1c17), quitOver: Color(hex: 0x7f130f))
 
     /// For the rows of Mine.
     var own: Theme {
@@ -62,8 +126,50 @@ struct Theme {
 
     static let orange = Color(nsColor: Logo.orange), teal = Color(nsColor: Logo.teal),
         black = Color(nsColor: Logo.black)
-    static let red = Color(hex: 0xc4302b), redOver = Color(hex: 0xa82722)
     private static let green = Color(hex: 0x2f9e54)
+}
+
+/// The theme you chose in Settings. The raw values are what is saved.
+enum ThemeChoice: String, CaseIterable {
+    case system, light, dark, softLight, softDark, strongLight, strongDark
+
+    static let themes = allCases.filter { $0 != .system }
+
+    var name: String {
+        switch self {
+        case .system: "Follow system"
+        case .light: "Light"
+        case .dark: "Dark"
+        case .softLight: "Low contrast light"
+        case .softDark: "Low contrast dark"
+        case .strongLight: "High contrast light"
+        case .strongDark: "High contrast dark"
+        }
+    }
+
+    /// Nil follows the system.
+    var isDark: Bool? {
+        switch self {
+        case .system: nil
+        case .light, .softLight, .strongLight: false
+        case .dark, .softDark, .strongDark: true
+        }
+    }
+
+    /// For what macOS draws: menus, the cursor and the selection in a text.
+    var appearance: NSAppearance? { isDark.flatMap { NSAppearance(named: $0 ? .darkAqua : .aqua) } }
+
+    func theme(systemIsDark: Bool) -> Theme {
+        switch self {
+        case .system: systemIsDark ? .dark : .light
+        case .light: .light
+        case .dark: .dark
+        case .softLight: .softLight
+        case .softDark: .softDark
+        case .strongLight: .strongLight
+        case .strongDark: .strongDark
+        }
+    }
 }
 
 extension EnvironmentValues {
@@ -153,12 +259,13 @@ struct QuitButton: View {
 
     private struct Style: ReachingStyle {
         let reach = Reach(y: 6)
+        @Environment(\.theme) private var theme
         @State private var isOver = false
 
         func makeBody(configuration: Configuration) -> some View {
             configuration.label.font(.system(size: 12, weight: .bold)).lineLimit(1).fixedSize().foregroundStyle(.white)
                 .padding(.horizontal, 11).frame(height: 28).background(
-                    isOver ? Theme.redOver : Theme.red, in: .rect(cornerRadius: 7)
+                    isOver ? theme.quitOver : theme.quit, in: .rect(cornerRadius: 7)
                 )
                 .modifier(Press(isPressed: configuration.isPressed)).reaches(reach).onHover { isOver = $0 }
         }

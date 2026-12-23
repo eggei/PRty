@@ -86,6 +86,18 @@ struct SettingsPage: View {
             .padding(.horizontal, 16).padding(.vertical, 9)
             shortcut.padding(.horizontal, 16).padding(.vertical, 9)
             HStack(spacing: 16) {
+                name("Theme", model.theme == .system ? "Light or dark, like your Mac." : nil).frame(
+                    maxWidth: .infinity, alignment: .leading)
+                choice("Theme", model.theme.name) {
+                    Picker("Theme", selection: $model.theme) {
+                        Text(ThemeChoice.system.name).tag(ThemeChoice.system)
+                        Divider()
+                        ForEach(ThemeChoice.themes, id: \.self) { Text($0.name) }
+                    }.pickerStyle(.inline).labelsHidden()
+                }
+            }
+            .padding(.horizontal, 16).padding(.vertical, 9)
+            HStack(spacing: 16) {
                 name("Check GitHub every", "Slower while GitHub’s limit runs low.").frame(
                     maxWidth: .infinity, alignment: .leading)
                 choice("Check GitHub every", model.interval.name) {
@@ -214,7 +226,8 @@ struct SettingsPage: View {
                 "Opens a new issue on GitHub, filled in. You check it and send it there. Others can read it, so report a security problem on the Security tab instead."
             )
             TextField(
-                "Feedback", text: $model.feedback, prompt: Text("What happened, or what is missing?"), axis: .vertical
+                "Feedback", text: $model.feedback,
+                prompt: Text("What happened, or what is missing?").foregroundStyle(theme.hint), axis: .vertical
             ).textFieldStyle(.plain).labelsHidden()
                 .focused($isWriting).onSubmit { model.sendFeedback() }
                 .lineLimit(2...8).font(.system(size: 12)).padding(.horizontal, 9).padding(.vertical, 7)
@@ -371,7 +384,8 @@ struct SettingsPage: View {
     }
 
     private func field(_ title: String, text: Binding<String>, hint: String) -> some View {
-        TextField(title, text: text, prompt: Text(hint)).textFieldStyle(.plain).labelsHidden().autocorrectionDisabled()
+        TextField(title, text: text, prompt: Text(hint).foregroundStyle(theme.hint)).textFieldStyle(.plain)
+            .labelsHidden().autocorrectionDisabled()
             .font(.system(size: 12, design: .monospaced)).padding(.horizontal, 9).frame(height: 28)
             .background(theme.button, in: .rect(cornerRadius: 7)).overlay {
                 RoundedRectangle(cornerRadius: 7).strokeBorder(theme.keyLine, lineWidth: 1.5)

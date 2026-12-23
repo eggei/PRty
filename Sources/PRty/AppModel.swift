@@ -85,6 +85,7 @@ final class AppModel {
     var chatCommand: String { didSet { defaults.set(chatCommand, forKey: "chatCommand") } }
     private(set) var terminal: TerminalChoice { didSet { defaults.set(terminal.saved, forKey: "terminal") } }
     var ownTerminal: String { didSet { defaults.set(ownTerminal, forKey: "ownTerminal") } }
+    var theme: ThemeChoice { didSet { defaults.set(theme.rawValue, forKey: "theme") } }
     var nap: Nap { didSet { defaults.set(nap.rawValue, forKey: "nap") } }
     /// How long your merged PRs stay on Mine.
     var mergedFor: MergedFor {
@@ -157,6 +158,7 @@ final class AppModel {
         chatCommand = defaults.string(forKey: "chatCommand") ?? ChatCommand.standard
         terminal = TerminalChoice(defaults.string(forKey: "terminal"))
         ownTerminal = defaults.string(forKey: "ownTerminal") ?? ""
+        theme = defaults.string(forKey: "theme").flatMap(ThemeChoice.init) ?? .system
         nap = Nap(rawValue: defaults.integer(forKey: "nap")) ?? .day
         mergedFor = (defaults.object(forKey: "mergedFor") as? Int).flatMap(MergedFor.init) ?? .standard
         interval = Interval(rawValue: defaults.integer(forKey: "interval")) ?? .standard

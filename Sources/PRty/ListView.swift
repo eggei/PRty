@@ -14,14 +14,15 @@ struct PanelView: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let theme = scheme == .dark ? Theme.dark : Theme.light
+        let isDark = model.theme.isDark ?? (scheme == .dark)
+        let theme = model.theme.theme(systemIsDark: isDark)
         VStack(spacing: 0) {
             switch model.page {
             case .list: ListPage(model: model, maxHeight: maxHeight).transition(.identity)
             case .settings: SettingsPage(model: model, maxHeight: maxHeight).transition(.identity)
             }
         }
-        .environment(\.theme, theme)
+        .environment(\.theme, theme).environment(\.colorScheme, isDark ? .dark : .light)
         .font(.system(size: 13)).foregroundStyle(theme.ink)
         .frame(width: PanelView.width).fixedSize(horizontal: false, vertical: true)
         .background { Sheet(drawn: drawn).fill(theme.background) }
