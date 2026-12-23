@@ -277,12 +277,27 @@ To open, chat about, snooze, clear or copy several PRs at once.
 From top to bottom:
 
 - **Feedback**, see below.
-- **General**: open at login; the shortcut that opens the list; how often to check GitHub; how long a snooze lasts; how long merged PRs show; the GitHub account.
+- **General**: open at login; the shortcut that opens the list; the theme; how often to check GitHub; how long a snooze lasts; how long merged PRs show; the GitHub account.
 - **Indicator**, on a Mac with a notch: show the count at the notch, glow when something new arrives, and a button that shows the glow for 7 seconds, to see it without waiting for news. A Mac without a notch leaves these out, and they stay as they were for a screen with one.
 - **Chat**: the chat command, the terminal, and the checkouts.
 - **Keyboard shortcuts**: every key of the list, folded. A click opens the section and scrolls to it. It is folded again the next time you open Settings.
 
 On a small screen it scrolls.
+
+### Theme
+
+**Follow system**, the default, is Light or Dark, like the Mac. Or one of six, whatever the Mac does:
+
+| Theme | What it is for |
+| --- | --- |
+| Light, Dark | The two looks of PRty |
+| Low contrast light, Low contrast dark | Tired eyes and dim rooms: grays closer together. Words still have at least 4.5:1 (WCAG AA) |
+| High contrast light, High contrast dark | Easier to see: words have at least 7:1 (WCAG AAA), with stronger lines and edges. What is good is blue instead of green, because red and green look alike to many people |
+
+- A choice shows at once, also in the menus of the list.
+- The orange and teal of the tabs' counts and dots are the same in every theme.
+- The indicator does not change: it belongs to the notch or the menu bar.
+- The tests measure the contrast of every theme.
 
 ### Feedback
 

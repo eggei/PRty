@@ -144,6 +144,7 @@ extension AppModel {
     fileprivate func menu(of row: Row) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
+        menu.appearance = theme.appearance
         let rows = rows(for: row)
         for action in menuActions(on: row) {
             if action == .copyLink || action == .select || action == .unselect { menu.addItem(.separator()) }

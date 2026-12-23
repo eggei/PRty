@@ -166,6 +166,24 @@ enum Pictures {
                 $0.atNotch = true
             }
         }
+        for theme in ThemeChoice.themes where theme != .light && theme != .dark {
+            // On the other wall, as on a Mac that is not in the mode of the theme.
+            let dark = theme.isDark == false
+            try panel("theme-\(theme)-list", dark: dark) {
+                $0.theme = theme
+                $0.pretend(selecting: [Key("acme/web", 497), Key("acme/web", 496)])
+                $0.selected = .row(Key("acme/web", 495))
+            }
+            try panel("theme-\(theme)-mine", dark: dark) {
+                $0.theme = theme
+                $0.show(.mine)
+                $0.toggleDone()
+            }
+            try panel("theme-\(theme)-settings", dark: dark) {
+                $0.theme = theme
+                $0.page = .settings
+            }
+        }
         try panel("settings-recording") {
             $0.page = .settings
             $0.pretend(recording: .waiting)
@@ -197,6 +215,12 @@ enum Pictures {
             $0.page = .settings
             $0.use(.own)
         }
+        try panel("settings-own-terminal-strong") {
+            $0.page = .settings
+            $0.theme = .strongLight
+            $0.chatCommand = ""
+            $0.use(.own)
+        }
         try panel("settings-no-notch") {
             $0.page = .settings
             $0.hasNotch = false
@@ -219,6 +243,13 @@ enum Pictures {
                     to: folder.appending(path: name + ".png"))
             }
         }
+        for theme in ThemeChoice.themes {
+            empty.theme = theme
+            try draw(
+                PanelView(model: empty, maxHeight: 1000).padding(24), width: width, dark: theme.isDark == false,
+                to: folder.appending(path: "theme-\(theme)-empty.png"))
+        }
+        empty.theme = .system
         empty.toggleKeys()
         try draw(
             PanelView(model: empty, maxHeight: 1000).padding(24), width: width,
