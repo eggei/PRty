@@ -31,7 +31,9 @@ prove nothing.
    ```
 4. **It contacts only GitHub, and has no analytics.** The API is `api.github.com`, and profile
    pictures come from `*.githubusercontent.com`. A redirect for a picture is followed only to there,
-   and pictures stay in memory. Your browser and `claude` make their own connections.
+   and pictures stay in memory. A release of PRty also downloads newer releases of itself from
+   `github.com` and `*.githubusercontent.com`, without the token, and keeps only what is signed with
+   PRty's own key. Your browser and `claude` make their own connections.
 5. **No third-party packages.**
 6. **It never watches your typing in other apps,** and never asks for Accessibility, Input Monitoring,
    Screen Recording or Full Disk Access.
