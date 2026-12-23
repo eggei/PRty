@@ -56,13 +56,13 @@ struct Avatar: View {
             if let image = Avatars.shared.image(login, at: url) {
                 Image(nsImage: image).resizable().interpolation(.high)
             } else {
-                Text(initials).font(.system(size: 11, weight: .bold)).foregroundStyle(.white).frame(
+                Text(initials).font(.system(size: 11.pt, weight: .bold)).foregroundStyle(.white).frame(
                     maxWidth: .infinity, maxHeight: .infinity
                 )
                 .background(Avatar.colors[login.unicodeScalars.reduce(0) { $0 + Int($1.value) } % Avatar.colors.count])
             }
         }
-        .frame(width: 24, height: 24).clipShape(.circle).overlay { Circle().strokeBorder(theme.photo) }
+        .frame(width: 24.pt, height: 24.pt).clipShape(.circle).overlay { Circle().strokeBorder(theme.photo) }
         .accessibilityHidden(true)
     }
 }

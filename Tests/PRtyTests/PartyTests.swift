@@ -41,7 +41,7 @@ import Testing
         }
     }
 
-    @Test func thePicturesOfAllFramesAreThere() {
+    @MainActor @Test func thePicturesOfAllFramesAreThere() {
         for raccoon in Raccoon.allCases {
             for isDark in [false, true] {
                 for frame in 0..<raccoon.dance.frames {

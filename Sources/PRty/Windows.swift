@@ -11,7 +11,9 @@ private struct Pill: View {
         PillView(indicator: model.indicator, height: notch.height).padding(.trailing, notch.width)
             .background(.black, in: UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(model.summary)
+            .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(
+                model.spokenSummary
+            )
             .accessibilityAction { model.toggle() }
     }
 }
@@ -34,6 +36,8 @@ private class OverlayPanel: NSPanel {
 
 private final class KeyPanel: OverlayPanel {
     override var canBecomeKey: Bool { true }
+    /// Without a title bar it would be a window of an unknown kind, which VoiceOver passes over.
+    override func accessibilitySubrole() -> NSAccessibility.Subrole? { .standardWindow }
 }
 
 /// The shadow behind the list: a close one, one that lifts it, and a wide, soft one. macOS would draw its own around the window, which is taller than the list while that moves.
@@ -72,7 +76,7 @@ private final class ShadeView: NSView {
         let m = ShadeView.margin
         let list = CGRect(x: m, y: bounds.height - m - height, width: bounds.width - 2 * m, height: height)
         guard list.width > 28, list.height > 28 else { return }
-        let path = CGPath(roundedRect: list, cornerWidth: 14, cornerHeight: 14, transform: nil)
+        let path = CGPath(roundedRect: list, cornerWidth: 14.pt, cornerHeight: 14.pt, transform: nil)
         let around = CGMutablePath()
         around.addRect(bounds)
         around.addPath(path)
@@ -189,6 +193,11 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
     private var hang: Hang?
     private var closedAt = Date.distantPast
     private var monitors: [Any] = []
+    private let voice = Voice()
+    /// The app that was in front before the list, while VoiceOver is on. It comes back when the list closes.
+    private var before: NSRunningApplication?
+    /// The app is just coming to the front, which can take the keys from the list for a moment.
+    private var isComing = false
 
     private struct Notch: Equatable {
         var frame: CGRect
@@ -208,6 +217,10 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
         self.model = model
         super.init()
         model.window = self
+        model.voice = { [weak self] text, isOpening in
+            guard let self else { return }
+            voice.say(text, from: panel, isOpening: isOpening)
+        }
         panel.delegate = self
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -219,6 +232,8 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
         // Clicks go through it.
         shade.ignoresMouseEvents = true
         shade.contentView = ShadeView()
+        // Only light and shade: nothing for VoiceOver.
+        for window in [shade, glow, last] { window.setAccessibilityElement(false) }
 
         NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
@@ -228,10 +243,18 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
                 self?.update()
             }
         }
+        // The menus in Settings, which SwiftUI makes.
+        NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
+        ) { note in
+            nonisolated(unsafe) let menu = note.object as? NSMenu
+            MainActor.assumeIsolated { if let menu { MenuArea.enlarge(menu) } }
+        }
         // Clicks in other apps close the list, unless it is pinned. Keys belong to the list while it is open.
         monitors = [
             NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-                self?.model.close()
+                guard let model = self?.model, model.isOpen, !ScreenKeyboard.isUnderPointer else { return }
+                model.close(forAnotherApp: true)
             },
             NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
                 guard let self, event.window === panel else { return event }
@@ -350,7 +373,7 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
             string: indicator.mark.map { "\u{200A}\($0)" } ?? "",
             attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .bold)])
         button.alphaValue = indicator.isDim ? Indicator.dimmed : 1
-        button.setAccessibilityLabel(model.summary)
+        button.setAccessibilityLabel(model.spokenSummary)
         button.toolTip = model.summary
         // Pressed all day, it would say nothing.
         let isOpen = model.isOpen && !model.isPinned
@@ -384,6 +407,7 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
                 farewell = Motion.isOff ? nil : Farewell(of: panel, shade: shade, in: last)
                 panel.orderOut(nil)
                 panel.contentView = nil
+                goBack()
                 if let farewell { farewell.leave() } else { shade.orderOut(nil) }
                 grip = nil
                 isRoomy = false
@@ -491,13 +515,13 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
         let hang = Hang(under: anchor, isAtNotch: shape != nil, width: PanelView.width, on: screen).keeping(hang)
         let top = anchor.minY - 8
         self.hang = hang
-        return (CGPoint(x: hang.x, y: top), max(300, top - screen.minY - 24))
+        return (CGPoint(x: hang.x, y: top), max(300.pt, top - screen.minY - 24))
     }
 
     private func spot(_ corner: CGPoint) -> Spot {
         // The menu bar can hide itself, the notch cannot.
         Spot(
-            corner, width: PanelView.width,
+            corner, width: PanelView.width, scale: Scale.shared.size.factor,
             on: NSScreen.screens.map { screen in
                 var free = screen.visibleFrame
                 free.size.height = min(free.maxY, screen.frame.maxY - screen.safeAreaInsets.top) - free.minY
@@ -525,8 +549,38 @@ final class Windows: NSObject, NSWindowDelegate, ListWindow {
         if model.isPinned { model.write() }
     }
 
-    func windowDidBecomeKey(_ notification: Notification) { model.look() }
-    func windowDidResignKey(_ notification: Notification) { model.lookAway() }
+    func windowDidBecomeKey(_ notification: Notification) {
+        comeToFront()
+        model.look()
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        guard isComing else { return model.lookAway() }
+        // Only for a moment, or for good?
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            if let self, !panel.isKeyWindow { model.lookAway() }
+        }
+    }
+
+    // MARK: VoiceOver
+
+    /// VoiceOver only follows the app in front, and the list opens over the app you work in. So while VoiceOver is on,
+    /// PRty comes to the front with it.
+    private func comeToFront() {
+        guard model.hasVoiceOver, !NSApp.isActive else { return }
+        before = NSWorkspace.shared.frontmostApplication
+        isComing = true
+        NSApp.activate()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.isComing = false }
+    }
+
+    /// Back to the app you were in, unless you went to another one yourself.
+    private func goBack() {
+        defer { before = nil }
+        guard let before, NSApp.isActive, !model.isLeaving else { return }
+        NSApp.yieldActivation(to: before)
+        before.activate()
+    }
 }
 
 private func + (level: NSWindow.Level, by: Int) -> NSWindow.Level { NSWindow.Level(rawValue: level.rawValue + by) }

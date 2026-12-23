@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import PRtyCore
 
 /// A key with modifiers that works in any app.
 struct Shortcut: Codable, Equatable {
@@ -9,6 +10,9 @@ struct Shortcut: Codable, Equatable {
     var name: String
 
     static let standard = Shortcut(
+        code: UInt16(kVK_ANSI_P), flags: NSEvent.ModifierFlags([.control, .shift, .command]).rawValue, name: "P")
+    /// The one before. VoiceOver takes every key with ⌃⌥ for itself, so nobody new gets it.
+    static let old = Shortcut(
         code: UInt16(kVK_ANSI_P), flags: NSEvent.ModifierFlags([.control, .option, .command]).rawValue, name: "P")
     static let modifiers: NSEvent.ModifierFlags = [.control, .option, .shift, .command]
 
@@ -48,15 +52,35 @@ struct Shortcut: Codable, Equatable {
         self.name = name
     }
 
+    /// VoiceOver takes these keys for itself while it is on.
+    var isForVoiceOver: Bool { self.set.isSuperset(of: [.control, .option]) }
+
     /// Why these keys cannot be used, or nil.
-    var problem: String? {
+    var problem: Problem? {
         let keys = keys.joined()
-        if self.keys.count < 3 || !(set.contains(.control) || set.contains(.command)) {
-            return "Apps use **\(keys)** themselves. Add ⌃ or ⌥."
+        let spoken = Spoken.keys(self.keys)
+        if isForVoiceOver {
+            return Problem(
+                text: "VoiceOver uses **⌃⌥** itself. Leave one of them out.",
+                spoken: "VoiceOver already uses these keys. Try other ones.")
         }
-        if isTakenByMac { return "macOS uses **\(keys)** itself. Try other keys." }
+        if self.keys.count < 3 || !(set.contains(.control) || set.contains(.command)) {
+            // Never one that would make it ⌃⌥.
+            let (more, said) = set.contains(.command) ? ("⌃ or ⌥", "Control or Option") : ("⌘", "Command")
+            return Problem(
+                text: "Apps use **\(keys)** themselves. Add \(more).",
+                spoken: "Other apps use \(spoken). Add \(said).")
+        }
+        if isTakenByMac {
+            return Problem(
+                text: "macOS uses **\(keys)** itself. Try other keys.",
+                spoken: "Your Mac already uses these keys. Try other ones.")
+        }
         return nil
     }
+
+    /// In Settings, and for VoiceOver.
+    struct Problem: Equatable { var text: String, spoken: String }
 
     private var isTakenByMac: Bool {
         var list: Unmanaged<CFArray>?

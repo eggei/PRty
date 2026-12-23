@@ -1,4 +1,3 @@
-import Accessibility
 import AppKit
 import Network
 import Observation
@@ -85,6 +84,15 @@ final class AppModel {
     var chatCommand: String { didSet { defaults.set(chatCommand, forKey: "chatCommand") } }
     private(set) var terminal: TerminalChoice { didSet { defaults.set(terminal.saved, forKey: "terminal") } }
     var ownTerminal: String { didSet { defaults.set(ownTerminal, forKey: "ownTerminal") } }
+    /// Everything the list and Settings show grows with it.
+    var textSize: TextSize {
+        didSet {
+            defaults.set(textSize.rawValue, forKey: "textSize")
+            Scale.shared.size = textSize
+        }
+    }
+    /// VoiceOver is on, so what happens is also said.
+    var hasVoiceOver = false
     var theme: ThemeChoice { didSet { defaults.set(theme.rawValue, forKey: "theme") } }
     var nap: Nap { didSet { defaults.set(nap.rawValue, forKey: "nap") } }
     /// How long your merged PRs stay on Mine.
@@ -144,6 +152,15 @@ final class AppModel {
     @ObservationIgnored var corner: CGPoint?
     @ObservationIgnored weak var window: (any ListWindow)?
     @ObservationIgnored private let network = NWPathMonitor()
+    @ObservationIgnored private var voiceOver: NSKeyValueObservation?
+    /// Says a line to someone who uses VoiceOver. True for the one the list opens with.
+    @ObservationIgnored var voice: (String, Bool) -> Void = { _, _ in }
+    /// The list closed because another app comes to the front: a browser, a terminal, or what you clicked.
+    @ObservationIgnored private(set) var isLeaving = false
+    /// How much was new at the last check.
+    @ObservationIgnored private var found = 0
+    /// The check that runs is one you asked for.
+    @ObservationIgnored private var isAnswering = false
     /// Registers the shortcut, or nothing while new keys are recorded.
     @ObservationIgnored var useShortcut: (Shortcut?) -> Bool = { _ in true }
     /// Opens a link in the browser. False when it is not a page on GitHub, and nothing opened.
@@ -154,13 +171,12 @@ final class AppModel {
         self.defaults = defaults
         atNotch = defaults.object(forKey: "atNotch") as? Bool ?? false
         glows = defaults.object(forKey: "glows") as? Bool ?? true
-        shortcut =
-            defaults.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
-            ?? .standard
+        shortcut = AppModel.shortcut(in: defaults, isNew: saved.checkedAt == nil)
         chatCommand = defaults.string(forKey: "chatCommand") ?? ChatCommand.standard
         terminal = TerminalChoice(defaults.string(forKey: "terminal"))
         ownTerminal = defaults.string(forKey: "ownTerminal") ?? ""
         theme = defaults.string(forKey: "theme").flatMap(ThemeChoice.init) ?? .system
+        textSize = TextSize(rawValue: defaults.integer(forKey: "textSize")) ?? .standard
         nap = Nap(rawValue: defaults.integer(forKey: "nap")) ?? .day
         mergedFor = (defaults.object(forKey: "mergedFor") as? Int).flatMap(MergedFor.init) ?? .standard
         interval = Interval(rawValue: defaults.integer(forKey: "interval")) ?? .standard
@@ -173,6 +189,18 @@ final class AppModel {
         if let login {
             board = Board(saved.snapshot, memory: saved.memory, me: login, mergedSince: mergedFor.since(.now))
         }
+        Scale.shared.size = textSize
+    }
+
+    /// The keys you chose. Who used PRty before ⌃⇧⌘P keeps ⌃⌥⌘P, and either is saved, so it never changes by itself.
+    private static func shortcut(in defaults: UserDefaults, isNew: Bool) -> Shortcut {
+        if let saved = defaults.data(forKey: "shortcut").flatMap({ try? JSONDecoder().decode(Shortcut.self, from: $0) })
+        {
+            return saved
+        }
+        let first = isNew && !defaults.bool(forKey: "askedForLogin") ? Shortcut.standard : .old
+        defaults.set(try? JSONEncoder().encode(first), forKey: "shortcut")
+        return first
     }
 
     // MARK: What the windows ask
@@ -198,11 +226,77 @@ final class AppModel {
     var summary: String {
         if trouble == .noCLI { return "PRty: GitHub CLI is missing" }
         if isSignedOut { return "PRty: GitHub CLI is signed out" }
+        if isFirstCheck { return trouble == nil ? "Checking GitHub…" : "Can’t reach GitHub" }
         let parts = [
             board.waiting.isEmpty ? nil : "\(board.waiting.count) waiting on you",
             board.news.isEmpty ? nil : "\(board.news.count) of your PRs with news",
         ].compactMap { $0 }
         return parts.isEmpty ? "Nothing waiting on you" : parts.joined(separator: ", ")
+    }
+
+    // MARK: What VoiceOver says
+
+    /// The count, at the notch or in the menu bar.
+    var spokenSummary: String {
+        // Read again after every check, so an old list tells its age of now.
+        _ = isChecking
+        if let trouble, isSignedOut || isFirstCheck { return "PRty. \(spoken(trouble))" }
+        if isFirstCheck { return "PRty. Checking." }
+        let waits = board.count == 0 ? "Nothing waiting for you." : "\(board.count) waiting for you."
+        guard isStale, let checkedAt else { return "PRty. \(waits)" }
+        return "PRty. \(waits) \(Spoken.checked(Age(of: checkedAt, now: .now)))"
+    }
+
+    var spokenShortcut: String {
+        let keys = "Shortcut to open PRty. \(Spoken.keys(shortcut.keys))."
+        return shortcut.isForVoiceOver && hasVoiceOver
+            ? "\(keys) VoiceOver uses these keys itself, so they do nothing while it is on." : keys
+    }
+
+    /// Only while VoiceOver is on.
+    private func speak(_ lines: String?..., isOpening: Bool = false) {
+        guard hasVoiceOver else { return }
+        let text = lines.compactMap { $0 }.joined(separator: " ")
+        if !text.isEmpty { voice(text, isOpening) }
+    }
+
+    private func spoken(_ trouble: Trouble) -> String {
+        let old = checkedAt.map { " " + Spoken.old(Age(of: $0, now: .now)) } ?? ""
+        return switch trouble {
+        case .offline: "No connection.\(old)"
+        case .failed: "GitHub did not answer.\(old)"
+        case .limited: "GitHub asks PRty to wait a while.\(old)"
+        case .noCLI: "GitHub is not set up yet."
+        case .signedOut: "You are signed out of GitHub."
+        }
+    }
+
+    /// The row or the heading under the cursor.
+    private var spokenCursor: String? {
+        switch selected {
+        case .row: selectedRow?.spoken(on: tab, now: .now)
+        case .repository(let name): spokenHeading(name)
+        case nil: nil
+        }
+    }
+
+    private func spokenHeading(_ name: String) -> String? {
+        board.repositories(tab).first { $0.id == name }?.spoken(isFolded: isFolded(name))
+    }
+
+    /// What waits on this tab, and the row you are on.
+    private var spokenList: String {
+        if let chatTrouble { return chatTrouble }
+        if let trouble, isSignedOut || isFirstCheck { return spoken(trouble) }
+        if isFirstCheck { return "Checking." }
+        return [Spoken.waiting(board, on: tab), trouble.map(spoken), spokenCursor].compactMap { $0 }
+            .joined(separator: " ")
+    }
+
+    /// VoiceOver went to a row or a heading by itself, so the keys of the list are for that one.
+    func read(_ stop: Stop) {
+        guard selected != stop, stops.contains(stop) else { return }
+        (selected, isByKey) = (stop, true)
     }
 
     // MARK: Motion
@@ -225,6 +319,7 @@ final class AppModel {
     func turn(to new: Page) {
         isAtFeedback = false
         move { (page, showsKeyList) = (new, false) }
+        if isOpen { speak(new == .settings ? "Settings." : spokenList) }
     }
 
     /// To the text under Feedback in Settings, from anywhere in the app.
@@ -238,6 +333,10 @@ final class AppModel {
     // MARK: Checking
 
     func start() {
+        hasVoiceOver = NSWorkspace.shared.isVoiceOverEnabled
+        voiceOver = NSWorkspace.shared.observe(\.isVoiceOverEnabled) { [weak self] _, _ in
+            Task { @MainActor in self?.hasVoiceOver = NSWorkspace.shared.isVoiceOverEnabled }
+        }
         let center = NSWorkspace.shared.notificationCenter
         for (name, sleeps) in [
             (NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false),
@@ -268,6 +367,7 @@ final class AppModel {
     func refresh() {
         wantsAll = true
         check()
+        if isChecking { speak("Checking.") } else if let trouble { speak(spoken(trouble)) }
     }
 
     /// The app asks by itself: quiet PRs are read in turns.
@@ -279,12 +379,17 @@ final class AppModel {
         isChecking = true
         let all = wantsAll
         wantsAll = false
+        isAnswering = all
         Task {
+            let (wasFirst, old) = (isFirstCheck, trouble)
             var delay = interval.delay(isLow: isLow)
             do {
                 let result = try await checker.check(
                     floor: saved.memory.floor(now: .now), merged: mergedFor != .never, all: all)
+                // The first list is read out as a whole, not as news.
+                isAnswering = all || wasFirst && isFocused
                 take(result)
+                if wasFirst, isFocused { speak(spokenList) } else if all { speak(Spoken.found(found)) }
                 isLow = result.isLow
                 delay = interval.delay(isLow: isLow)
             } catch let found as Trouble {
@@ -299,8 +404,9 @@ final class AppModel {
                     trouble = found
                     glowing = []
                 }
+                if all || isFocused && trouble != nil && old == nil { speak(spoken(found)) }
             } catch {}
-            isChecking = false
+            (isChecking, isAnswering) = (false, false)
             // A snooze also ends while GitHub cannot be reached.
             if login != nil, saved.memory.wake(now: .now) { show() }
             guard !isAsleep else { return }
@@ -360,7 +466,10 @@ final class AppModel {
             change()
         }
         let fresh = saved.memory.announce(board)
+        found = fresh.count
         if !fresh.isEmpty { glow(board.tabs(of: fresh)) }
+        // As with the glow, but also without a notch. With the list open you hear it anyway.
+        if glows || isFocused, !isAnswering { speak(Spoken.arrived(fresh)) }
         // A color goes out once you dealt with all of its news on GitHub.
         if !isTryingGlow, !glowing.isSubset(of: board.tabsWithNew) { glowing.formIntersection(board.tabsWithNew) }
         if old.waiting.map(\.signature) != board.waiting.map(\.signature)
@@ -383,7 +492,7 @@ final class AppModel {
         guard let url = feedbackURL else { return }
         guard visit(url) else { return refuseLink() }
         feedback = ""
-        close()
+        close(forAnotherApp: true)
     }
 
     static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0" }
@@ -436,12 +545,17 @@ final class AppModel {
         selected = stops.start
         isByKey = false
         other = nil
+        // While VoiceOver is on it has no end of its own.
+        if hasVoiceOver { withdrawOffer() }
+        isLeaving = false
         isOpen = true
         catchUp()
     }
 
     /// Closes the list, or only leaves it if it is pinned.
-    func close() {
+    func close(forAnotherApp: Bool = false) {
+        // The window says that it lost the keys after it closed too.
+        if isOpen { isLeaving = forAnotherApp }
         if recording != .off { stopRecording() }
         chatTrouble = nil
         holdsCommand = false
@@ -457,6 +571,7 @@ final class AppModel {
     func togglePin() {
         if !isPinned, corner == nil { corner = window?.corner }
         isPinned.toggle()
+        speak(isPinned ? "Pinned. The list stays open." : "Not pinned any more.")
         write()
     }
 
@@ -470,12 +585,13 @@ final class AppModel {
         isFocused = true
         // A pinned list was open before.
         catchUp()
+        speak("PRty.", page == .settings ? "Settings." : spokenList, isOpening: true)
     }
 
     /// The keys went to another window.
     func lookAway() {
         isFocused = false
-        close()
+        close(forAnotherApp: true)
     }
 
     /// What can have changed while you did not look, and the glow, which has done its work.
@@ -491,7 +607,7 @@ final class AppModel {
     private func open(_ row: Row) {
         withdrawOffer()
         guard visit(row.url) else { return refuseLink() }
-        close()
+        close(forAnotherApp: true)
         saved.memory.open(row, in: saved.snapshot)
         show()
         write()
@@ -541,15 +657,20 @@ final class AppModel {
         case .openStack(let number): return openStack(number, of: row.id)
         case .snooze:
             saved.memory.snooze(row.id, for: nap, now: .now)
-            offer(Undo(nap.done(1), of: [row.id], from: before, to: saved.memory), at: place)
+            offer(
+                Undo(nap.done(1), of: [row.id], from: before, to: saved.memory), at: place,
+                spoken: nap.spoken(1))
         case .wake:
             withdrawOffer()
             saved.memory.unsnooze(row.id)
+            speak("Back in the list.")
             // It is back because you said so, so nothing glows for it.
             _ = saved.memory.announce(Board(saved.snapshot, memory: saved.memory, me: login ?? ""))
         case .clear:
             saved.memory.open(row, in: saved.snapshot)
-            offer(Undo(clearedText(1, ofSelection: false), of: [row.id], from: before, to: saved.memory), at: place)
+            offer(
+                Undo(clearedText(1, ofSelection: false), of: [row.id], from: before, to: saved.memory), at: place,
+                spoken: Spoken.cleared(1))
         case .select, .unselect, .unselectAll: return act(action, on: row)
         }
         show {
@@ -576,21 +697,24 @@ final class AppModel {
             withdrawOffer()
             let opened = rows.filter { visit($0.url) }
             for row in opened { saved.memory.open(row, in: saved.snapshot) }
-            if opened.count < rows.count { refuseLink() } else { close() }
+            if opened.count < rows.count { refuseLink() } else { close(forAnotherApp: true) }
         case .snooze:
             let rows = rows.filter { $0.snooze == nil }
             for row in rows { saved.memory.snooze(row.id, for: nap, now: .now) }
-            offer(Undo(nap.done(rows.count), of: rows.map(\.id), from: before, to: saved.memory), at: place)
+            offer(
+                Undo(nap.done(rows.count), of: rows.map(\.id), from: before, to: saved.memory), at: place,
+                spoken: nap.spoken(rows.count))
         case .wake:
             withdrawOffer()
             for row in rows { saved.memory.unsnooze(row.id) }
+            speak("\(rows.count) back in the list.")
             _ = saved.memory.announce(Board(saved.snapshot, memory: saved.memory, me: login ?? ""))
         case .clear:
             let rows = rows.filter(\.isClearable)
             for row in rows { saved.memory.open(row, in: saved.snapshot) }
             offer(
                 Undo(clearedText(rows.count, ofSelection: true), of: rows.map(\.id), from: before, to: saved.memory),
-                at: place)
+                at: place, spoken: Spoken.cleared(rows.count))
         case .select, .unselect, .unselectAll: return
         }
         // The bar under the list leaves with the rows.
@@ -617,13 +741,15 @@ final class AppModel {
 
     private var place: Place { Place(tab: tab, cursor: selected, selection: selection) }
 
-    private func offer(_ undo: Undo, at place: Place) {
-        AccessibilityNotification.Announcement(undo.text).post()
+    private func offer(_ undo: Undo, at place: Place, spoken: String) {
+        speak(Spoken.done(spoken))
         withAnimation(Motion.isOff ? nil : Motion.light) {
             footnote = nil
             offer = Offer(undo: undo, place: place)
         }
         offerEnd?.cancel()
+        // Listening takes longer than reading, so then it stays until you go on with something else.
+        guard !hasVoiceOver else { return }
         offerEnd = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Undo.lasts))
             if !Task.isCancelled { self?.withdrawOffer() }
@@ -651,7 +777,7 @@ final class AppModel {
             if let cursor = offer.place.cursor, stops.contains(cursor) { selected = cursor }
         }
         reveal = selected
-        AccessibilityNotification.Announcement("Undone. Everything is back as it was.").post()
+        speak("Undone.")
         write()
     }
 
@@ -668,7 +794,10 @@ final class AppModel {
     private func pick<Result>(_ change: (inout Selection) -> Result) -> Result {
         var new = selection
         let result = change(&new)
-        if new != selection { move(waits: new.isEmpty) { selection = new } }
+        if new != selection {
+            move(waits: new.isEmpty) { selection = new }
+            speak(Spoken.selected(selection.count))
+        }
         return result
     }
 
@@ -708,7 +837,9 @@ final class AppModel {
 
     private func refuseSelection() {
         NSSound.beep()
-        if let refusal = selection.refusal { say(refusal) }
+        if let refusal = selection.refusal, let repository = selection.repository {
+            say(refusal, spoken: "Unselect \(Spoken.name(repository)) first.")
+        }
     }
 
     /// The rows next to `key` in its repository, that ⇧↑ ⇧↓ go through.
@@ -740,7 +871,7 @@ final class AppModel {
         let old = command.resumes ? known(key) : nil
         let prompt = chatPrompt(row.subject.url, stack: saved.snapshot.stack(of: key))
         withdrawOffer()
-        close()
+        close(forAnotherApp: true)
         Task {
             if await Terminal.show(key, else: terminal) { return }
             var folder = old?.folder
@@ -774,7 +905,7 @@ final class AppModel {
         let command = ChatCommand(chatCommand)
         let lines = command.lines(chatPrompt(rows.map(\.subject.url)), chat: nil, isAgain: false)
         withdrawOffer()
-        close()
+        close(forAnotherApp: true)
         Task {
             var folder = await Checkout.find(repo, chosen: checkout(of: repo, in: folders))
             if folder == nil {
@@ -803,7 +934,7 @@ final class AppModel {
 
     /// Settings: choose a checkout, and keep it for every repository its remotes name.
     func addCheckout() {
-        close()
+        close(forAnotherApp: true)
         Task {
             if let (folder, repos) = await Checkout.choose() { for repo in repos { keep(folder, for: repo) } }
             open()
@@ -824,7 +955,7 @@ final class AppModel {
 
     /// Any app, for a terminal that does not say it runs scripts. The list makes room for the dialog and comes back after it.
     func chooseTerminal() {
-        close()
+        close(forAnotherApp: true)
         let dialog = NSOpenPanel()
         dialog.directoryURL = .applicationDirectory
         dialog.allowedContentTypes = [.application]
@@ -851,6 +982,7 @@ final class AppModel {
         (tab, selected, other) = (new, other, selected)
         if selected.map(stops.contains) != true { selected = stops.start }
         reveal = selected
+        if isOpen { speak(Spoken.tab(new), spokenList) }
         write()
     }
 
@@ -864,6 +996,7 @@ final class AppModel {
             keepSelection()
         }
         reveal = selected
+        speak(spokenHeading(repository))
         write()
     }
 
@@ -878,7 +1011,7 @@ final class AppModel {
         guard let url = key.stackURL(number) else { return }
         withdrawOffer()
         guard visit(url) else { return refuseLink() }
-        close()
+        close(forAnotherApp: true)
     }
 
     /// A link that is not a page on GitHub stays closed, and the list says so.
@@ -895,8 +1028,8 @@ final class AppModel {
     }
 
     /// In the footer for a moment, and for VoiceOver.
-    private func say(_ text: String, isDone: Bool = false) {
-        AccessibilityNotification.Announcement(text).post()
+    private func say(_ text: String, isDone: Bool = false, spoken: String? = nil) {
+        speak(spoken ?? text + ".")
         withAnimation(Motion.isOff ? nil : Motion.light) { footnote = Footnote(text: text, isDone: isDone) }
         footnoteEnd?.cancel()
         footnoteEnd = Task { [weak self] in
@@ -917,6 +1050,8 @@ final class AppModel {
             keepSelection()
         }
         reveal = selected
+        let name = tab == .mine ? "Merged" : "Reviewed"
+        if showsDone { speak("\(name).", spokenCursor) } else { speak("\(name) is closed.") }
     }
 
     /// The pointer is over a row or a heading.
@@ -932,6 +1067,7 @@ final class AppModel {
         selected = all[at.map { min(max($0 + step, 0), all.count - 1) } ?? 0]
         isByKey = true
         reveal = selected
+        speak(spokenCursor)
     }
 
     /// The repository whose heading is the cursor. Space, ← and → fold it; on a row ← and → do nothing.
@@ -1061,6 +1197,7 @@ final class AppModel {
     func startRecording() {
         recording = .waiting
         _ = useShortcut(nil)
+        speak("Press the new keys, or Escape to cancel.")
     }
 
     func stopRecording() {
@@ -1075,13 +1212,16 @@ final class AppModel {
         }
         guard recording == .waiting, let new = Shortcut(event) else { return recording == .waiting }
         if let problem = new.problem {
-            recording = .refused(problem)
+            recording = .refused(problem.text)
+            speak(problem.spoken)
         } else if !useShortcut(new) {
             recording = .refused("macOS didn’t accept **\(new.keys.joined())**. Try other keys.")
+            speak("Your Mac did not accept these keys. Try other ones.")
         } else {
             shortcut = new
             defaults.set(try? JSONEncoder().encode(new), forKey: "shortcut")
             recording = .off
+            speak("The shortcut is now \(Spoken.keys(new.keys)).")
         }
         return true
     }
@@ -1114,6 +1254,8 @@ final class AppModel {
 
     /// Selects rows as ⌘→ would.
     func pretend(folders: [String: String]) { self.folders = folders }
+
+    func pretend(shortcut: Shortcut) { self.shortcut = shortcut }
 
     func pretend(keyedTo stop: Stop) { (selected, isByKey) = (stop, true) }
 

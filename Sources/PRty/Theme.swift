@@ -19,7 +19,7 @@ struct Theme {
     /// The shadow at an end of the list where it goes on.
     var cue: Color
     /// What an empty field says.
-    var hint = Color(hex: 0x868888)
+    var hint = Color(hex: 0x606868)
     /// The Quit button, and under the pointer.
     var quit = Color(hex: 0xc4302b), quitOver = Color(hex: 0xa82722)
 
@@ -48,7 +48,7 @@ struct Theme {
         track: Color(hex: 0x1f2424), thumb: Color(hex: 0x3f4747), hover: Color(hex: 0x3a4141),
         news: Color(hex: 0xff9a63), ownNews: Color(hex: 0x3fd0df),
         pick: Color(hex: 0x4fcbdb), onPick: Color(hex: 0x0b2427), glow: (0.34, 0.14), focus: .white,
-        photo: .white.opacity(0.1), cue: .white.opacity(0.13))
+        photo: .white.opacity(0.1), cue: .white.opacity(0.13), hint: Color(hex: 0x969898))
     /// Low contrast, for tired eyes and dim rooms: less far apart, but every word still has the 4.5:1 of WCAG AA.
     static let softLight = Theme(
         ink: Color(hex: 0x3a4242), muted: Color(hex: 0x535c5c), line: Color(hex: 0xd3d9d9),
@@ -159,9 +159,14 @@ enum ThemeChoice: String, CaseIterable {
     /// For what macOS draws: menus, the cursor and the selection in a text.
     var appearance: NSAppearance? { isDark.flatMap { NSAppearance(named: $0 ? .darkAqua : .aqua) } }
 
-    func theme(systemIsDark: Bool) -> Theme {
+    /// For the pictures with Increase Contrast.
+    @MainActor static var isStrong = false
+
+    /// `systemIsStrong` is Increase Contrast in System Settings. Only Follow system listens to the Mac.
+    func theme(systemIsDark: Bool, systemIsStrong: Bool = false) -> Theme {
         switch self {
-        case .system: systemIsDark ? .dark : .light
+        case .system:
+            systemIsStrong ? (systemIsDark ? .strongDark : .strongLight) : systemIsDark ? .dark : .light
         case .light: .light
         case .dark: .dark
         case .softLight: .softLight
@@ -192,6 +197,19 @@ extension View {
     func reaching(_ reach: Reach) -> some View { padding(.horizontal, -reach.x).padding(.vertical, -reach.y) }
 }
 
+/// The dot of what is new. Orange and teal are faint on white, so on a light list it has an edge in the color of its words.
+struct Dot: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Circle().fill(theme.dot).overlay {
+            if scheme == .light { Circle().strokeBorder(theme.news, lineWidth: 1.25 * Scale.shared.size.factor) }
+        }
+        .frame(width: 8.pt, height: 8.pt)
+    }
+}
+
 /// A key, such as ⌘ R, next to what it does.
 struct Keys: View {
     @Environment(\.theme) private var theme
@@ -206,14 +224,14 @@ struct Keys: View {
     }
 
     var body: some View {
-        let size: CGFloat = isSmall ? 16 : 18
-        let radius: CGFloat = isSmall ? 4 : 5
-        HStack(spacing: isSmall ? 2 : 3) {
+        let size = isSmall ? 16.pt : 18.pt
+        let radius = isSmall ? 4.pt : 5.pt
+        HStack(spacing: isSmall ? 2.pt : 3.pt) {
             ForEach(Array(keys.enumerated()), id: \.offset) { _, key in
-                Text(key.replacing(" ", with: "\u{a0}")).font(.system(size: 11, weight: .semibold)).foregroundStyle(
+                Text(key.replacing(" ", with: "\u{a0}")).font(.system(size: 11.pt, weight: .semibold)).foregroundStyle(
                     isStrong ? theme.ink : theme.muted
                 ).lineLimit(1).fixedSize()
-                    .padding(.horizontal, isSmall ? 3 : 4).frame(minWidth: size).frame(height: size)
+                    .padding(.horizontal, isSmall ? 3.pt : 4.pt).frame(minWidth: size).frame(height: size)
                     .background(theme.key, in: .rect(cornerRadius: radius))
             }
         }
@@ -232,14 +250,15 @@ struct PushStyle: ReachingStyle {
     /// An icon or a key at one of its ends needs less room than a word.
     var start: CGFloat?
     var end: CGFloat?
-    private var height: CGFloat { isMain ? 32 : isSmall ? 26 : 28 }
-    var reach: Reach { Reach(y: (40 - height) / 2) }
+    private var height: CGFloat { isMain ? 32.pt : isSmall ? 26.pt : 28.pt }
+    var reach: Reach { Reach(y: (40.pt - height) / 2) }
 
     func makeBody(configuration: Configuration) -> some View {
-        let radius: CGFloat = isSmall ? 9 : 7
-        configuration.label.font(.system(size: 12, weight: isSmall ? .semibold : .bold)).lineLimit(1).fixedSize()
+        let radius = isSmall ? 9.pt : 7.pt
+        configuration.label.font(.system(size: 12.pt, weight: isSmall ? .semibold : .bold)).lineLimit(1).fixedSize()
             .foregroundStyle(isMain ? theme.background : theme.ink)
-            .padding(.leading, start ?? (isSmall ? 10 : 11)).padding(.trailing, end ?? (isSmall ? 5 : 11)).frame(
+            .padding(.leading, start ?? (isSmall ? 10.pt : 11.pt)).padding(.trailing, end ?? (isSmall ? 5.pt : 11.pt))
+            .frame(
                 height: height
             )
             .background(
@@ -255,19 +274,22 @@ struct PushStyle: ReachingStyle {
 struct QuitButton: View {
     var body: some View {
         Button("Quit") { NSApp.terminate(nil) }.look(Style()).help("Quit PRty").accessibilityLabel("Quit PRty")
+            .accessibilityHint("")
     }
 
     private struct Style: ReachingStyle {
-        let reach = Reach(y: 6)
+        var reach: Reach { Reach(y: 6.pt) }
         @Environment(\.theme) private var theme
         @State private var isOver = false
 
         func makeBody(configuration: Configuration) -> some View {
-            configuration.label.font(.system(size: 12, weight: .bold)).lineLimit(1).fixedSize().foregroundStyle(.white)
-                .padding(.horizontal, 11).frame(height: 28).background(
-                    isOver ? theme.quitOver : theme.quit, in: .rect(cornerRadius: 7)
-                )
-                .modifier(Press(isPressed: configuration.isPressed)).reaches(reach).onHover { isOver = $0 }
+            configuration.label.font(.system(size: 12.pt, weight: .bold)).lineLimit(1).fixedSize().foregroundStyle(
+                .white
+            )
+            .padding(.horizontal, 11.pt).frame(height: 28.pt).background(
+                isOver ? theme.quitOver : theme.quit, in: .rect(cornerRadius: 7.pt)
+            )
+            .modifier(Press(isPressed: configuration.isPressed)).reaches(reach).onHover { isOver = $0 }
         }
     }
 }
@@ -276,13 +298,13 @@ struct QuitButton: View {
 struct QuietStyle: ReachingStyle {
     @Environment(\.theme) private var theme
     @State private var isOver = false
-    var radius: CGFloat = 7
+    var radius = 7.pt
     /// How far a click counts around it.
     var reach = Reach()
     /// Not for a whole line of the list.
     var givesWay = true
     /// One of the icons in the header, 32 pt with 8 pt between them.
-    @MainActor static let icon = QuietStyle(radius: 6, reach: Reach(x: 4, y: 4))
+    @MainActor static var icon: QuietStyle { QuietStyle(radius: 6.pt, reach: Reach(x: 4.pt, y: 4.pt)) }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -301,11 +323,11 @@ struct SwitchStyle: ToggleStyle {
         Button {
             configuration.isOn.toggle()
         } label: {
-            HStack(spacing: 16) {
+            HStack(spacing: 16.pt) {
                 configuration.label.frame(maxWidth: .infinity, alignment: .leading)
-                Capsule().fill(configuration.isOn ? theme.on : theme.off).frame(width: 40, height: 24)
+                Capsule().fill(configuration.isOn ? theme.on : theme.off).frame(width: 40.pt, height: 24.pt)
                     .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-                        Circle().fill(.white).shadow(color: .black.opacity(0.3), radius: 1, y: 1).padding(2)
+                        Circle().fill(.white).shadow(color: .black.opacity(0.3), radius: 1, y: 1).padding(2.pt)
                     }
                     .animation(isStill ? nil : Motion.glide(0.18), value: configuration.isOn)
                     .opacity(isEnabled ? 1 : 0.45)
@@ -450,6 +472,7 @@ struct Mark: Shape {
     }
 }
 
+/// Its size is the one at the standard text size. It grows with the text.
 struct Icon: View {
     /// How thick its lines are, as thick as those of the text beside it.
     enum Weight: CGFloat {
@@ -461,7 +484,10 @@ struct Icon: View {
     var weight = Weight.regular
 
     var body: some View {
-        Mark(kind: kind).stroke(style: StrokeStyle(lineWidth: weight.rawValue, lineCap: .round, lineJoin: .round))
-            .frame(width: size, height: size).accessibilityHidden(true)
+        Mark(kind: kind).stroke(
+            style: StrokeStyle(
+                lineWidth: weight.rawValue * Scale.shared.size.factor, lineCap: .round, lineJoin: .round)
+        )
+        .frame(width: size.pt, height: size.pt).accessibilityHidden(true)
     }
 }

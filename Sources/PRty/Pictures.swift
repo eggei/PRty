@@ -5,7 +5,8 @@ import SwiftUI
 /// Draws every state with made-up PRs into PNG files: `prty --pictures folder`.
 @MainActor
 enum Pictures {
-    private static let me = "octocat", now = Date.now, width = PanelView.width + 48
+    private static let me = "octocat", now = Date.now
+    private static var width: CGFloat { PanelView.width + 48 }
 
     static func write(to folder: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -18,7 +19,8 @@ enum Pictures {
         // Settings changed for a picture are not for the next one.
         defer { UserDefaults().removePersistentDomain(forName: "pictures") }
         func panel(
-            _ name: String, dark: Bool = false, maxHeight: CGFloat = 1100, _ change: (AppModel) -> Void = { _ in },
+            _ name: String, dark: Bool = false, strong: Bool = false, maxHeight: CGFloat = 1100,
+            _ change: (AppModel) -> Void = { _ in },
             then: ((AppModel) -> Void)? = nil
         ) throws {
             UserDefaults().removePersistentDomain(forName: "pictures")
@@ -26,6 +28,9 @@ enum Pictures {
             model.open()
             model.pretend()
             change(model)
+            // macOS only has its own colors for this while the setting is on.
+            ThemeChoice.isStrong = strong
+            defer { ThemeChoice.isStrong = false }
             try draw(
                 PanelView(model: model, maxHeight: maxHeight).padding(24), width: width, dark: dark,
                 to: folder.appending(path: name + ".png"), then: then.map { then in { then(model) } })
@@ -141,6 +146,74 @@ enum Pictures {
             $0.pretend(
                 chatTrouble: "Ghostty didn’t open. Choose another terminal, or open Ghostty and try the chat again.")
         }
+        for size in TextSize.allCases where size != .standard {
+            for dark in [false, true] {
+                let end = "-\(size)" + (dark ? "-dark" : "")
+                try panel("size-list" + end, dark: dark, maxHeight: 1800) {
+                    $0.textSize = size
+                    $0.pretend(selecting: [Key("acme/web", 497), Key("acme/web", 496)])
+                    $0.selected = .row(Key("acme/web", 495))
+                }
+                try panel("size-mine" + end, dark: dark, maxHeight: 1800) {
+                    $0.textSize = size
+                    $0.show(.mine)
+                    $0.toggleDone()
+                }
+                try panel("size-settings" + end, dark: dark, maxHeight: 2600) {
+                    $0.textSize = size
+                    $0.page = .settings
+                    $0.toggleKeyList()
+                }
+            }
+            try panel("size-keys-\(size)", maxHeight: 900) {
+                $0.textSize = size
+                $0.toggleKeys()
+            }
+            try panel("size-short-\(size)", maxHeight: Spot.least * size.factor) {
+                $0.textSize = size
+                $0.togglePin()
+                $0.toggleKeys()
+            }
+            try panel("size-pinned-\(size)", maxHeight: 700) {
+                $0.textSize = size
+                $0.togglePin()
+                $0.pretend(trouble: .offline, checkedAt: now - 250)
+            }
+            try panel("size-signed-out-\(size)") {
+                $0.textSize = size
+                $0.pretend(trouble: .signedOut, checkedAt: nil)
+            }
+            try panel("size-no-cli-\(size)") {
+                $0.textSize = size
+                $0.pretend(trouble: .noCLI, checkedAt: nil)
+            }
+            try panel("size-first-check-\(size)") {
+                $0.textSize = size
+                $0.pretend(checkedAt: nil)
+            }
+        }
+        // Increase Contrast in macOS.
+        for dark in [false, true] {
+            try panel("list-contrast" + (dark ? "-dark" : ""), dark: dark, strong: true)
+        }
+        // Reduce Motion in macOS.
+        Motion.isReduced = true
+        try panel("list-refreshing-still") { $0.pretend(isChecking: true, checkedAt: now - 30) }
+        Motion.isReduced = false
+        try panel("settings-voiceover") {
+            $0.page = .settings
+            $0.hasVoiceOver = true
+            $0.hasNotch = false
+        }
+        try panel("settings-voiceover-old-keys") {
+            $0.page = .settings
+            $0.pretend(shortcut: .old)
+            $0.hasVoiceOver = true
+        }
+        try panel("settings-refused-voiceover") {
+            $0.page = .settings
+            $0.pretend(recording: .refused("VoiceOver uses **⌃⌥** itself. Leave one of them out."))
+        }
         try panel("list-refreshing") { $0.pretend(isChecking: true, checkedAt: now - 30) }
         try panel("offline") { $0.pretend(trouble: .offline, checkedAt: now - 250) }
         try panel("limited") { $0.pretend(trouble: .limited(until: now + 900), checkedAt: now - 130) }
@@ -250,6 +323,13 @@ enum Pictures {
                 to: folder.appending(path: "theme-\(theme)-empty.png"))
         }
         empty.theme = .system
+        for size in TextSize.allCases where size != .standard {
+            empty.textSize = size
+            try draw(
+                PanelView(model: empty, maxHeight: 1000).padding(24), width: width,
+                to: folder.appending(path: "size-empty-\(size).png"))
+        }
+        empty.textSize = .standard
         empty.toggleKeys()
         try draw(
             PanelView(model: empty, maxHeight: 1000).padding(24), width: width,
@@ -291,7 +371,8 @@ enum Pictures {
     }
 
     private static func draw(
-        _ view: some View, width: CGFloat, dark: Bool = false, to file: URL, then: (() -> Void)? = nil
+        _ view: some View, width: CGFloat, dark: Bool = false, to file: URL,
+        then: (() -> Void)? = nil
     ) throws {
         let wall = dark ? Color(hex: 0x2a2f2f) : Color(hex: 0xdde5e5)
         let host = NSHostingView(rootView: view.frame(width: width).background(wall))
@@ -422,6 +503,8 @@ enum Pictures {
         memory.take(snapshot, now: now - 50)
         memory.chats[Key("acme/web", 496)] = Chat(startedAt: now - 3600, session: UUID(), folder: NSHomeDirectory())
         let defaults = UserDefaults(suiteName: "pictures")!
+        // This list was checked before, but its keys are those of a new one.
+        defaults.set(try? JSONEncoder().encode(Shortcut.standard), forKey: "shortcut")
         return AppModel(saved: Saved(login: me, snapshot: snapshot, memory: memory, checkedAt: now), defaults: defaults)
     }
 }

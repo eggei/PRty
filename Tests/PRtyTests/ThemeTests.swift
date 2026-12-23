@@ -36,6 +36,18 @@ import Testing
         #expect(luminance(ThemeChoice.system.theme(systemIsDark: false).background) > 0.8)
     }
 
+    @Test func increaseContrastGivesTheStrongColors() {
+        for isDark in [false, true] {
+            let found = ThemeChoice.system.theme(systemIsDark: isDark, systemIsStrong: true)
+            let strong = (isDark ? ThemeChoice.strongDark : .strongLight).theme(systemIsDark: isDark)
+            #expect(luminance(found.muted) == luminance(strong.muted))
+            #expect(luminance(found.background) == luminance(strong.background))
+        }
+        // What you chose yourself stays.
+        let soft = ThemeChoice.softLight.theme(systemIsDark: false, systemIsStrong: true)
+        #expect(luminance(soft.muted) == luminance(ThemeChoice.softLight.theme(systemIsDark: false).muted))
+    }
+
     /// WCAG asks for 4.5:1 (AA) or 7:1 (AAA) for words, and 3:1 for the parts of controls.
     @Test func everyWordCanBeRead() {
         for choice in ThemeChoice.themes {
@@ -70,8 +82,7 @@ import Testing
             check("a tick", theme.onPick, theme.pick, isStrong ? 7 : 3)
             check("a switch that is on", .white, theme.on, 3)
             check("a switch that is off", .white, theme.off, 3)
-            // Light and Dark keep the gray macOS gives it.
-            check("the hint in a field", theme.hint, theme.button, choice == .light || choice == .dark ? 3 : least)
+            check("the hint in a field", theme.hint, theme.button, least)
             if isStrong {
                 check("the edge of a field", theme.keyLine, theme.background, 4.5)
                 check("a line", theme.line, theme.background, 3)

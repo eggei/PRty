@@ -13,7 +13,7 @@ struct PartyView: View {
     var body: some View {
         let isDark = scheme == .dark
         ZStack(alignment: .topLeading) {
-            Floor.ground
+            Floor.ground.applying(Floor.enlarged)
             moving(Floor.twinkle) { frame in
                 ZStack { ForEach(Floor.stars.indices, id: \.self) { Floor.stars[$0].look(at: frame) } }
             }
@@ -120,9 +120,9 @@ enum Raccoon: Int, CaseIterable {
 
     /// How many times larger the pictures are than the sheets: the pixels of a Retina screen. SwiftUI would smooth
     /// the edges if it had to enlarge them, also with `.interpolation(.none)`.
-    static let scale: CGFloat = 2
+    @MainActor static var scale: CGFloat { 2 * Floor.pixel }
 
-    func picture(_ frame: Int, isDark: Bool) -> CGImage? {
+    @MainActor func picture(_ frame: Int, isDark: Bool) -> CGImage? {
         let size = Raccoon.frame
         let place = CGRect(
             x: CGFloat(frame) * size.width, y: CGFloat(rawValue) * size.height, width: size.width, height: size.height)
@@ -145,9 +145,11 @@ enum Raccoon: Int, CaseIterable {
 /// Where they dance: a low hill with pebbles in it, and stars above. All in pixels of the drawing.
 @MainActor
 private enum Floor {
-    /// How many points a pixel is wide.
-    static let pixel: CGFloat = 1
-    static let size = CGSize(width: 230 * pixel, height: 96 * pixel)
+    /// How many points a pixel is wide: 1, or 1.5 at the two largest text sizes. Between them it would not be whole
+    /// pixels of the screen, and look smudged.
+    static var pixel: CGFloat { (Scale.shared.size.factor * 2).rounded() / 2 }
+    static var size: CGSize { CGSize(width: 230 * pixel, height: 96 * pixel) }
+    static var enlarged: CGAffineTransform { CGAffineTransform(scaleX: pixel, y: pixel) }
 
     /// How far the ground is below the top of the hill: nothing in the middle, six pixels at both ends.
     static func drop(at x: CGFloat) -> CGFloat {
@@ -172,7 +174,7 @@ private enum Floor {
         var path = Path()
         for line in lines {
             path.addRect(
-                CGRect(x: line.x * pixel, y: line.y * pixel, width: line.width * pixel, height: pixel))
+                CGRect(x: line.x, y: line.y, width: line.width, height: 1))
         }
         return path
     }
@@ -203,7 +205,7 @@ private enum Floor {
                 case 14..<17: 0.0
                 default: 0.35
                 }
-            return path.opacity(opacity)
+            return path.applying(Floor.enlarged).opacity(opacity)
         }
     }
 

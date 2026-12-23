@@ -8,7 +8,8 @@ struct SettingsPage: View {
     @State private var contentHeight: CGFloat
     @State private var edges = Edges()
     @FocusState private var isWriting: Bool
-    private static let frame: CGFloat = 91
+    /// The header and the footer.
+    private static var frame: CGFloat { 50.pt + 40.pt + 1 }
 
     init(model: AppModel, maxHeight: CGFloat) {
         (self.model, self.maxHeight) = (model, maxHeight)
@@ -21,19 +22,20 @@ struct SettingsPage: View {
             Button {
                 model.turn(to: .list)
             } label: {
-                HStack(spacing: 5) {
+                HStack(spacing: 5.pt) {
                     Icon(kind: .back, size: 15, weight: .large)
                     Text("Settings")
                 }
-                .font(.system(size: 14, weight: .bold)).padding(.leading, 5).padding(.trailing, 9).frame(height: 32)
+                .font(.system(size: 14.pt, weight: .bold)).padding(.leading, 5.pt).padding(.trailing, 9.pt).frame(
+                    height: 32.pt)
             }
             .look(QuietStyle.icon).accessibilityLabel("Settings, back to the list")
             Spacer()
             Keys("esc")
-            Text("back").font(.system(size: 12)).foregroundStyle(theme.muted)
+            Text("back").font(.system(size: 12.pt)).foregroundStyle(theme.muted)
             if model.isPinned { CloseButton(model: model) }
         }
-        .padding(.leading, 8).padding(.trailing, model.isPinned ? 8 : 16).frame(height: 50)
+        .padding(.leading, 8.pt).padding(.trailing, model.isPinned ? 8.pt : 16.pt).frame(height: 50.pt)
         .modifier(Handle(model: model))
 
         // As tall as it is, until the screen ends.
@@ -71,22 +73,22 @@ struct SettingsPage: View {
             Spacer()
             QuitButton()
         }
-        .font(.system(size: 12)).padding(.horizontal, 16).frame(height: 40).padding(.top, 1)
+        .font(.system(size: 12.pt)).padding(.horizontal, 16.pt).frame(height: 40.pt).padding(.top, 1)
         .overlay(alignment: .top) { theme.line.frame(height: 1) }
     }
 
     @ViewBuilder private var groups: some View {
         @Bindable var model = model
-        group("Feedback") { feedback.padding(.horizontal, 16).padding(.vertical, 9) }.id("feedback")
+        group("Feedback") { feedback.padding(.horizontal, 16.pt).padding(.vertical, 9.pt) }.id("feedback")
         group("General") {
             Toggle(isOn: Binding(get: { model.opensAtLogin }, set: { model.setOpensAtLogin($0) })) {
                 name(
                     "Open at login", model.loginNeedsApproval ? "Allow it in System Settings, under Login Items." : nil)
             }
-            .padding(.horizontal, 16).padding(.vertical, 9)
-            shortcut.padding(.horizontal, 16).padding(.vertical, 9)
-            HStack(spacing: 16) {
-                name("Theme", model.theme == .system ? "Light or dark, like your Mac." : nil).frame(
+            .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
+            shortcut.padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
+            HStack(spacing: 16.pt) {
+                name("Theme", model.theme == .system ? "Light or dark, and high contrast, like your Mac." : nil).frame(
                     maxWidth: .infinity, alignment: .leading)
                 choice("Theme", model.theme.name) {
                     Picker("Theme", selection: $model.theme) {
@@ -96,8 +98,17 @@ struct SettingsPage: View {
                     }.pickerStyle(.inline).labelsHidden()
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 9)
-            HStack(spacing: 16) {
+            .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
+            HStack(spacing: 16.pt) {
+                name("Text size", "The window grows with it.").frame(maxWidth: .infinity, alignment: .leading)
+                choice("Text size", model.textSize.name) {
+                    Picker("Text size", selection: $model.textSize) {
+                        ForEach(TextSize.allCases, id: \.self) { Text($0.name) }
+                    }.pickerStyle(.inline).labelsHidden()
+                }
+            }
+            .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
+            HStack(spacing: 16.pt) {
                 name("Check GitHub every", "Slower while GitHub’s limit runs low.").frame(
                     maxWidth: .infinity, alignment: .leading)
                 choice("Check GitHub every", model.interval.name) {
@@ -106,8 +117,8 @@ struct SettingsPage: View {
                     }.pickerStyle(.inline).labelsHidden()
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 9)
-            HStack(spacing: 16) {
+            .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
+            HStack(spacing: 16.pt) {
                 name("Snooze for", "Then the PR comes back, with a dot if it waits on you.").frame(
                     maxWidth: .infinity, alignment: .leading)
                 choice("Snooze for", model.nap.name) {
@@ -115,8 +126,8 @@ struct SettingsPage: View {
                         .pickerStyle(.inline).labelsHidden()
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 9)
-            HStack(spacing: 16) {
+            .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
+            HStack(spacing: 16.pt) {
                 name("Show merged PRs for", "Your own, at the bottom of Mine.").frame(
                     maxWidth: .infinity, alignment: .leading)
                 choice("Show merged PRs for", model.mergedFor.name) {
@@ -125,24 +136,25 @@ struct SettingsPage: View {
                     }.pickerStyle(.inline).labelsHidden()
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 9)
-            HStack(spacing: 16) {
+            .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
+            HStack(spacing: 16.pt) {
                 name("GitHub", account).frame(maxWidth: .infinity, alignment: .leading)
                 if model.isSignedOut { Button("Sign in to GitHub") { model.turn(to: .list) }.look(PushStyle()) }
             }
-            .padding(.horizontal, 16).padding(.vertical, 9)
+            .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
         }
         // All of it is about the notch. Without one the menu bar shows the count, and the choices stay for a screen that has one.
-        if model.hasNotch {
+        // VoiceOver says what arrives, so then there is something to turn off without a notch too.
+        if model.hasNotch || model.hasVoiceOver {
             group("Indicator") { indicator }
         }
         group("Chat") {
-            HStack(spacing: 16) {
+            HStack(spacing: 16.pt) {
                 name("Chat command", "Gets the link of the PR, and the number of its stack.").frame(
                     maxWidth: .infinity, alignment: .leading)
-                field("Chat command", text: $model.chatCommand, hint: ChatCommand.standard).frame(width: 132)
+                field("Chat command", text: $model.chatCommand, hint: ChatCommand.standard).frame(width: 132.pt)
             }
-            .padding(.horizontal, 16).padding(.vertical, 9)
+            .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
             terminal
             checkouts
         }
@@ -155,18 +167,18 @@ struct SettingsPage: View {
             Button {
                 model.toggleKeyList()
             } label: {
-                HStack(spacing: 6) {
-                    Mark(kind: .caret).fill().frame(width: 10, height: 10).rotationEffect(
+                HStack(spacing: 6.pt) {
+                    Mark(kind: .caret).fill().frame(width: 10.pt, height: 10.pt).rotationEffect(
                         .degrees(model.showsKeyList ? 90 : 0))
-                    Text("Keyboard shortcuts").font(.system(size: 12, weight: .bold))
+                    Text("Keyboard shortcuts").font(.system(size: 12.pt, weight: .bold))
                     Spacer()
                 }
-                .foregroundStyle(theme.muted).padding(.horizontal, 10).frame(height: 32)
+                .foregroundStyle(theme.muted).padding(.horizontal, 10.pt).frame(height: 32.pt)
             }
-            .look(QuietStyle(radius: 8, reach: Reach(y: 4), givesWay: false)).padding(.horizontal, 6)
+            .look(QuietStyle(radius: 8.pt, reach: Reach(y: 4.pt), givesWay: false)).padding(.horizontal, 6.pt)
             .accessibilityValue(model.showsKeyList ? "Open" : "Closed").accessibilityAddTraits(.isHeader)
             if model.showsKeyList {
-                Grid(horizontalSpacing: 28, verticalSpacing: 4) {
+                Grid(horizontalSpacing: 28.pt, verticalSpacing: 4.pt) {
                     GridRow {
                         pair("Move", "↑", "↓", "J", "K")
                         pair("Refresh", "⌘ R")
@@ -210,17 +222,17 @@ struct SettingsPage: View {
                     }
                     if !model.isPinned { GridRow { pair("Feedback", "⇧ ⌘ F") } }
                 }
-                .padding(.init(top: 2, leading: 16, bottom: 6, trailing: 16)).transition(Soft.row)
+                .padding(.init(top: 2.pt, leading: 16.pt, bottom: 6.pt, trailing: 16.pt)).transition(Soft.row)
             }
         }
-        .padding(.vertical, 4).overlay(alignment: .top) { theme.line.frame(height: 1) }
+        .padding(.vertical, 4.pt).overlay(alignment: .top) { theme.line.frame(height: 1) }
     }
 
     /// PRty only reads from GitHub, so you send the issue yourself, in the browser.
     private var feedback: some View {
         @Bindable var model = model
         let isTooLong = model.feedbackURL == nil && !model.feedback.allSatisfy(\.isWhitespace)
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: 8.pt) {
             name(
                 "Report a problem or an idea",
                 "Opens a new issue on GitHub, filled in. You check it and send it there. Others can read it, so report a security problem on the Security tab instead."
@@ -228,52 +240,55 @@ struct SettingsPage: View {
             TextField(
                 "Feedback", text: $model.feedback,
                 prompt: Text(verbatim: ""), axis: .vertical
-            ).textFieldStyle(.plain).labelsHidden()
+            ).textFieldStyle(.plain).labelsHidden().accessibilityLabel("Feedback")
                 .modifier(Hint(text: "What happened, or what is missing?", isShown: model.feedback.isEmpty))
                 .focused($isWriting).onSubmit { model.sendFeedback() }
-                .lineLimit(2...8).font(.system(size: 12)).padding(.horizontal, 9).padding(.vertical, 7)
-                .background(theme.button, in: .rect(cornerRadius: 7)).overlay {
-                    RoundedRectangle(cornerRadius: 7).strokeBorder(theme.keyLine, lineWidth: 1.5)
+                .lineLimit(2...8).font(.system(size: 12.pt)).padding(.horizontal, 9.pt).padding(.vertical, 7.pt)
+                .background(theme.button, in: .rect(cornerRadius: 7.pt)).overlay {
+                    RoundedRectangle(cornerRadius: 7.pt).strokeBorder(theme.keyLine, lineWidth: 1.5)
                 }
-            HStack(spacing: 16) {
+            HStack(spacing: 16.pt) {
                 Text(isTooLong ? "Too long to pass on. Shorten it, or add the rest on GitHub." : "").font(
-                    .system(size: 11)
+                    .system(size: 11.pt)
                 ).foregroundStyle(theme.bad)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Button {
                     model.sendFeedback()
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 6.pt) {
                         Text("Continue on GitHub")
                         Keys(["↵"], isSmall: true, isStrong: true)
                     }
                 }
-                .look(PushStyle(end: 8)).disabled(model.feedbackURL == nil)
+                .look(PushStyle(end: 8.pt)).disabled(model.feedbackURL == nil)
             }
         }
     }
 
     @ViewBuilder private var indicator: some View {
         @Bindable var model = model
-        Toggle(isOn: $model.atNotch) {
-            name("Show the count at the notch", "When off, an icon in the menu bar shows it.")
+        if model.hasNotch {
+            Toggle(isOn: $model.atNotch) {
+                name("Show the count at the notch", "When off, an icon in the menu bar shows it.")
+            }
+            .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
         }
-        .padding(.horizontal, 16).padding(.vertical, 9)
         Toggle(isOn: $model.glows) {
             name(
-                "Glow when something new arrives",
-                model.atNotch
+                model.hasVoiceOver && !model.usesNotch
+                    ? "Say when something new arrives" : "Glow when something new arrives",
+                model.atNotch || model.hasVoiceOver
                     ? "For review requests, comments, mentions, and news on your own PRs. Never for commits."
                     : "Needs the count at the notch.")
         }
-        .disabled(!model.atNotch).padding(.horizontal, 16).padding(.vertical, 9)
-        if model.atNotch {
-            HStack(spacing: 16) {
+        .disabled(!model.atNotch && !model.hasVoiceOver).padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
+        if model.usesNotch {
+            HStack(spacing: 16.pt) {
                 name("See the glow", "Lights up the notch for 7 seconds.").frame(
                     maxWidth: .infinity, alignment: .leading)
                 Button("Show the glow") { model.tryGlow() }.look(PushStyle())
             }
-            .padding(.horizontal, 16).padding(.vertical, 9)
+            .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
         }
     }
 
@@ -290,8 +305,8 @@ struct SettingsPage: View {
             case .app(let app): (Terminal.name(app), "Every chat opens here.")
             case .own: ("My command", "Write {chat} where the chat goes, or it goes at the end.")
             }
-        VStack(spacing: 8) {
-            HStack(spacing: 16) {
+        VStack(spacing: 8.pt) {
+            HStack(spacing: 16.pt) {
                 name("Terminal", text).frame(maxWidth: .infinity, alignment: .leading)
                 choice("Terminal", button) {
                     let use = Binding {
@@ -315,13 +330,13 @@ struct SettingsPage: View {
                 field("Terminal command", text: $model.ownTerminal, hint: "wezterm start -- {chat}")
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 9)
+        .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
     }
 
     /// The folders chats start in, one for each repository.
     private var checkouts: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 16) {
+        VStack(alignment: .leading, spacing: 8.pt) {
+            HStack(spacing: 16.pt) {
                 name(
                     "Checkouts",
                     "A chat starts in the folder of its repository. The first chat about one asks where it is."
@@ -333,10 +348,10 @@ struct SettingsPage: View {
                 VStack(spacing: 0) {
                     ForEach(model.folders.sorted { $0.key.lowercased() < $1.key.lowercased() }, id: \.key) {
                         repo, folder in
-                        HStack(spacing: 8) {
+                        HStack(spacing: 8.pt) {
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(repo).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                                Text((folder as NSString).abbreviatingWithTildeInPath).font(.system(size: 11))
+                                Text(repo).font(.system(size: 12.pt, weight: .semibold)).lineLimit(1)
+                                Text((folder as NSString).abbreviatingWithTildeInPath).font(.system(size: 11.pt))
                                     .foregroundStyle(theme.muted)
                                     .lineLimit(1).truncationMode(.middle)
                             }
@@ -345,12 +360,12 @@ struct SettingsPage: View {
                             Button {
                                 model.removeCheckout(repo)
                             } label: {
-                                Icon(kind: .cross, size: 12).frame(width: 24, height: 24)
+                                Icon(kind: .cross, size: 12).frame(width: 24.pt, height: 24.pt)
                             }
                             .look(QuietStyle.icon).help("Remove. The next chat about \(repo) asks again.")
-                            .accessibilityLabel("Remove \(repo)")
+                            .accessibilityLabel("Remove \(Spoken.name(repo))")
                         }
-                        .padding(.leading, 10).padding(.trailing, 4).padding(.vertical, 5)
+                        .padding(.leading, 10.pt).padding(.trailing, 4.pt).padding(.vertical, 5.pt)
                         .overlay(alignment: .top) {
                             if repo != model.folders.keys.min(by: { $0.lowercased() < $1.lowercased() }) {
                                 theme.rail.frame(height: 1)
@@ -358,10 +373,10 @@ struct SettingsPage: View {
                         }
                     }
                 }
-                .background(theme.button, in: .rect(cornerRadius: 7))
+                .background(theme.button, in: .rect(cornerRadius: 7.pt))
             }
         }
-        .padding(.horizontal, 16).padding(.vertical, 9)
+        .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
     }
 
     /// A check mark in a menu.
@@ -375,22 +390,22 @@ struct SettingsPage: View {
 
     private func choice(_ title: String, _ value: String, @ViewBuilder _ items: () -> some View) -> some View {
         Menu(content: items) {
-            HStack(spacing: 6) {
+            HStack(spacing: 6.pt) {
                 Text(value)
                 Icon(kind: .choose, size: 11)
             }
         }
-        .menuStyle(.button).menuIndicator(.hidden).look(PushStyle(end: 8)).fixedSize().accessibilityLabel(
+        .menuStyle(.button).menuIndicator(.hidden).look(PushStyle(end: 8.pt)).fixedSize().accessibilityLabel(
             "\(title), \(value)")
     }
 
     private func field(_ title: String, text: Binding<String>, hint: String) -> some View {
         TextField(title, text: text, prompt: Text(verbatim: "")).textFieldStyle(.plain)
-            .labelsHidden().autocorrectionDisabled()
+            .labelsHidden().autocorrectionDisabled().accessibilityLabel(title)
             .modifier(Hint(text: hint, isShown: text.wrappedValue.isEmpty))
-            .font(.system(size: 12, design: .monospaced)).padding(.horizontal, 9).frame(height: 28)
-            .background(theme.button, in: .rect(cornerRadius: 7)).overlay {
-                RoundedRectangle(cornerRadius: 7).strokeBorder(theme.keyLine, lineWidth: 1.5)
+            .font(.system(size: 12.pt, design: .monospaced)).padding(.horizontal, 9.pt).frame(height: 28.pt)
+            .background(theme.button, in: .rect(cornerRadius: 7.pt)).overlay {
+                RoundedRectangle(cornerRadius: 7.pt).strokeBorder(theme.keyLine, lineWidth: 1.5)
             }
     }
 
@@ -401,21 +416,30 @@ struct SettingsPage: View {
     }
 
     @ViewBuilder private var shortcut: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 10.pt) {
             switch model.recording {
             case .off:
-                name("Open the list", "Works in any app.").frame(maxWidth: .infinity, alignment: .leading)
+                name(
+                    "Open the list",
+                    model.hasVoiceOver && model.shortcut.isForVoiceOver
+                        ? "VoiceOver uses **⌃⌥** itself, so these keys do nothing while it is on."
+                        : "Works in any app."
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .ignore).accessibilityLabel(model.spokenShortcut)
+                .accessibilityAddTraits(.isStaticText)
                 Keys(model.shortcut.keys)
                 Button("Change shortcut") { model.startRecording() }.look(PushStyle())
             case .waiting:
                 name("Open the list", "Press the new keys, or **esc** to cancel.").frame(
                     maxWidth: .infinity, alignment: .leading)
-                Text("Waiting for keys…").font(.system(size: 12, weight: .semibold)).padding(.horizontal, 10).frame(
-                    height: 28
-                )
-                .background(theme.button, in: .rect(cornerRadius: 7)).overlay {
-                    RoundedRectangle(cornerRadius: 7).strokeBorder(theme.ink, lineWidth: 2)
-                }
+                Text("Waiting for keys…").font(.system(size: 12.pt, weight: .semibold)).padding(.horizontal, 10.pt)
+                    .frame(
+                        height: 28.pt
+                    )
+                    .background(theme.button, in: .rect(cornerRadius: 7.pt)).overlay {
+                        RoundedRectangle(cornerRadius: 7.pt).strokeBorder(theme.ink, lineWidth: 2)
+                    }
             case .refused(let why):
                 name("Open the list", why).frame(maxWidth: .infinity, alignment: .leading)
                 Button("Try again") { model.startRecording() }.look(PushStyle())
@@ -425,10 +449,10 @@ struct SettingsPage: View {
     }
 
     private func name(_ title: String, _ text: String?) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 2.pt) {
             Text(title).fontWeight(.semibold)
             if let text {
-                Text(LocalizedStringKey(text)).font(.system(size: 12)).foregroundStyle(theme.muted).fixedSize(
+                Text(LocalizedStringKey(text)).font(.system(size: 12.pt)).foregroundStyle(theme.muted).fixedSize(
                     horizontal: false, vertical: true)
             }
         }
@@ -436,22 +460,26 @@ struct SettingsPage: View {
     }
 
     private func pair(_ word: String, _ keys: String...) -> some View {
-        HStack(spacing: 8) {
-            Text(word).font(.system(size: 12)).lineLimit(1).fixedSize()
+        HStack(spacing: 8.pt) {
+            Text(word).font(.system(size: 12.pt)).lineLimit(1).fixedSize()
             Spacer(minLength: 0)
             Keys(keys)
-        }.frame(height: 24)
+        }.frame(height: 24.pt)
+            .accessibilityElement(children: .ignore).accessibilityLabel("\(word). \(Spoken.keys(keys))")
+            .accessibilityAddTraits(.isStaticText)
     }
 
     private func group(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.system(size: 12, weight: .bold)).foregroundStyle(theme.muted).padding(.horizontal, 16)
-                .padding(.bottom, 2)
-                .accessibilityAddTraits(.isHeader)
+            Text(title).font(.system(size: 12.pt, weight: .bold)).foregroundStyle(theme.muted).padding(
+                .horizontal, 16.pt
+            )
+            .padding(.bottom, 2.pt)
+            .accessibilityAddTraits(.isHeader)
             content()
         }
         .toggleStyle(SwitchStyle())
-        .padding(.top, 10).padding(.bottom, 6).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 10.pt).padding(.bottom, 6.pt).frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) { theme.line.frame(height: 1) }
     }
 }

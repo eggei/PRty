@@ -194,6 +194,7 @@ Right-click a row, with two fingers or with Control, or press `⌘.` on the sele
 - After a snooze or a clear, the footer says what happened, with **Undo** (`⌘Z`), for 8 seconds: "Snoozed for 24 hours", "News cleared", or with several rows "3 PRs snoozed for 24h" and "News on 2 PRs cleared".
 - It puts back those PRs alone, and only what is still as the action left it. News that came meanwhile stays news.
 - The list goes back too: the tab, the cursor and the selected rows.
+- While VoiceOver is on, the offer has no time limit. It stays until you do something else or open the list again.
 - It is for the last snooze or clear only. Waking, opening, copying or chatting takes the offer away.
 
 ## Indicator
@@ -223,7 +224,7 @@ To open, chat about, snooze, clear or copy several PRs at once.
 - `⌘→` selects the row under the cursor and `⌘←` unselects it. `⌘`-click selects a row or unselects it. `⇧`-click selects the rows from the cursor to the one clicked. A plain click still opens the row.
 - `⇧↑` `⇧↓` select from the cursor up or down, as in macOS lists: they start from the row where the range began, and going back shrinks it. They stop at the first and last row of the repository; in Reviewed and Merged, at the rows next to each other in one repository. The plain arrows and `J` `K` move anywhere and leave the selection alone.
 - A selected row has a small teal check on its top left corner, and a teal light spreads from it over the row and fades out softly. Each row has its own light, so selected rows next to each other stay apart. The cursor stays gray, under the light.
-- All selected rows are in one repository, as a chat runs in the checkout of one repository. While you select, the other repositories are dimmed to half. Selecting a row of another one beeps, and the footer says what to do: "Unselect acme/api first".
+- All selected rows are in one repository, as a chat runs in the checkout of one repository. While you select, the other repositories are dimmed a little, so they can still be read. Selecting a row of another one beeps, and the footer says what to do: "Unselect acme/api first".
 - A bar under the list, above the footer, says "3 selected in acme/web", with **Unselect all** (`esc`), and the keys that work on a selection. On top it would push every row away from your pointer.
 - `↵`, `⌫`, `⌘⌫` and `⌘.` act on all selected rows when the cursor is on one of them, as the menu does. Elsewhere they act on the row under the cursor.
 - `⌘C` and `⌘↵` take the selection wherever the cursor is.
@@ -237,7 +238,7 @@ To open, chat about, snooze, clear or copy several PRs at once.
 
 | Where | Key | Does |
 |---|---|---|
-| Anywhere in macOS | `⌃⌥⌘P` (can be changed) | Open or close the list; go to it if it is pinned |
+| Anywhere in macOS | `⌃⇧⌘P` (can be changed) | Open or close the list; go to it if it is pinned |
 | List | `↑` `↓` or `K` `J` | Move |
 | List | `↵` | Open the PR or the comment on GitHub, close the list unless it is pinned |
 | List | `⌘↵` | Chat about the PR, or resume its chat; with rows selected, one new chat about all of them |
@@ -264,9 +265,10 @@ To open, chat about, snooze, clear or copy several PRs at once.
 | List, Settings | `esc` | Unselect all if rows are selected; else close the list unless it is pinned; in Settings, back to the list |
 | List, Settings | `⌘W` | Close the list unless it is pinned |
 
-- Only `⌃⌥⌘P` is global. The others work only while the list has the keys.
+- Only `⌃⇧⌘P` is global. The others work only while the list has the keys.
 - Register it with `RegisterEventHotKey`: no Accessibility permission needed.
-- macOS does not use `⌃⌥⌘P` itself.
+- macOS does not use `⌃⇧⌘P` itself. Until December 2026 it was `⌃⌥⌘P`, which does nothing while VoiceOver is on. Who used PRty before keeps the old keys until they choose other ones.
+- No key has `⌃` and `⌥` together: VoiceOver takes all of those for itself. A new shortcut with both is refused.
 - A new shortcut needs at least two modifiers, one of them `⌃` or `⌘`. Compare it with `CopySymbolicHotKeys` and refuse the ones macOS uses. `RegisterEventHotKey` does not report a clash: it accepted `⌘Space` in the test.
 - The list is a non-activating `NSPanel` that takes the keys when it opens and gives them back on close. Pinned, it loses them to what you click, and takes them again on a click or the shortcut.
 - Beside the logo, the footer only says "`?` shortcuts", and only `?` while a note or an undo needs the room. `?` or a click on it lists all keys there, until you press it again or close the list. Each key keeps its place. What the selected row cannot do is dimmed.
@@ -284,8 +286,8 @@ To open, chat about, snooze, clear or copy several PRs at once.
 From top to bottom:
 
 - **Feedback**, see below.
-- **General**: open at login; the shortcut that opens the list; the theme; how often to check GitHub; how long a snooze lasts; how long merged PRs show; the GitHub account.
-- **Indicator**, on a Mac with a notch: show the count at the notch, glow when something new arrives, and a button that shows the glow for 7 seconds, to see it without waiting for news. A Mac without a notch leaves these out, and they stay as they were for a screen with one.
+- **General**: open at login; the shortcut that opens the list; the theme; the text size; how often to check GitHub; how long a snooze lasts; how long merged PRs show; the GitHub account.
+- **Indicator**, on a Mac with a notch: show the count at the notch, glow when something new arrives, and a button that shows the glow for 7 seconds, to see it without waiting for news. A Mac without a notch leaves these out, and they stay as they were for a screen with one. While VoiceOver is on, the switch for the glow is there on every Mac, because it also turns off that new things are said.
 - **Chat**: the chat command, the terminal, and the checkouts.
 - **Keyboard shortcuts**: every key of the list, folded. A click opens the section and scrolls to it. It is folded again the next time you open Settings.
 
@@ -293,7 +295,7 @@ On a small screen it scrolls.
 
 ### Theme
 
-**Follow system**, the default, is Light or Dark, like the Mac. Or one of six, whatever the Mac does:
+**Follow system**, the default, is Light or Dark, like the Mac, and their high contrast versions while Increase Contrast is on in System Settings. Or one of six, whatever the Mac does:
 
 | Theme | What it is for |
 | --- | --- |
@@ -305,6 +307,14 @@ On a small screen it scrolls.
 - The orange and teal of the tabs' counts and dots are the same in every theme.
 - The indicator does not change: it belongs to the notch or the menu bar.
 - The tests measure the contrast of every theme.
+
+### Text size
+
+**Standard**, **Large** (120%), **Extra large** (140%) and **Largest** (160%). A choice shows at once.
+
+- Everything in the list and in Settings grows by the same factor: words, icons, buttons, spaces and the window. So a line holds as much as before, and nothing is cut off or runs into something else.
+- The window never gets taller than the screen. Then the list scrolls, as before.
+- Lines of 1 or 2 pt stay thin. The indicator and the glow do not grow: they have the size of the notch or the menu bar.
 
 ### Feedback
 
@@ -376,6 +386,40 @@ Things move to show what happened, and stay out of the way of your keys.
 - Nothing moves for the cursor, the tabs, the keys that show while `⌘` is held, the menus, or opening with the shortcut. You do those all day.
 - Every movement starts from where things are, so the next key never waits for the last one.
 - With Reduce Motion in System Settings, everything goes to its place at once.
+
+## Accessibility
+
+PRty has to work for someone who listens, who only uses the keyboard, or who needs larger or stronger letters. Every change keeps to this, and updates what is here.
+
+### VoiceOver
+
+- It says what happens in short sentences, in plain words. No PR numbers, no owner before a repository, no signs like `⌘`, no technical terms. All of these lines are in `Spoken.swift`.
+- When the list opens: "PRty. 10 reviews waiting for you.", then the row under the cursor: "Add an export button to invoices. lena wants your review." With news it starts with "New."
+- The arrow keys say each row, and each repository: "web, 4 pull requests.", with "Folded." after it if it is. The cursor also follows VoiceOver, so the keys act on the row that you just heard.
+- What you do is said: "2 selected.", "Link copied.", "Snoozed for 24 hours. To undo, press Command Z.", "Undone.", "Checking." and then "Nothing new." or "2 new.", and why something did not work.
+- While the list is closed, what arrives is said once: "New comment in web." The switch for the glow turns this off, also on a Mac without a notch.
+- The count says "PRty. 10 waiting for you.", and how old it is if GitHub cannot be reached.
+- VoiceOver only follows the app in front. So while it is on, PRty comes to the front with its list, and the app you were in comes back when the list closes. Without VoiceOver the list never takes the front.
+- While another app is in front, PRty speaks with the voice you chose for VoiceOver, because macOS does not pass on the announcements of an app in the background.
+
+### Everything else
+
+- Everything works with the keyboard alone, and each key is in the list of keys.
+- Words have at least 4.5:1 in every theme, and 7:1 in the high contrast ones. The tests measure it.
+- Color never says something alone: there is a word, a sign or a number too. A dot has an edge on light, so it can be seen without its color.
+- With Reduce Motion nothing moves, and the header says "Checking…" instead of turning its arrow.
+- Every measure in the views is written with `.pt`, such as `12.pt`, so it grows with the text size. A test looks for those without it.
+- A click on the Accessibility Keyboard of macOS does not close the list. For that PRty asks macOS which app the window under the pointer belongs to, right after a click and only while that keyboard runs. It needs no permission, and reads nothing of the window (rule 6 in `SECURITY.md`).
+
+### Before a change is done
+
+1. Everything you can click has a name for VoiceOver, and what is only decoration is hidden from it.
+2. Whatever changes without the cursor on it is said, in a line of `Spoken.swift` that someone who does not write code understands.
+3. It works with the keyboard alone. No new key has `⌃` and `⌥` together.
+4. Every new measure has `.pt`. `prty --pictures folder` draws the new state at all four text sizes, and you looked at them: nothing is cut off.
+5. New colors are in `everyWordCanBeRead`, and nothing is said by color alone.
+6. It holds still with Reduce Motion, and is right with Increase Contrast.
+7. The tests in `AccessibilityTests.swift` and `SpokenTests.swift` cover it, and this section still says what PRty does.
 
 ## Security
 
