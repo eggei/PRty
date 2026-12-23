@@ -11,6 +11,8 @@ public struct StackPlace: Hashable, Codable, Sendable {
     public var base: String
     /// The number GitHub gives the stack. Nil for PRs that only build on each other's branches.
     public var number: Int?
+    /// The number of the PR directly below. Nil at the bottom.
+    public var below: Int?
 }
 
 extension Key {
@@ -24,13 +26,15 @@ public func stackPlaces(_ pulls: [PullRef]) -> [Int: StackPlace] {
     var byHead: [String: PullRef] = [:]
     for pull in pulls { if let head = pull.head { byHead[head] = pull } }
 
-    var found: [Int: (bottom: PullRef, position: Int, number: Int?)] = [:]
+    var found: [Int: (bottom: PullRef, position: Int, number: Int?, below: Int?)] = [:]
     for pull in pulls {
         var bottom = pull
         var visited: Set<Int> = [pull.number]
         while let below = byHead[bottom.base], visited.insert(below.number).inserted { bottom = below }
         // Branches that go in a circle have no bottom.
-        if byHead[bottom.base] == nil { found[pull.number] = (bottom, visited.count, pull.stack) }
+        if byHead[bottom.base] == nil {
+            found[pull.number] = (bottom, visited.count, pull.stack, byHead[pull.base]?.number)
+        }
     }
     let sizes = Dictionary(grouping: found.values, by: \.bottom.number).mapValues(\.count)
     return found.compactMapValues { place in
@@ -38,6 +42,6 @@ public func stackPlaces(_ pulls: [PullRef]) -> [Int: StackPlace] {
         return size > 1
             ? StackPlace(
                 id: place.bottom.number, position: place.position, size: size, base: place.bottom.base,
-                number: place.number) : nil
+                number: place.number, below: place.below) : nil
     }
 }

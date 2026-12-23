@@ -67,6 +67,7 @@ public struct Row: Identifiable, Hashable, Sendable {
     public var status: Standing? {
         switch (reason, standing) {
         case (.changesRequested, .changesRequested), (.checksFailed, .checksFailed), (.conflicts, .conflicts): nil
+        case (.commentFrom(let new, _), .commented(let who)) where new == names(who): nil
         default: standing
         }
     }

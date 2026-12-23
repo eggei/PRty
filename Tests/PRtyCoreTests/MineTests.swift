@@ -183,6 +183,38 @@ private struct World {
         #expect(world.reasons == ["Checks failed"])
     }
 
+    @Test func aFailureOnAPullThatIsReadyIsNoNews() {
+        var world = World()
+        let key = world.pull(1, PullState(head: "a", merge: .ready))
+        world.refresh()
+        world.snapshot.states[key]!.checks = .failed
+        world.refresh(1)
+        #expect(world.reasons.isEmpty, "it is left from an older run of the same commit")
+        #expect(world.standing(key) == "Ready to merge")
+        world.snapshot.states[key]!.merge = .blocked
+        world.refresh(2)
+        #expect(world.reasons == ["Checks failed"])
+        #expect(world.standing(key) == "Checks failed")
+    }
+
+    @Test func aReviewWithCommentsIsSaidOnce() {
+        var world = World()
+        let key = world.pull(1)
+        world.refresh()
+        world.review(key, 1, .commented)
+        world.refresh(2)
+        #expect(world.reasons == ["New comment from lena"])
+        #expect(world.standing(key) == "lena commented")
+        #expect(world.board.news[0].status == nil, "the reason says it already")
+        world.comment(key, 3)
+        world.refresh(4)
+        #expect(world.reasons == ["New comments from lena and priya"])
+        #expect(world.board.news[0].status?.text == "lena commented")
+        world.memory.open(world.board.news[0], in: world.snapshot)
+        #expect(world.reasons.isEmpty)
+        #expect(world.board.row(key)?.status?.text == "lena commented")
+    }
+
     @Test func conflictsNameTheBranch() {
         var world = World()
         let key = world.pull(1, PullState(head: "a", base: "develop"))
@@ -250,6 +282,32 @@ private struct World {
             text(PullState(head: "a", asked: ["Lena"]), [("lena", .changesRequested)]) == "Waiting for Lena",
             "asked again, so the old answer is gone")
     }
+
+    @Test func aReviewWithCommentsOnlyIsNoMissingReviewer() {
+        let state = PullState(head: "a", merge: .blocked)
+        #expect(text(state, [("lena", .commented)]) == "lena commented")
+        #expect(
+            text(state, [("lena", .commented), ("sam", .commented), ("Lena", .commented)]) == "lena and sam commented")
+        #expect(text(state, [("helper[bot]", .commented)]) == "No reviewer yet")
+        #expect(text(state, [("helper[bot]", .commented), ("lena", .commented)]) == "lena commented")
+    }
+
+    @Test func everythingElseComesBeforeAComment() {
+        let lena = [("lena", Verdict.commented)]
+        #expect(text(PullState(head: "a", asked: ["lena"], merge: .blocked), lena) == "Waiting for lena", "asked again")
+        #expect(text(PullState(head: "a", asked: ["omar"], merge: .blocked), lena) == "Waiting for omar")
+        #expect(text(PullState(head: "a", merge: .blocked, checks: .running), lena) == "Checks running")
+        #expect(text(PullState(head: "a", merge: .ready), lena) == "Ready to merge")
+        #expect(text(PullState(head: "a", merge: .blocked), lena + [("sam", .approved)]) == "Approved")
+    }
+
+    @Test func failedChecksCountUnlessGitHubSaysItIsReady() {
+        #expect(text(PullState(head: "a", merge: .ready, checks: .failed)) == "Ready to merge")
+        #expect(text(PullState(head: "a", asked: ["omar"], merge: .ready, checks: .failed)) == "Waiting for omar")
+        for merge in [PullState.Merge.blocked, .unknown, .conflicts] {
+            #expect(text(PullState(head: "a", merge: merge, checks: .failed)) == "Checks failed")
+        }
+    }
 }
 
 @Suite struct YourStacks {
@@ -268,6 +326,32 @@ private struct World {
         #expect(board.news.map(\.id.number) == [2])
         #expect(board.mine[0].rows.map(\.id.number) == [3, 1])
         #expect(!board.mine[0].isWhole)
+    }
+
+    @Test func onlyTheBottomOneIsReadyByItself() {
+        var world = World()
+        for number in [11, 12, 15, 20] { world.pull(number, PullState(head: "a", merge: .ready)) }
+        world.snapshot.pulls["acme/web"] = [
+            PullRef(11, base: "main", head: "b1"), PullRef(12, base: "b1", head: "b2"),
+            PullRef(15, base: "b2", head: "b3"), PullRef(20, base: "main", head: "x"),
+        ]
+        world.refresh()
+        #expect(world.standing(Key("acme/web", 11)) == "Ready to merge")
+        #expect(world.standing(Key("acme/web", 12)) == "Ready, after #11")
+        #expect(world.standing(Key("acme/web", 15)) == "Ready, after #12", "the one directly below")
+        #expect(world.standing(Key("acme/web", 20)) == "Ready to merge")
+        #expect(world.board.row(Key("acme/web", 15))?.standing?.tone == .good)
+
+        // News on one of them leaves the words under its title.
+        world.review(Key("acme/web", 15), 1, .approved)
+        let row = world.refresh(2).news.first
+        #expect(row?.reason?.text == "lena approved")
+        #expect(row?.status?.text == "Ready, after #12")
+
+        // The ones below were merged.
+        world.snapshot.pulls["acme/web"] = [PullRef(15, base: "main", head: "b3")]
+        world.refresh(3)
+        #expect(world.standing(Key("acme/web", 15)) == "Ready to merge")
     }
 }
 
