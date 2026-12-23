@@ -70,8 +70,9 @@ import Testing
             check("a tick", theme.onPick, theme.pick, isStrong ? 7 : 3)
             check("a switch that is on", .white, theme.on, 3)
             check("a switch that is off", .white, theme.off, 3)
+            // Light and Dark keep the gray macOS gives it.
+            check("the hint in a field", theme.hint, theme.button, choice == .light || choice == .dark ? 3 : least)
             if isStrong {
-                check("the hint in a field", theme.hint, theme.button, 7)
                 check("the edge of a field", theme.keyLine, theme.background, 4.5)
                 check("a line", theme.line, theme.background, 3)
             }

@@ -227,8 +227,9 @@ struct SettingsPage: View {
             )
             TextField(
                 "Feedback", text: $model.feedback,
-                prompt: Text("What happened, or what is missing?").foregroundStyle(theme.hint), axis: .vertical
+                prompt: Text(verbatim: ""), axis: .vertical
             ).textFieldStyle(.plain).labelsHidden()
+                .modifier(Hint(text: "What happened, or what is missing?", isShown: model.feedback.isEmpty))
                 .focused($isWriting).onSubmit { model.sendFeedback() }
                 .lineLimit(2...8).font(.system(size: 12)).padding(.horizontal, 9).padding(.vertical, 7)
                 .background(theme.button, in: .rect(cornerRadius: 7)).overlay {
@@ -384,8 +385,9 @@ struct SettingsPage: View {
     }
 
     private func field(_ title: String, text: Binding<String>, hint: String) -> some View {
-        TextField(title, text: text, prompt: Text(hint).foregroundStyle(theme.hint)).textFieldStyle(.plain)
+        TextField(title, text: text, prompt: Text(verbatim: "")).textFieldStyle(.plain)
             .labelsHidden().autocorrectionDisabled()
+            .modifier(Hint(text: hint, isShown: text.wrappedValue.isEmpty))
             .font(.system(size: 12, design: .monospaced)).padding(.horizontal, 9).frame(height: 28)
             .background(theme.button, in: .rect(cornerRadius: 7)).overlay {
                 RoundedRectangle(cornerRadius: 7).strokeBorder(theme.keyLine, lineWidth: 1.5)
@@ -451,5 +453,21 @@ struct SettingsPage: View {
         .toggleStyle(SwitchStyle())
         .padding(.top, 10).padding(.bottom, 6).frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) { theme.line.frame(height: 1) }
+    }
+}
+
+/// What an empty field says. macOS draws the prompt of a field in its own gray, whatever color it is given.
+private struct Hint: ViewModifier {
+    var text: String
+    var isShown: Bool
+    @Environment(\.theme) private var theme
+
+    func body(content: Content) -> some View {
+        content.accessibilityHint(text).overlay(alignment: .topLeading) {
+            if isShown {
+                Text(verbatim: text).foregroundStyle(theme.hint).lineLimit(1).allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }

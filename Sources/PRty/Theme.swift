@@ -19,7 +19,7 @@ struct Theme {
     /// The shadow at an end of the list where it goes on.
     var cue: Color
     /// What an empty field says.
-    var hint = Color(nsColor: .placeholderTextColor)
+    var hint = Color(hex: 0x868888)
     /// The Quit button, and under the pointer.
     var quit = Color(hex: 0xc4302b), quitOver = Color(hex: 0xa82722)
 
@@ -63,7 +63,7 @@ struct Theme {
         track: Color(hex: 0xdbe1e1), thumb: Color(hex: 0xf3f5f5), hover: Color(hex: 0xcdd5d5),
         news: Color(hex: 0x8f431b), ownNews: Color(hex: 0x1b5f67),
         pick: Color(hex: 0x1f747e), onPick: .white, glow: (0.24, 0.10), focus: Color(hex: 0x4a5353),
-        photo: .black.opacity(0.08), cue: black.opacity(0.10))
+        photo: .black.opacity(0.08), cue: black.opacity(0.10), hint: Color(hex: 0x535c5c))
     /// The same on dark gray.
     static let softDark = Theme(
         ink: Color(hex: 0xc9cfcf), muted: Color(hex: 0xa0a8a8), line: Color(hex: 0x363c3c),
@@ -78,7 +78,7 @@ struct Theme {
         track: Color(hex: 0x1f2424), thumb: Color(hex: 0x414949), hover: Color(hex: 0x404747),
         news: Color(hex: 0xe0a07c), ownNews: Color(hex: 0x7fc0c8),
         pick: Color(hex: 0x6fb6c0), onPick: Color(hex: 0x1c2a2c), glow: (0.24, 0.10), focus: Color(hex: 0xc9cfcf),
-        photo: .white.opacity(0.08), cue: .white.opacity(0.10))
+        photo: .white.opacity(0.08), cue: .white.opacity(0.10), hint: Color(hex: 0xa0a8a8))
     /// High contrast: every word has the 7:1 of WCAG AAA. What is good is blue, not green, because red and green look alike to many people.
     static let strongLight = Theme(
         ink: .black, muted: Color(hex: 0x333333), line: Color(hex: 0x6f7878), background: .white,

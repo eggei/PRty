@@ -215,6 +215,12 @@ enum Pictures {
             $0.page = .settings
             $0.use(.own)
         }
+        try panel("settings-own-terminal-strong") {
+            $0.page = .settings
+            $0.theme = .strongLight
+            $0.chatCommand = ""
+            $0.use(.own)
+        }
         try panel("settings-no-notch") {
             $0.page = .settings
             $0.hasNotch = false
