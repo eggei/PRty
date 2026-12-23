@@ -309,6 +309,17 @@ private final class Desk {
         try await desk.check()
         #expect(desk.fake.requests.count == 1)
     }
+
+    /// The running check may have read a PR before what you just did to it.
+    @Test func aRefreshDuringACheckComesRightAfterIt() async throws {
+        let desk = Desk()
+        desk.fake.find("author:@me archived", [item(2, by: "me")])
+        desk.fake.answer("/pulls/2", #"{"head":{"ref":"x","sha":"abc"},"base":{"ref":"main","sha":"def"}}"#)
+        desk.model.refresh()
+        #expect(desk.model.isChecking)
+        try await desk.check()
+        #expect(desk.fake.requests.filter { $0.url?.path == "/repos/acme/web/pulls/2" }.count == 2)
+    }
 }
 
 @MainActor @Suite struct TheShortcut {

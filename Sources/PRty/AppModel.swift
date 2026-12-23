@@ -93,7 +93,7 @@ final class AppModel {
             defaults.set(mergedFor.rawValue, forKey: "mergedFor")
             show()
             // While it was off, no check looked for them.
-            if oldValue == .never, mergedFor != .never, !isSignedOut { refresh() }
+            if oldValue == .never, mergedFor != .never, !isSignedOut { check() }
         }
     }
     /// What you write under Feedback in Settings, until it is on GitHub's page.
@@ -127,6 +127,8 @@ final class AppModel {
     @ObservationIgnored private(set) var motion: Motion.Change?
     @ObservationIgnored private var isTryingGlow = false
     @ObservationIgnored private var isAsleep = false
+    /// You asked for a refresh that has not started yet.
+    @ObservationIgnored private var wantsAll = false
     /// Few of GitHub's requests were left at the last check.
     @ObservationIgnored private var isLow = false
     @ObservationIgnored private var wroteAt = Date.distantPast
@@ -249,29 +251,39 @@ final class AppModel {
             let isOnline = path.status == .satisfied
             Task { @MainActor in
                 // Only when something went wrong: every change of network would be too many checks.
-                if isOnline, self?.trouble == .offline { self?.refresh() }
+                if isOnline, self?.trouble == .offline { self?.check() }
             }
         }
         network.start(queue: .global(qos: .utility))
-        refresh()
+        check()
     }
 
     private func sleep(_ sleeps: Bool) {
         guard sleeps != isAsleep else { return }
         isAsleep = sleeps
-        if sleeps { next?.cancel() } else { refresh() }
+        if sleeps { next?.cancel() } else { check() }
     }
 
+    /// You asked for it, so everything is read again. While a check runs or GitHub asks to wait, that comes right after.
     func refresh() {
+        wantsAll = true
+        check()
+    }
+
+    /// The app asks by itself: quiet PRs are read in turns.
+    private func check() {
         guard !isChecking else { return }
         // Asking again before the limit ends only makes it longer.
         if case .limited(let until) = trouble, until > .now { return wait(until: until) }
         next?.cancel()
         isChecking = true
+        let all = wantsAll
+        wantsAll = false
         Task {
             var delay = interval.delay(isLow: isLow)
             do {
-                let result = try await checker.check(floor: saved.memory.floor(now: .now), merged: mergedFor != .never)
+                let result = try await checker.check(
+                    floor: saved.memory.floor(now: .now), merged: mergedFor != .never, all: all)
                 take(result)
                 isLow = result.isLow
                 delay = interval.delay(isLow: isLow)
@@ -291,7 +303,8 @@ final class AppModel {
             isChecking = false
             // A snooze also ends while GitHub cannot be reached.
             if login != nil, saved.memory.wake(now: .now) { show() }
-            if !isAsleep { wait(until: .now.addingTimeInterval(delay)) }
+            guard !isAsleep else { return }
+            if wantsAll { check() } else { wait(until: .now.addingTimeInterval(delay)) }
         }
     }
 
@@ -299,7 +312,7 @@ final class AppModel {
         next?.cancel()
         next = Task { [weak self] in
             try? await Task.sleep(for: .seconds(max(1, time.timeIntervalSinceNow)))
-            if !Task.isCancelled { self?.refresh() }
+            if !Task.isCancelled { self?.check() }
         }
     }
 

@@ -19,9 +19,16 @@ actor Checker {
     private var pullsAt: [String: Date] = [:]
     private var statesAt: [Key: Date] = [:]
     private var inboxAt = Date.distantPast
+    /// Your PRs that GitHub says are closed while a search still lists them, with their `updatedAt` there.
+    private var closed: [Key: Date] = [:]
+    /// Conflicts that GitHub reported once, on which commit and base, and when.
+    private var doubted: [Key: (head: String, base: String, at: Date)] = [:]
+    private let now: @Sendable () -> Date
 
-    init(login: String?, snapshot: Snapshot, github: GitHub) {
+    /// Tests give a clock of their own.
+    init(login: String?, snapshot: Snapshot, github: GitHub, now: @escaping @Sendable () -> Date = { .now }) {
         self.github = github
+        self.now = now
         self.login = login
         self.snapshot = snapshot
     }
@@ -29,12 +36,14 @@ actor Checker {
     private var asked = false
 
     /// `floor`: comments older than this do not matter. `merged`: also look for your merged PRs.
-    func check(floor: Date, merged: Bool) async throws -> Result {
+    /// `all`: read the state of all your PRs and the stacks again, as you asked for it, unless few requests are left.
+    func check(floor: Date, merged: Bool, all: Bool = false) async throws -> Result {
+        if all, await !github.isLow { (statesAt, pullsAt, closed) = ([:], [:], [:]) }
         // The login is asked for once, and again after it stopped working.
         if !asked {
-            let now = try await github.one("/user", parse: GitHubJSON.login)
-            if now != login { snapshot = Snapshot() }
-            login = now
+            let found = try await github.one("/user", parse: GitHubJSON.login)
+            if found != login { snapshot = Snapshot() }
+            login = found
             asked = true
         }
         do { return try await look(floor: floor, merged: merged, me: login ?? "") } catch Trouble.signedOut {
@@ -56,10 +65,13 @@ actor Checker {
         do {
             next.merged =
                 merged
-                ? try await search(MergedFor.search(now: .now), before: snapshot.merged, into: &next, me: me) : []
+                ? try await search(MergedFor.search(now: now()), before: snapshot.merged, into: &next, me: me) : []
         } catch Trouble.failed {
             // Nothing waits there, so the rest of the list goes on without it.
         }
+        // One that moved since then may be open again, so it is read again.
+        closed = closed.filter { next.open.contains($0.key) && next.subjects[$0.key]?.updatedAt == $0.value }
+        next.close(Set(closed.keys))
         next.forgetRest()
 
         let subjects = next.needDetails(since: floor).compactMap { next.subjects[$0] }
@@ -73,20 +85,21 @@ actor Checker {
         }
         try await readStates(into: &next)
 
-        // Stacks: only repos with PRs on the list, every few minutes.
+        // Stacks: only repos with PRs on the list, every few minutes, or at once when one of your PRs came or left.
+        for key in snapshot.mine.subtracting(next.mine) { pullsAt[key.repo] = nil }
         for repo in Set(next.requested.union(next.reviewed).union(next.mine).map(\.repo)).sorted() {
             let isNew = next.requested.union(next.mine).contains { key in
                 key.repo == repo && !snapshot.requested.contains(key) && !snapshot.mine.contains(key)
             }
-            guard isNew || Date.now.timeIntervalSince(pullsAt[repo] ?? .distantPast) > Pace.pulls else { continue }
+            guard isNew || now().timeIntervalSince(pullsAt[repo] ?? .distantPast) > Pace.pulls else { continue }
             let path = "/repos/\(repo)/pulls?state=open&sort=updated&direction=desc&per_page=100"
             if let pulls = try await optional({ try await self.github.list(path, pages: 5, parse: GitHubJSON.pulls) }) {
                 next.pulls[repo] = pulls
             }
-            pullsAt[repo] = .now
+            pullsAt[repo] = now()
         }
 
-        if Date.now.timeIntervalSince(inboxAt) > Pace.inbox - 5 {
+        if now().timeIntervalSince(inboxAt) > Pace.inbox - 5 {
             // A whole day, so the address stays the same and GitHub can answer "not modified".
             let day = Date(timeIntervalSince1970: (floor.timeIntervalSince1970 / 86400).rounded(.down) * 86400)
                 .formatted(.iso8601)
@@ -97,13 +110,14 @@ actor Checker {
                 }
             }
             for (key, at) in times ?? [] { read[key] = at }
-            inboxAt = .now
+            inboxAt = now()
         }
 
         snapshot = next
         let keys = next.keys
         read = read.filter { keys.contains($0.key) }
         statesAt = statesAt.filter { next.mine.contains($0.key) }
+        doubted = doubted.filter { next.mine.contains($0.key) }
         pullsAt = pullsAt.filter { next.pulls[$0.key] != nil }
         await github.keep { path in
             path.hasPrefix("/notifications") || keys.contains { path.hasPrefix("/repos/\($0.repo)/") }
@@ -115,22 +129,50 @@ actor Checker {
     private func readStates(into next: inout Snapshot) async throws {
         let moved = next.mine.filter { statesAt[$0] == nil }
         let isLow = await github.isLow
-        let quiet = next.mine.filter { statesAt[$0].map { Date.now.timeIntervalSince($0) > Pace.states } ?? false }
+        let quiet = next.mine.filter { statesAt[$0].map { now().timeIntervalSince($0) > Pace.states } ?? false }
             .sorted { statesAt[$0]! < statesAt[$1]! }.prefix(isLow ? 2 : max(5, next.mine.count / 3))
         try await each(Array(moved) + quiet) {
             try await self.state(of: $0)
         } take: { key, found in
-            statesAt[key] = .now
-            guard var state = found else { return }
-            if state.merge == .unknown {
-                // GitHub is still working it out. Ask again at the next check.
-                statesAt[key] = .now.addingTimeInterval(25 - Pace.states)
-                state.merge = next.states[key]?.merge ?? .unknown
+            statesAt[key] = now()
+            switch found {
+            case .refused: break
+            case .closed: closed[key] = next.subjects[key]?.updatedAt
+            case .open(var state):
+                let old = next.states[key]
+                if let old, old.base != state.base { pullsAt[key.repo] = nil }
+                let (merge, isSure) = settle(state, after: old, of: key)
+                state.merge = merge
+                // Ask again at the next check.
+                if !isSure { statesAt[key] = now().addingTimeInterval(Pace.soon - Pace.states) }
+                next.states[key] = state
+                // Kept even if a later request fails.
+                snapshot.states[key] = state
             }
-            next.states[key] = state
-            // Kept even if a later request fails.
-            snapshot.states[key] = state
         }
+        next.close(Set(closed.keys))
+        next.forgetRest()
+    }
+
+    /// Whether a PR can be merged, from what GitHub says now and what was known before. Not sure: ask again soon.
+    private func settle(_ state: PullState, after old: PullState?, of key: Key) -> (PullState.Merge, isSure: Bool) {
+        switch state.merge {
+        case .unknown:
+            // GitHub is still working it out. What it said before holds only for the same commit and base.
+            let isSame = old?.head == state.head && old?.base == state.base
+            return (isSame ? old?.merge ?? .unknown : .unknown, false)
+        case .conflicts:
+            // A PR seen for the first time is believed: what is wrong at the first look is no news.
+            guard let old, old.merge != .conflicts else { break }
+            guard let first = doubted[key], first.head == state.head, first.base == state.base else {
+                doubted[key] = (state.head, state.base, now())
+                return (.unknown, false)
+            }
+            guard now().timeIntervalSince(first.at) >= Pace.conflict else { return (.unknown, false) }
+        case .ready, .blocked: break
+        }
+        doubted[key] = nil
+        return (state.merge, true)
     }
 
     /// Four at a time: your own PRs can be many, and GitHub allows a hundred requests at once.
@@ -151,12 +193,22 @@ actor Checker {
         }
     }
 
-    private func state(of key: Key) async throws -> PullState? {
+    private enum Found {
+        case open(PullState)
+        case closed
+        case refused
+    }
+
+    private func state(of key: Key) async throws -> Found {
         guard
-            var state = try await optional({
-                try await self.github.list("/repos/\(key.repo)/pulls/\(key.number)") { [try GitHubJSON.state($0)] }
+            let pull = try await optional({
+                try await self.github.list("/repos/\(key.repo)/pulls/\(key.number)") {
+                    [(isOpen: try GitHubJSON.isOpen($0), state: try GitHubJSON.state($0))]
+                }
             })?.first
-        else { return nil }
+        else { return .refused }
+        guard pull.isOpen else { return .closed }
+        var state = pull.state
         let commit = "/repos/\(key.repo)/commits/\(state.head)"
         let suites = try await optional {
             try await self.github.list(commit + "/check-suites?per_page=100", pages: 3, parse: GitHubJSON.checkSuites)
@@ -165,7 +217,7 @@ actor Checker {
             try await self.github.list(commit + "/status?per_page=100", pages: 1, parse: GitHubJSON.statuses)
         }
         state.checks = .verdict((suites ?? []) + (statuses ?? []))
-        return state
+        return .open(state)
     }
 
     private func search(_ query: String, before: Set<Key>, into next: inout Snapshot, me: String) async throws -> Set<

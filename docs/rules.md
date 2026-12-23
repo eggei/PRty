@@ -98,6 +98,9 @@ A newer comment or mention brings the PR back to "Needs your attention". A merge
 - Your own comment or reply answers every review and comment before it. Reading the PR in GitHub's inbox does too.
 - A commit is never news. Comments and reviews by bots are not either.
 - Failed checks are news only when all CI runs of the commit are finished: one failed job says nothing while others still run. They are news once per result, and leave by themselves when a new run starts. Conflicts are news until they are solved, then again if they come back.
+- A new conflict counts only when GitHub still reports it at least 20 s later, because in the middle of a stack merge it can report one for a moment. Until then PRty does not know whether the PR can be merged, so it is not "Ready to merge" either. A PR that PRty sees for the first time is believed at once.
+- While GitHub works out whether a PR can be merged, its last answer stays, but only for the same commit and base branch.
+- A PR that GitHub says is merged or closed leaves the list in the same check, even if a search still lists it as open.
 - What happened before PRty first looked at your PRs is no news.
 
 **Where a PR stands**, the first that fits: Draft, Changes requested, Checks failed, Conflicts with main, Ready to merge, Waiting for Priya and Omar, Approved, Checks running, No reviewer yet.
@@ -132,6 +135,7 @@ A newer comment or mention brings the PR back to "Needs your attention". A merge
 - Only PRs of the same group stand together, so a full stack becomes a partial one as you review it.
 - Next to "Stack of 3" is the number GitHub gives the stack. A click anywhere on that line, or `⇧↵` on one of its rows, opens the stack on GitHub. That takes in no news and removes no dot.
 - PRs that only build on each other's branches, without a stack on GitHub, are shown the same way but have no number.
+- The stacks of a repository are read every 5 minutes, and at once when a PR comes, or one of yours leaves or gets another base branch.
 
 ## Row actions
 
@@ -311,6 +315,8 @@ On a small screen it scrolls.
 ## Refresh: every 30 seconds
 
 Or every 1, 2 or 5 minutes, as chosen in Settings. Never faster than 30 s: five searches a check, and GitHub allows 30 a minute. A new choice counts at once, from the last check. Also on wake, on `⌘R`, and when the network returns.
+
+**A refresh you ask for**, with `⌘R` or a button, reads the state of all your own PRs and the stacks again. The others read them in turns (below). If you ask while a check runs, the full one comes right after it. It keeps the ETags, never asks before a limit is over, and reads in turns too while few requests are left.
 
 When one counter runs low, the wait is 2 minutes, or the chosen one if that is longer. A failed check tries again after 10 s while the last good check is less than the interval and 45 s ago; after that the list says it is old. So a long interval alone never makes it look old.
 

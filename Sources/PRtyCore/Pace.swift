@@ -39,6 +39,10 @@ public enum Pace {
     public static let inbox: TimeInterval = 60
     /// How often a quiet PR of yours is asked about its checks and conflicts: they do not count as an update of the PR.
     public static let states: TimeInterval = 105
+    /// The same after an answer that may change in a moment: just before the next check.
+    public static let soon: TimeInterval = 25
+    /// How long a new conflict has to last. In the middle of a stack merge GitHub can report one for a moment.
+    public static let conflict: TimeInterval = 20
 }
 
 /// How often the list is checked, chosen in Settings. Not under 30 seconds: GitHub allows 30 searches a minute, and each check runs five.

@@ -209,10 +209,19 @@ public struct Snapshot: Codable, Sendable {
             .sorted { $0.description < $1.description }
     }
 
+    /// Takes PRs that are merged or closed out of everything open. A search can list them for a while longer.
+    public mutating func close(_ keys: Set<Key>) {
+        requested.subtract(keys)
+        reviewed.subtract(keys)
+        mentioned.subtract(keys)
+        mine.subtract(keys)
+    }
+
     /// Drops what no search lists any more, such as closed PRs. Of a merged one only the subject shows.
     public mutating func forgetRest() {
         // For a moment one search can still list a PR as open while another already knows it is merged.
         mine.subtract(merged)
+        mentioned.subtract(merged)
         let keys = keys
         let open = open
         subjects = subjects.filter { keys.contains($0.key) }
