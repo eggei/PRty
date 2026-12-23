@@ -46,7 +46,7 @@ import Testing
             for isDark in [false, true] {
                 for frame in 0..<raccoon.dance.frames {
                     let picture = raccoon.picture(frame, isDark: isDark)
-                    #expect(picture?.width == 360 && picture?.height == 368)
+                    #expect(picture?.width == 180 && picture?.height == 184)
                 }
             }
         }

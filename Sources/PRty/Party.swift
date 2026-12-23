@@ -23,7 +23,7 @@ struct PartyView: View {
                         Image(decorative: picture, scale: Raccoon.scale / Floor.pixel)
                     }
                 }
-                .offset(x: raccoon.x * Floor.pixel)
+                .offset(x: raccoon.x * Floor.pixel, y: Floor.drop(at: raccoon.middle) * Floor.pixel)
             }
         }
         .foregroundStyle(Color(hex: isDark ? 0x666666 : 0x6a6a6a))
@@ -109,9 +109,18 @@ enum Raccoon: Int, CaseIterable {
         }
     }
 
+    /// The middle between its feet, which stand on the ground.
+    var middle: CGFloat {
+        switch self {
+        case .arm, .wide: 83
+        case .tall: 116
+        case .small: 155
+        }
+    }
+
     /// How many times larger the pictures are than the sheets: the pixels of a Retina screen. SwiftUI would smooth
     /// the edges if it had to enlarge them, also with `.interpolation(.none)`.
-    static let scale: CGFloat = 4
+    static let scale: CGFloat = 2
 
     func picture(_ frame: Int, isDark: Bool) -> CGImage? {
         let size = Raccoon.frame
@@ -133,20 +142,32 @@ enum Raccoon: Int, CaseIterable {
     }
 }
 
-/// Where they dance: a line with pebbles under it, and stars above. All in pixels of the drawing.
+/// Where they dance: a low hill with pebbles in it, and stars above. All in pixels of the drawing.
 @MainActor
 private enum Floor {
     /// How many points a pixel is wide.
-    static let pixel: CGFloat = 2
-    static let size = CGSize(width: 230 * pixel, height: 92 * pixel)
+    static let pixel: CGFloat = 1
+    static let size = CGSize(width: 230 * pixel, height: 96 * pixel)
+
+    /// How far the ground is below the top of the hill: nothing in the middle, six pixels at both ends.
+    static func drop(at x: CGFloat) -> CGFloat {
+        let way = (x - 116) / 112
+        return (6 * way * way).rounded()
+    }
+
+    /// The line follows the slope pixel by pixel. A pebble goes down as a whole.
+    static let ground: Path = {
+        let line = [4..<75, 78..<106, 108..<122, 125..<161, 163..<225].joined().map(CGFloat.init)
+        let pebbles: [(x: CGFloat, y: CGFloat, width: CGFloat)] = [
+            (62, 87, 3), (155, 87, 3), (164, 87, 2), (169, 87, 2), (40, 88, 2), (147, 88, 1), (152, 88, 4),
+            (22, 90, 1), (30, 90, 5), (42, 90, 1), (63, 90, 3), (214, 90, 1), (217, 90, 1),
+        ]
+        return drawn(
+            line.map { ($0, 84 + drop(at: $0), 1) }
+                + pebbles.map { ($0.x, $0.y + drop(at: $0.x + ($0.width / 2).rounded(.down)), $0.width) })
+    }()
 
     /// x, y and width of what is one pixel tall.
-    static let ground = drawn([
-        (4, 84, 71), (78, 84, 28), (108, 84, 14), (125, 84, 36), (163, 84, 62), (62, 87, 3), (155, 87, 3), (164, 87, 2),
-        (169, 87, 2), (40, 88, 2), (147, 88, 1), (152, 88, 4), (22, 90, 1), (30, 90, 5), (42, 90, 1), (63, 90, 3),
-        (214, 90, 1), (217, 90, 1),
-    ])
-
     static func drawn(_ lines: [(x: CGFloat, y: CGFloat, width: CGFloat)]) -> Path {
         var path = Path()
         for line in lines {
