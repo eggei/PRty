@@ -849,10 +849,11 @@ extension Reason {
 extension Standing {
     fileprivate var mark: Mark.Kind {
         switch self {
-        case .ready, .approved: .check
+        case .ready, .readyAfter, .approved: .check
         case .changesRequested: .changes
         case .checksFailed: .cross
         case .conflicts: .warning
+        case .commented: .comment
         case .draft: .draft
         case .checksRunning, .unasked, .waiting: .clock
         }

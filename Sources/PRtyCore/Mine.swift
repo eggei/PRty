@@ -51,10 +51,14 @@ public struct PullState: Hashable, Codable, Sendable {
         self.checks = checks
     }
 
+    /// Checks failed, and it matters: GitHub calls a PR ready only when its checks pass, so a failure on one that
+    /// is ready comes from an older run.
+    var hasFailed: Bool { checks == .failed && merge != .ready }
+
     /// What needs work without anyone saying so. Failed checks are told by commit: a push starts over.
     var problems: Set<String> {
         var found: Set<String> = []
-        if checks == .failed { found.insert("checks \(head)") }
+        if hasFailed { found.insert("checks \(head)") }
         if merge == .conflicts { found.insert("conflicts") }
         return found
     }
@@ -67,6 +71,10 @@ public enum Standing: Hashable, Sendable {
     case draft, ready, approved, changesRequested, checksFailed, checksRunning, unasked
     case conflicts(String)
     case waiting([String])
+    /// Higher in a stack: the PR below, with this number, has to merge first.
+    case readyAfter(Int)
+    /// These people reviewed it without a verdict, and nobody is asked now.
+    case commented([String])
 
     public var text: String {
         switch self {
@@ -79,28 +87,38 @@ public enum Standing: Hashable, Sendable {
         case .unasked: "No reviewer yet"
         case .conflicts(let base): "Conflicts with \(base)"
         case .waiting(let who): "Waiting for \(names(who))"
+        case .readyAfter(let below): "Ready, after #\(below)"
+        case .commented(let who): "\(names(who)) commented"
         }
     }
 
     public var tone: Tone {
         switch self {
-        case .ready, .approved: .good
+        case .ready, .readyAfter, .approved: .good
         case .changesRequested, .checksFailed, .conflicts: .bad
-        case .draft, .checksRunning, .unasked, .waiting: .calm
+        case .draft, .checksRunning, .unasked, .waiting, .commented: .calm
         }
     }
 
-    init(_ state: PullState, reviews: [Review]) {
+    /// `below` is the number of the PR it sits on in a stack.
+    init(_ state: PullState, reviews: [Review], below: Int? = nil) {
         let verdicts = latestVerdicts(reviews, asked: state.asked).map(\.verdict)
         let isApproved = verdicts.contains(.approved)
+        let commented = commenters(reviews)
         self =
             if state.isDraft { .draft } else if verdicts.contains(.changesRequested) {
                 .changesRequested
-            } else if state.checks == .failed { .checksFailed } else if state.merge == .conflicts {
+            } else if state.hasFailed { .checksFailed } else if state.merge == .conflicts {
                 .conflicts(state.base)
-            } else if state.merge == .ready, isApproved || state.asked.isEmpty { .ready } else if !state.asked.isEmpty {
+            } else if state.merge == .ready, isApproved || state.asked.isEmpty {
+                below.map { .readyAfter($0) } ?? .ready
+            } else if !state.asked.isEmpty {
                 .waiting(state.asked)
-            } else if isApproved { .approved } else if state.checks == .running { .checksRunning } else { .unasked }
+            } else if isApproved { .approved } else if state.checks == .running {
+                .checksRunning
+            } else if !commented.isEmpty {
+                .commented(commented)
+            } else { .unasked }
     }
 }
 
@@ -113,6 +131,15 @@ func latestVerdicts(_ reviews: [Review], asked: [String]) -> [Review] {
     }
     for login in asked { last[login.lowercased()] = nil }
     return last.values.filter { $0.verdict != .dismissed }.sorted { $0.at < $1.at }
+}
+
+/// Who left a review with comments only, first come first. GitHub no longer lists them as asked after it.
+func commenters(_ reviews: [Review]) -> [String] {
+    var who: [Person] = []
+    for review in reviews.sorted(by: { $0.at < $1.at }) where review.verdict == .commented && !review.author.isBot {
+        if !who.contains(where: { $0.isSame(as: review.author.login) }) { who.append(review.author) }
+    }
+    return who.map(\.login)
 }
 
 /// "dana", "dana and sam", "dana and 2 others".
@@ -139,7 +166,7 @@ extension Board {
             var row = Row(
                 subject: subject, url: subject.url, isNew: false, at: subject.createdAt,
                 stack: stacks[key.repo]?[key.number], signature: "")
-            row.standing = state.map { Standing($0, reviews: reviews) }
+            row.standing = state.map { Standing($0, reviews: reviews, below: row.stack?.below) }
 
             // Your own comment or reply answers everything before it.
             let mine =

@@ -103,9 +103,12 @@ A newer comment or mention brings the PR back to "Needs your attention". A merge
 - A PR that GitHub says is merged or closed leaves the list in the same check, even if a search still lists it as open.
 - What happened before PRty first looked at your PRs is no news.
 
-**Where a PR stands**, the first that fits: Draft, Changes requested, Checks failed, Conflicts with main, Ready to merge, Waiting for Priya and Omar, Approved, Checks running, No reviewer yet.
+**Where a PR stands**, the first that fits: Draft, Changes requested, Checks failed, Conflicts with main, Ready to merge, Waiting for Priya and Omar, Approved, Checks running, Lena commented, No reviewer yet.
 
 - "Ready to merge" is GitHub's own answer (`mergeable_state` is `clean`), and no review you asked for is missing unless someone approved.
+- Higher in a stack it says "Ready, after #12", with the PR directly below: GitHub's answer is only about merging into that PR's branch, and the PRs below have to merge first.
+- "Lena commented" is for a review without a verdict, when nobody is asked: GitHub takes the reviewer off the list of those asked after it. Bots do not count.
+- Failed checks do not count while GitHub says the PR is ready, which it only does when the checks pass: the failure is from an older run. They are no news then either.
 - Each person's last approval or request for changes counts. Asking them again makes it "Waiting for" them.
 
 ### Merged
