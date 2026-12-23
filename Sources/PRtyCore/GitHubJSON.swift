@@ -110,6 +110,12 @@ public enum GitHubJSON {
         return (mine, others, notes)
     }
 
+    /// False once a PR is merged or closed. GitHub goes on saying whether it conflicts, which means nothing then.
+    public static func isOpen(_ data: Data) throws -> Bool {
+        struct Pull: Decodable { var state: String? }
+        return try decode(Pull.self, data).state != "closed"
+    }
+
     /// Where a PR stands, without its checks.
     public static func state(_ data: Data) throws -> PullState {
         struct Branch: Decodable {
