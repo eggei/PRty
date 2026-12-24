@@ -435,12 +435,15 @@ private struct ListPage: View {
         var works: Bool
         /// How many thirds of the list it takes.
         var columns: Int
+        /// The keys for VoiceOver.
+        var spoken: [String]
 
-        init(_ keys: [String], _ word: String, works: Bool = true, columns: Int = 1) {
+        init(_ keys: [String], _ word: String, works: Bool = true, columns: Int = 1, spoken: [String]? = nil) {
             self.keys = keys
             self.word = word
             self.works = works
             self.columns = columns
+            self.spoken = spoken ?? keys
         }
     }
 
@@ -487,7 +490,8 @@ private struct ListPage: View {
             Hint(
                 ["Space"], heading.map { model.isFolded($0) ? "unfold" : "fold" } ?? (isMine ? "merged" : "reviewed"),
                 works: heading != nil || !model.board.done(model.tab).isEmpty),
-            Hint(["⇧ ↑", "⇧ ↓"], "select", works: row != nil),
+            // Four keys do not fit a third of the list, so each ⇧ is shown for two of them, and said for each.
+            Hint(["⇧ ↑ ↓", "⇧ J K"], "select", works: row != nil, spoken: ["⇧ ↑", "⇧ ↓", "⇧ J", "⇧ K"]),
             // As in the bar over a selection: "select, unselect" is too long for a third of the list.
             Hint(["⌘ →", "⌘ ←"], "add, remove", works: row != nil),
         ] + general
@@ -521,7 +525,7 @@ private struct ListPage: View {
             Keys(hint.keys)
             Text(hint.word).fixedSize()
         }
-        .accessibilityElement(children: .ignore).accessibilityLabel("\(hint.word). \(Spoken.keys(hint.keys))")
+        .accessibilityElement(children: .ignore).accessibilityLabel("\(hint.word). \(Spoken.keys(hint.spoken))")
         .accessibilityAddTraits(.isStaticText)
     }
 }
@@ -564,7 +568,7 @@ private struct SelectionBar: View {
             }
             .frame(height: 26.pt)
             HStack(spacing: 14.pt) {
-                hint(["⇧↑↓"], "select")
+                hint(["⇧↑↓JK"], "select")
                 hint(["⌘→", "⌘←"], "add, remove")
                 hint(["⌘C"], "copy links")
                 hint(["⌘↵"], "one chat")
@@ -584,8 +588,9 @@ private struct SelectionBar: View {
     private func hint(_ keys: [String], _ word: String) -> some View {
         HStack(spacing: 4.pt) {
             Keys(keys, isSmall: true)
-            Text(word).fixedSize()
+            Text(word)
         }
+        .fixedSize()
     }
 }
 
