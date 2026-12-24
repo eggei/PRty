@@ -367,6 +367,19 @@ Signing in does not change the limits: GitHub counts personal tokens, OAuth apps
 
 The GitHub CLI login (`gh auth token`), read at launch and after a 401, is the only way in for now. "Sign in with GitHub" (an OAuth app with device flow) can come later, if people without `gh` want the app.
 
+## Updates
+
+A release of PRty looks for a newer release once a day, downloads it and checks it. It ends with the new PRty.app unpacked in `~/Library/Caches/prty/updates`, ready to install. Nothing it downloads is run before you install it.
+
+- Only release builds do this: `PRtyUpdates` is true in Info.plist only with `RELEASE=1` in `script/bundle.sh`, and the public key in `Sources/PRtyCore/UpdateKey.swift` is filled in. A build from source, or an empty or broken key, never looks: no request at all.
+- The first check is a minute after launch if the last one is a day old, then once a day. Settings will have **Check for updates** and a switch for the daily check.
+- It asks `api.github.com/repos/eggei/PRty/releases/latest`, without the token, cookies or a cache, with its own connection, `User-Agent: PRty/<version>`, and the ETag of the last answer that had nothing newer. A 304 or a 404 (what a private repository says) means no update, silently.
+- It takes a release only when its tag is `vX.Y.Z`, it is not a draft or a prerelease, its version is newer than the running one (never the same or older), and it has exactly one `PRty.zip` and one `PRty.zip.sig`.
+- Downloads go only over https to `github.com` or a host ending in `.githubusercontent.com`, with no port, name or password in the address. Every redirect is checked the same way, and anything else cancels the download. The zip may be 100 MB at most, by what the server announces and by what arrives, and must be the size GitHub lists.
+- The zip is checked in memory against its Ed25519 signature and the key in the app. Only then is it written to disk and unpacked with `/usr/bin/ditto`.
+- What it unpacks must be exactly one `PRty.app`, with the running app's bundle ID, the release's version in both version keys, newer than the running one, and a signature that `codesign --verify --deep --strict` accepts. Then the quarantine mark goes, if there is one.
+- If anything fails, what was downloaded is deleted and the next daily check tries again. An update that is ready stays ready. Older versions in the folder are deleted, and so is the whole folder at launch: an update found earlier is downloaded and checked again.
+
 ## Motion
 
 Things move to show what happened, and stay out of the way of your keys.
