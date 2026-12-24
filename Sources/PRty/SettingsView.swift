@@ -333,43 +333,57 @@ struct SettingsPage: View {
         .padding(.horizontal, 16.pt).padding(.vertical, 9.pt)
     }
 
-    /// The folders chats start in, one for each repository.
+    /// The folder and the command of chats about each repository.
     private var checkouts: some View {
         VStack(alignment: .leading, spacing: 8.pt) {
             HStack(spacing: 16.pt) {
                 name(
                     "Checkouts",
-                    "A chat starts in the folder of its repository. The first chat about one asks where it is."
+                    "A chat starts in the folder of its repository. The first chat about one asks where it is. Each can have its own command."
                 )
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Button("Add…") { model.addCheckout() }.look(PushStyle())
             }
-            if !model.folders.isEmpty {
+            let repos = model.checkouts
+            if !repos.isEmpty {
                 VStack(spacing: 0) {
-                    ForEach(model.folders.sorted { $0.key.lowercased() < $1.key.lowercased() }, id: \.key) {
-                        repo, folder in
+                    ForEach(repos, id: \.self) { repo in
+                        let folder = model.folders[repo]
+                        let place =
+                            folder.map { ($0 as NSString).abbreviatingWithTildeInPath }
+                            ?? "The next chat asks where it is."
+                        let spoken = Spoken.name(repo, among: repos)
                         HStack(spacing: 8.pt) {
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(repo).font(.system(size: 12.pt, weight: .semibold)).lineLimit(1)
-                                Text((folder as NSString).abbreviatingWithTildeInPath).font(.system(size: 11.pt))
-                                    .foregroundStyle(theme.muted)
+                                Text(repo).font(.system(size: 12.pt, weight: .semibold)).fixedSize(
+                                    horizontal: false, vertical: true)
+                                Text(place).font(.system(size: 11.pt)).foregroundStyle(theme.muted)
                                     .lineLimit(1).truncationMode(.middle)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading).help(folder).accessibilityElement(
-                                children: .combine)
+                            .frame(maxWidth: .infinity, alignment: .leading).help(folder ?? place)
+                            .accessibilityElement(children: .ignore).accessibilityLabel("\(spoken). \(place)")
+                            .accessibilityAddTraits(.isStaticText)
+                            field(
+                                "Chat command for \(spoken)",
+                                text: Binding(
+                                    get: { model.commands[repo] ?? "" }, set: { model.setCommand($0, for: repo) }),
+                                hint: ChatCommand(model.chatCommand).text
+                            )
+                            // A long command does not fit, so the pointer shows it whole.
+                            .help(model.command(for: repo).text)
+                            .accessibilityHint("Leave it empty to use the general chat command.")
+                            .frame(width: 132.pt)
                             Button {
                                 model.removeCheckout(repo)
                             } label: {
                                 Icon(kind: .cross, size: 12).frame(width: 24.pt, height: 24.pt)
                             }
-                            .look(QuietStyle.icon).help("Remove. The next chat about \(repo) asks again.")
-                            .accessibilityLabel("Remove \(Spoken.name(repo))")
+                            .look(QuietStyle.icon).help("Remove the folder and the command. The next chat asks again.")
+                            .accessibilityLabel("Remove \(spoken)")
                         }
                         .padding(.leading, 10.pt).padding(.trailing, 4.pt).padding(.vertical, 5.pt)
                         .overlay(alignment: .top) {
-                            if repo != model.folders.keys.min(by: { $0.lowercased() < $1.lowercased() }) {
-                                theme.rail.frame(height: 1)
-                            }
+                            if repo != repos.first { theme.rail.frame(height: 1) }
                         }
                     }
                 }

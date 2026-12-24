@@ -28,6 +28,12 @@ private func row(
         #expect(row("Why does it fail?").spoken(on: .reviews, now: now) == "Why does it fail? lena wants your review.")
     }
 
+    /// The owner is only said where the name alone does not tell which one it is.
+    @Test func aRepositoryIsNamedSoThatYouKnowWhichOne() {
+        let all = ["acme/api", "acme/web", "Sam/Web"]
+        #expect(all.map { Spoken.name($0, among: all) } == ["api", "web of acme", "Web of Sam"])
+    }
+
     /// They say nothing to someone who listens, and take long to say.
     @Test func noNumbersOwnersOrSigns() {
         let reasons: [Reason?] = [

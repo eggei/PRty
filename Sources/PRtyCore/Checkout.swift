@@ -36,7 +36,10 @@ public func gitHubRepos(_ remotes: [String]) -> [String] {
     return repos
 }
 
-/// The folder kept for a repository. GitHub and git may spell its name in different cases.
-public func checkout(of repo: String, in folders: [String: String]) -> String? {
-    folders[repo] ?? folders.first { $0.key.lowercased() == repo.lowercased() }?.value
+/// The folder kept for a repository.
+public func checkout(of repo: String, in folders: [String: String]) -> String? { kept(for: repo, in: folders) }
+
+/// What is kept under the name of a repository. GitHub and git may spell it in different cases.
+func kept(for repo: String, in all: [String: String]) -> String? {
+    all[repo] ?? all.first { $0.key.lowercased() == repo.lowercased() }?.value
 }

@@ -169,9 +169,15 @@ Right-click a row, with two fingers or with Control, or press `⌘.` on the sele
 
 - Opens a terminal in your local checkout of the PR's repository and starts `claude` and tells it to wait, so nothing happens before you ask: `Context only. Reply "OK" and wait for my instructions.`, then the link of the PR and, if GitHub has it in a stack, `It is part of the stack #12.`
 - The first chat about a repository asks where its checkout is, and checks by its git remotes that it is one. PRty remembers the folder. If it is gone later, or no longer a checkout of the repository, it asks again.
-- Settings lists the folders under **Checkouts**. **Add…** takes any checkout and keeps it for every GitHub repository its remotes name, such as a fork and the one it came from. A folder that is not a checkout of a GitHub repository is refused. Removing one makes the next chat about it ask again.
+- Settings lists the folders under **Checkouts**. **Add…** takes any checkout and keeps it for every GitHub repository its remotes name, such as a fork and the one it came from. A folder that is not a checkout of a GitHub repository is refused. Each repository has the folder and a field for a command of its own. Removing one forgets both, and the next chat about it asks again.
 - Once a PR has a chat, the menu says **Resume Chat**. If its window is still open, that window comes to the front. If not, `claude --resume` goes on with the same session, in the folder it started in.
 - Settings can name another command. It gets the same text as its last argument. PRty cannot resume those, so the menu says Resume Chat only while the window is open.
+- **A command for one repository** stands beside its folder under **Checkouts**, and is used there instead of the general one: `codex` for one, or an alias such as `claude-work` for another. Empty, or only spaces, means the general one, which the empty field shows in gray. **Add…** lists a repository before its first chat, so its command can be there first.
+  - One new chat about several PRs uses it too, as they are all in one repository.
+  - A command comes only from what you write in Settings. The name of a repository only finds it (rule 8 in `SECURITY.md`).
+  - It counts from the next chat. A window that is still open comes to the front as it is.
+  - Going from `claude` to another command starts a new chat. The chat of Claude Code is kept, and goes on when you change back. If the new command is Claude Code with other settings, such as another `CLAUDE_CONFIG_DIR`, and does not know the chat, it starts a new one.
+  - A repository whose folder is gone stays in the list while it has a command, and says that the next chat asks for the folder.
 - The list closes, unless it is pinned, because the terminal takes over. If the terminal does not open, the list comes back and says why, with a button to Settings.
 - **Terminal**: "Automatic" is the app that opens scripts on your Mac. You can pick another app, or write your own command: the chat goes where it says `{chat}`, or at the end.
 - In Ghostty a chat is a new tab of the front window, or a window if there is none. In other terminals it is whatever they do with a script, mostly a window: opening a tab would take separate code for each app.
@@ -288,7 +294,7 @@ From top to bottom:
 - **Feedback**, see below.
 - **General**: open at login; the shortcut that opens the list; the theme; the text size; how often to check GitHub; how long a snooze lasts; how long merged PRs show; the GitHub account.
 - **Indicator**, on a Mac with a notch: show the count at the notch, glow when something new arrives, and a button that shows the glow for 7 seconds, to see it without waiting for news. A Mac without a notch leaves these out, and they stay as they were for a screen with one. While VoiceOver is on, the switch for the glow is there on every Mac, because it also turns off that new things are said.
-- **Chat**: the chat command, the terminal, and the checkouts.
+- **Chat**: the chat command, the terminal, and the checkouts, each with a command of its own if you want.
 - **Keyboard shortcuts**: every key of the list, folded. A click opens the section and scrolls to it. It is folded again the next time you open Settings.
 
 On a small screen it scrolls.
@@ -396,6 +402,7 @@ PRty has to work for someone who listens, who only uses the keyboard, or who nee
 - It says what happens in short sentences, in plain words. No PR numbers, no owner before a repository, no signs like `⌘`, no technical terms. All of these lines are in `Spoken.swift`.
 - When the list opens: "PRty. 10 reviews waiting for you.", then the row under the cursor: "Add an export button to invoices. lena wants your review." With news it starts with "New."
 - The arrow keys say each row, and each repository: "web, 4 pull requests.", with "Folded." after it if it is. The cursor also follows VoiceOver, so the keys act on the row that you just heard.
+- In Settings, each field and button under Checkouts says its repository: "Chat command for web", "Remove web". Where two have the same name, such as a fork and the one it came from, the owner follows: "web of acme".
 - What you do is said: "2 selected.", "Link copied.", "Snoozed for 24 hours. To undo, press Command Z.", "Undone.", "Checking." and then "Nothing new." or "2 new.", and why something did not work.
 - While the list is closed, what arrives is said once: "New comment in web." The switch for the glow turns this off, also on a Mac without a notch.
 - The count says "PRty. 10 waiting for you.", and how old it is if GitHub cannot be reached.

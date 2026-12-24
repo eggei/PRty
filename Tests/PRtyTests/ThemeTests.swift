@@ -7,7 +7,7 @@ import Testing
 @MainActor @Suite struct Themes {
     private func model(_ defaults: FakeSettings) -> AppModel {
         _ = home
-        return AppModel(saved: Saved(), defaults: defaults, github: FakeGitHub().github)
+        return newModel(saved: Saved(), defaults: defaults, github: FakeGitHub().github)
     }
 
     @Test func itFollowsTheSystemUntilYouChooseAndThenKeepsTheChoice() {
