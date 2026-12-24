@@ -26,11 +26,14 @@ final class FakeSettings: UserDefaults {
     override func set(_ value: Bool, forKey name: String) { values[name] = value }
 }
 
+/// Every test makes its models here. They never beep.
 /// A model sets the text size of every view, and another test may be measuring one just now. So the size stays.
 @MainActor func newModel(saved: Saved, defaults: UserDefaults, github: GitHub) -> AppModel {
     let size = Scale.shared.size
     defer { Scale.shared.size = size }
-    return AppModel(saved: saved, defaults: defaults, github: github)
+    let model = AppModel(saved: saved, defaults: defaults, github: github)
+    model.beep = {}
+    return model
 }
 
 func temporaryFolder() throws -> URL {

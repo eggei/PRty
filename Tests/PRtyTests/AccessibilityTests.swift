@@ -69,8 +69,11 @@ import Testing
         desk.model.selected = .row(key(2))
         desk.press(kVK_RightArrow, .command)
         #expect(last == "1 selected.")
+        var beeps = 0
+        desk.model.beep = { beeps += 1 }
         desk.model.toggleSelection(key(3, "acme/api"))
         #expect(last == "Unselect web first.")
+        #expect(beeps == 1)
     }
 
     /// The next time you open the list, ⌘Z must not take back something from long ago.

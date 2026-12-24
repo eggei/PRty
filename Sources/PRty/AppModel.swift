@@ -167,6 +167,8 @@ final class AppModel {
     @ObservationIgnored var useShortcut: (Shortcut?) -> Bool = { _ in true }
     /// Opens a link in the browser. False when it is not a page on GitHub, and nothing opened.
     @ObservationIgnored var visit: (URL) -> Bool = { Browser.open($0) }
+    /// The sound for something that cannot be done.
+    @ObservationIgnored var beep: () -> Void = { NSSound.beep() }
 
     init(saved: Saved = .load(), defaults: UserDefaults = .standard, github: GitHub = GitHub()) {
         self.saved = saved
@@ -840,7 +842,7 @@ final class AppModel {
     func unselectAll() { pick { $0.clear() } }
 
     private func refuseSelection() {
-        NSSound.beep()
+        beep()
         if let refusal = selection.refusal, let repository = selection.repository {
             say(refusal, spoken: "Unselect \(Spoken.name(repository)) first.")
         }
