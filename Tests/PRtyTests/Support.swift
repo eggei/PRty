@@ -26,6 +26,13 @@ final class FakeSettings: UserDefaults {
     override func set(_ value: Bool, forKey name: String) { values[name] = value }
 }
 
+/// A model sets the text size of every view, and another test may be measuring one just now. So the size stays.
+@MainActor func newModel(saved: Saved, defaults: UserDefaults, github: GitHub) -> AppModel {
+    let size = Scale.shared.size
+    defer { Scale.shared.size = size }
+    return AppModel(saved: saved, defaults: defaults, github: github)
+}
+
 func temporaryFolder() throws -> URL {
     let folder = home.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

@@ -28,6 +28,12 @@ public struct ChatCommand: Sendable {
         self.text = text.isEmpty ? ChatCommand.standard : text
     }
 
+    /// The command for chats about `repo`: its own, or the general one if that is empty. The name of the repository only finds it.
+    public init(for repo: String, own: [String: String], general: String) {
+        let text = kept(for: repo, in: own) ?? ""
+        self.init(text.allSatisfy(\.isWhitespace) ? general : text)
+    }
+
     /// True for Claude Code, unless the command picks a chat itself. Others have no known way to go on with a chat.
     public var resumes: Bool {
         let last = text.replacingOccurrences(of: "&&", with: ";").split(separator: ";").last ?? ""

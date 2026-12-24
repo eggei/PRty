@@ -17,7 +17,7 @@ final class Desk {
     init(_ snapshot: Snapshot? = nil, saved: Saved = Saved()) {
         _ = home
         Motion.isStill = true
-        model = AppModel(saved: saved, defaults: defaults, github: fake.github)
+        model = newModel(saved: saved, defaults: defaults, github: fake.github)
         // The check of the real browser, without the browser.
         model.visit = { [weak self] url in Browser.open(url) { self?.visited.append($0) } }
         if let snapshot { take(snapshot) }
@@ -30,7 +30,7 @@ final class Desk {
     /// The app started again, with the list and the settings it saved.
     func restarted() -> AppModel {
         model.write()
-        return AppModel(saved: .load(), defaults: defaults, github: fake.github)
+        return newModel(saved: .load(), defaults: defaults, github: fake.github)
     }
 
     func press(_ code: Int, _ flags: NSEvent.ModifierFlags = [], _ letter: String = "") {

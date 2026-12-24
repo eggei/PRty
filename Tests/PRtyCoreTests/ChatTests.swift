@@ -127,6 +127,41 @@ private func run(_ program: String, _ arguments: [String]) throws -> String {
         #expect(checkout(of: "acme/web", in: ["acme/web-app": "/a"]) == nil)
     }
 
+    @Test func aRepositoryCanHaveItsOwnCommand() {
+        func text(_ repo: String, _ own: [String: String], general: String = "claude --model opus") -> String {
+            ChatCommand(for: repo, own: own, general: general).text
+        }
+        let own = ["Acme/Web": " codex ", "acme/api": "", "acme/infra": " \t"]
+        #expect(text("acme/web", own) == "codex", "in any case")
+        #expect(text("acme/web-app", own) == "claude --model opus", "another repository")
+        #expect(text("acme/api", own) == "claude --model opus")
+        #expect(text("acme/infra", own) == "claude --model opus", "only spaces")
+        #expect(text("acme/api", own, general: " ") == "claude")
+        #expect(!ChatCommand(for: "acme/web", own: own, general: "claude").resumes)
+        #expect(ChatCommand(for: "acme/web", own: ["acme/web": "claude"], general: "codex").resumes)
+    }
+
+    /// Rule 8 in SECURITY.md: the name of a repository comes from GitHub, so it only finds the command.
+    @Test func theNameOfARepositoryIsNoCommand() {
+        let name = "acme/$(echo no)"
+        #expect(ChatCommand(for: name, own: [:], general: "claude").text == "claude")
+        #expect(ChatCommand(for: name, own: [name: "codex"], general: "claude").text == "codex")
+    }
+
+    @Test func theCommandsAreSavedWithTheFolders() throws {
+        var memory = Memory()
+        memory.folders = ["acme/web": "/tmp/web"]
+        memory.commands = ["acme/web": "claude-work"]
+        let saved = try JSONEncoder().encode(memory)
+        #expect(try JSONDecoder().decode(Memory.self, from: saved).commands == memory.commands)
+        // A list saved before there were any.
+        var old = try #require(try JSONSerialization.jsonObject(with: saved) as? [String: Any])
+        old["commands"] = nil
+        let older = try JSONDecoder().decode(Memory.self, from: JSONSerialization.data(withJSONObject: old))
+        #expect(older.commands.isEmpty)
+        #expect(older.folders == memory.folders)
+    }
+
     @Test func aChatFromBeforeFoldersStillLoads() throws {
         let old = try JSONDecoder().decode(
             Chat.self, from: Data(#"{"startedAt": 0, "session": "0B5C1F6E-8E0A-4E7E-9B57-1D8D6E0C7A11"}"#.utf8))

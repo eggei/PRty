@@ -179,6 +179,11 @@ import Testing
         let desk = Desk(requests(key(1), key(2), key(3, "acme/api")))
         desk.model.open()
         desk.model.page = page
+        desk.model.pretend(
+            folders: [
+                "acme/web": "/Volumes/Work/web", "sam/web": "/Volumes/Work/web", "acme/api": "/Volumes/Work/api",
+            ],
+            commands: ["acme/api": "codex", "acme/infra": "claude-work"])
         if page == .list { desk.model.toggleKeys() } else { desk.model.toggleKeyList() }
         let host = NSHostingView(rootView: PanelView(model: desk.model, maxHeight: 3000))
         let window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
@@ -220,6 +225,20 @@ import Testing
         for line in [
             "Shortcut to open PRty. Control Shift Command P.", "Text size, Standard", "Chat command", "Feedback",
         ] { #expect(lines.contains(line), "\(line)") }
+    }
+
+    /// Each field says whose it is, also for a fork and the one it came from.
+    @Test func theCommandOfARepositorySaysWhoseItIs() throws {
+        let elements = elements(.settings)
+        for (name, command) in [("api", "codex"), ("infra", "claude-work"), ("web of acme", ""), ("web of sam", "")] {
+            let field = try #require(elements.first { $0.label == "Chat command for \(name)" }, "\(name)")
+            #expect(field.role == "AXTextField")
+            #expect(field.value == command)
+            #expect(field.hint == "Leave it empty to use the general chat command.")
+            #expect(elements.contains { $0.role == "AXButton" && $0.label == "Remove \(name)" })
+        }
+        #expect(elements.contains { $0.said == "api. /Volumes/Work/api" })
+        #expect(elements.contains { $0.said == "infra. The next chat asks where it is." })
     }
 
     @Test func everythingHasANameAndNoSigns() {
@@ -271,6 +290,7 @@ import Testing
         defer { Scale.shared.size = .standard }
         for page in [AppModel.Page.list, .settings] {
             let desk = Desk(requests(key(1), key(2), key(3, "acme/api")))
+            desk.model.textSize = .standard
             desk.model.open()
             desk.model.page = page
             let open = host(desk.model)

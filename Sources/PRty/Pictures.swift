@@ -277,12 +277,37 @@ enum Pictures {
         } then: {
             $0.toggleKeyList()
         }
-        try panel("settings-checkouts", maxHeight: 1400) {
-            $0.page = .settings
-            $0.pretend(folders: [
-                "acme/web": URL.homeDirectory.appending(path: "code/web").path, "acme/api": "/Volumes/Work/api",
-                "octocat/hello-world": URL.homeDirectory.appending(path: "code/hello").path,
-            ])
+        // One uses the general command, one has no folder yet, and one has long words.
+        for size in TextSize.allCases {
+            for dark in [false, true] {
+                let end = (size == .standard ? "" : "-\(size)") + (dark ? "-dark" : "")
+                try panel("settings-checkouts" + end, dark: dark, maxHeight: 2600) {
+                    $0.textSize = size
+                    $0.page = .settings
+                    $0.pretend(
+                        folders: [
+                            "acme/web": URL.homeDirectory.appending(path: "code/web").path,
+                            "acme/api": "/Volumes/Work/api",
+                            "octocat/a-repository-with-a-very-long-name-that-needs-two-lines":
+                                URL.homeDirectory.appending(path: "code/clients/a-repository-with-a-very-long-name")
+                                .path,
+                        ],
+                        commands: [
+                            "acme/web": "codex", "acme/infra": "claude-work",
+                            "octocat/a-repository-with-a-very-long-name-that-needs-two-lines":
+                                "CLAUDE_CONFIG_DIR=~/.claude-work claude --model opus",
+                        ])
+                }
+            }
+        }
+        for theme in [ThemeChoice.strongLight, .strongDark] {
+            try panel("settings-checkouts-\(theme)", dark: theme.isDark == false, maxHeight: 1400) {
+                $0.theme = theme
+                $0.page = .settings
+                $0.pretend(
+                    folders: ["acme/web": "/Volumes/Work/web", "acme/api": "/Volumes/Work/api"],
+                    commands: ["acme/web": "codex"])
+            }
         }
         try panel("settings-own-terminal") {
             $0.page = .settings

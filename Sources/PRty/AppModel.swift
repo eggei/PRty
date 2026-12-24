@@ -121,6 +121,8 @@ final class AppModel {
     private(set) var chatTrouble: String?
     /// Where chats about each repository start, by "owner/repo": chosen when a chat asked, or in Settings.
     private(set) var folders: [String: String] { didSet { saved.memory.folders = folders } }
+    /// The chat commands of repositories that have one of their own, by "owner/repo". Only you write them, in Settings.
+    private(set) var commands: [String: String] { didSet { saved.memory.commands = commands } }
     /// The chats whose window is still open.
     private var openChats: Set<Key> = []
 
@@ -181,7 +183,7 @@ final class AppModel {
         mergedFor = (defaults.object(forKey: "mergedFor") as? Int).flatMap(MergedFor.init) ?? .standard
         interval = Interval(rawValue: defaults.integer(forKey: "interval")) ?? .standard
         checker = Checker(login: saved.login, snapshot: saved.snapshot, github: github)
-        folders = saved.memory.folders
+        (folders, commands) = (saved.memory.folders, saved.memory.commands)
         login = saved.login
         checkedAt = saved.checkedAt
         (tab, folded) = (saved.memory.tab, saved.memory.folded)
@@ -427,6 +429,8 @@ final class AppModel {
             saved = Saved()
             // How you left the list has nothing to do with the account.
             (saved.memory.tab, saved.memory.folded) = (tab, folded)
+            // Neither have your checkouts and their commands.
+            (saved.memory.folders, saved.memory.commands) = (folders, commands)
         }
         saved.login = result.login
         saved.snapshot = result.snapshot
@@ -850,8 +854,11 @@ final class AppModel {
 
     private func keepSelection() { selection.keep(Set(walk.map(\.id))) }
 
+    /// What starts the chats about a repository.
+    func command(for repo: String) -> ChatCommand { ChatCommand(for: repo, own: commands, general: chatCommand) }
+
     private func canResume(_ key: Key) -> Bool {
-        openChats.contains(key) || ChatCommand(chatCommand).resumes && known(key) != nil
+        openChats.contains(key) || command(for: key.repo).resumes && known(key) != nil
     }
 
     /// The chat Claude Code can go on with.
@@ -866,9 +873,10 @@ final class AppModel {
     /// Brings the PR's chat to the front, goes on with it, or starts one.
     private func chat(about row: Row) {
         let key = row.id
-        let command = ChatCommand(chatCommand)
+        let command = self.command(for: key.repo)
         let tab = tab
-        let old = command.resumes ? known(key) : nil
+        let last = known(key)
+        let old = command.resumes ? last : nil
         let prompt = chatPrompt(row.subject.url, stack: saved.snapshot.stack(of: key))
         withdrawOffer()
         close(forAnotherApp: true)
@@ -881,11 +889,13 @@ final class AppModel {
                 keep(folder, for: key.repo)
             }
             guard let folder else { return comeBack(to: key, on: tab) }
-            let chat = Chat(startedAt: .now, session: command.resumes ? old?.session ?? UUID() : nil, folder: folder)
+            var chat = Chat(startedAt: .now, session: command.resumes ? old?.session ?? UUID() : nil, folder: folder)
             do {
                 try await Terminal.start(
                     [key], command.lines(prompt, chat: chat, isAgain: old != nil), folder: folder, in: terminal,
                     own: ownTerminal)
+                // This command cannot go on with the chat of Claude Code. Keep that one for when you go back to it.
+                if !command.resumes, let last { (chat.session, chat.folder) = (last.session, last.folder) }
                 saved.memory.chats[key] = chat
                 findOpenChats()
                 write()
@@ -902,8 +912,7 @@ final class AppModel {
         let repo = rows[0].id.repo
         let keys = rows.map(\.id)
         let tab = tab
-        let command = ChatCommand(chatCommand)
-        let lines = command.lines(chatPrompt(rows.map(\.subject.url)), chat: nil, isAgain: false)
+        let lines = command(for: repo).lines(chatPrompt(rows.map(\.subject.url)), chat: nil, isAgain: false)
         withdrawOffer()
         close(forAnotherApp: true)
         Task {
@@ -925,10 +934,24 @@ final class AppModel {
         }
     }
 
+    /// The repositories Settings lists: those with a folder, or with a command of their own.
+    var checkouts: [String] {
+        Set(folders.keys).union(commands.keys).sorted { ($0.lowercased(), $0) < ($1.lowercased(), $1) }
+    }
+
     /// Keeps a folder under the spelling already kept, so a repository is listed once. Nil forgets it.
     private func keep(_ folder: String?, for repo: String) {
-        let name = folders.keys.first { $0.lowercased() == repo.lowercased() } ?? repo
+        let name = checkouts.first { $0.lowercased() == repo.lowercased() } ?? repo
         folders[name] = folder
+        write()
+    }
+
+    /// Settings: the chat command of one listed repository. Empty is the general one.
+    func setCommand(_ text: String, for repo: String) {
+        // A field also says what it has when you only go through it.
+        guard text != commands[repo] ?? "" else { return }
+        // Without a folder it is only listed for its command, and must not go away while you type another one.
+        commands[repo] = text.isEmpty && folders[repo] != nil ? nil : text
         write()
     }
 
@@ -942,8 +965,11 @@ final class AppModel {
         }
     }
 
-    /// Settings: the next chat about the repository asks again.
-    func removeCheckout(_ repo: String) { keep(nil, for: repo) }
+    /// Settings: forgets the folder and the command. The next chat about the repository asks again.
+    func removeCheckout(_ repo: String) {
+        commands[repo] = nil
+        keep(nil, for: repo)
+    }
 
     private func comeBack(to key: Key, on tab: Tab) {
         open()
@@ -1253,7 +1279,9 @@ final class AppModel {
     // MARK: For the pictures of every state
 
     /// Selects rows as ⌘→ would.
-    func pretend(folders: [String: String]) { self.folders = folders }
+    func pretend(folders: [String: String], commands: [String: String] = [:]) {
+        (self.folders, self.commands) = (folders, commands)
+    }
 
     func pretend(shortcut: Shortcut) { self.shortcut = shortcut }
 

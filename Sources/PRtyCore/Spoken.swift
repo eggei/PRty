@@ -8,6 +8,15 @@ public enum Spoken {
         repository.split(separator: "/").last.map(String.init) ?? repository
     }
 
+    /// "web", or "web of acme" where another one of `all` is called web too, such as a fork and the one it came from.
+    public static func name(_ repository: String, among all: [String]) -> String {
+        let name = name(repository)
+        guard all.count(where: { self.name($0).lowercased() == name.lowercased() }) > 1,
+            let owner = repository.split(separator: "/").first
+        else { return name }
+        return "\(name) of \(owner)"
+    }
+
     static func count(_ number: Int, _ one: String, _ many: String) -> String {
         "\(number) \(number == 1 ? one : many)"
     }
