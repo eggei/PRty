@@ -2,6 +2,8 @@ import Foundation
 
 /// GitHub's page for a new issue, filled in with your feedback. PRty never sends it, as it only reads from GitHub: you do, on that page.
 public enum Feedback {
+    /// The page of PRty itself, which the logo opens.
+    public static let home = URL(string: "https://github.com/eggei/PRty")!
     /// GitHub refuses an address of about 8,000 characters. This leaves some room.
     static let longest = 7000
 
@@ -14,7 +16,7 @@ public enum Feedback {
         func escaped(_ text: String) -> String {
             text.addingPercentEncoding(withAllowedCharacters: .urlUnreserved) ?? ""
         }
-        let address = "https://github.com/eggei/PRty/issues/new?title=\(escaped(title(text)))&body=\(escaped(body))"
+        let address = "\(home)/issues/new?title=\(escaped(title(text)))&body=\(escaped(body))"
         return address.utf8.count > longest ? nil : URL(string: address)
     }
 
