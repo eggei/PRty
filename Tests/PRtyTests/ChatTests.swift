@@ -117,6 +117,13 @@ import Testing
         #expect(back[0].hasPrefix("'CLAUDE_CONFIG_DIR=~/.work claude --resume \(id)' || "))
         #expect(back[1].hasPrefix("'CLAUDE_CONFIG_DIR=~/.work claude --session-id \(id) "))
 
+        // So does an alias for another account.
+        desk.model.setCommand("claude-work", for: "acme/web")
+        #expect(desk.model.actions(on: try row(key(65), on: desk)).contains(.resume))
+        let alias = try await chat(key(65), on: desk)
+        #expect(alias.count == 2)
+        #expect(alias[0].hasPrefix("'claude-work --resume \(id)' || "))
+
         desk.model.chatCommand = "codex"
         desk.model.setCommand("", for: "acme/web")
         #expect(desk.model.actions(on: try row(key(65), on: desk)).contains(.chat), "the general one")

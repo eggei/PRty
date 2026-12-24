@@ -35,11 +35,14 @@ public struct ChatCommand: Sendable {
     }
 
     /// True for Claude Code, unless the command picks a chat itself. Others have no known way to go on with a chat.
+    /// A name such as claude-work counts too: it is how people call an alias for another account.
     public var resumes: Bool {
         let last = text.replacingOccurrences(of: "&&", with: ";").split(separator: ";").last ?? ""
         // Settings for one command come before it: NAME=value claude.
         let words = last.split(separator: " ").drop { $0.contains("=") && !$0.hasPrefix("-") }
-        guard words.first?.split(separator: "/").last == "claude" else { return false }
+        guard let name = words.first?.split(separator: "/").last, name == "claude" || name.hasPrefix("claude-") else {
+            return false
+        }
         let own = ["--session-id", "--resume", "-r", "--continue", "-c", "--from-pr"]
         return !words.contains { word in own.contains { word == $0 || word.hasPrefix($0 + "=") } }
     }

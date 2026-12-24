@@ -70,7 +70,8 @@ private func run(_ program: String, _ arguments: [String]) throws -> String {
         ("claude", true), ("/opt/homebrew/bin/claude --verbose", true), ("CLAUDE_CONFIG_DIR=~/.work claude", true),
         ("cd ~/dev && claude", true),
         ("codex", false), ("claude --continue", false), ("claude --resume=abc", false), ("cd claude && codex", false),
-        ("my-claude", false),
+        ("claude-work", true), ("claude-personal --model opus", true), ("claude-work --continue", false),
+        ("my-claude", false), ("claudette", false),
     ])
     func whoResumes(_ command: String, _ resumes: Bool) { #expect(ChatCommand(command).resumes == resumes) }
 
