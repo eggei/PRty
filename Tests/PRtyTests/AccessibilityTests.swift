@@ -211,7 +211,7 @@ import Testing
         let lines = elements(.list).map(\.said)
         for line in [
             "Reviews, 3", "web, 2 pull requests.", "PR 1. dana wants your review.", "Settings",
-            "open anywhere. Control Shift Command P",
+            "open anywhere. Control Shift Command P", "select. Shift Up Arrow Shift Down Arrow Shift J Shift K",
         ] { #expect(lines.contains(line), "\(line)") }
     }
 
@@ -219,6 +219,7 @@ import Testing
         let lines = elements(.settings).map(\.said)
         for line in [
             "Shortcut to open PRty. Control Shift Command P.", "Text size, Standard", "Chat command", "Feedback",
+            "Select. Shift Up Arrow Shift Down Arrow Shift J Shift K",
         ] { #expect(lines.contains(line), "\(line)") }
     }
 

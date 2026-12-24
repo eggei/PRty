@@ -222,7 +222,7 @@ The face of the raccoon, the number beside it, and a line under it in the colors
 To open, chat about, snooze, clear or copy several PRs at once.
 
 - `⌘→` selects the row under the cursor and `⌘←` unselects it. `⌘`-click selects a row or unselects it. `⇧`-click selects the rows from the cursor to the one clicked. A plain click still opens the row.
-- `⇧↑` `⇧↓` select from the cursor up or down, as in macOS lists: they start from the row where the range began, and going back shrinks it. They stop at the first and last row of the repository; in Reviewed and Merged, at the rows next to each other in one repository. The plain arrows and `J` `K` move anywhere and leave the selection alone.
+- `⇧↑` `⇧↓`, or `⇧K` `⇧J`, select from the cursor up or down, as in macOS lists: they start from the row where the range began, and going back shrinks it. They stop at the first and last row of the repository; in Reviewed and Merged, at the rows next to each other in one repository. The plain arrows and `J` `K` move anywhere and leave the selection alone.
 - A selected row has a small teal check on its top left corner, and a teal light spreads from it over the row and fades out softly. Each row has its own light, so selected rows next to each other stay apart. The cursor stays gray, under the light.
 - All selected rows are in one repository, as a chat runs in the checkout of one repository. While you select, the other repositories are dimmed a little, so they can still be read. Selecting a row of another one beeps, and the footer says what to do: "Unselect acme/api first".
 - A bar under the list, above the footer, says "3 selected in acme/web", with **Unselect all** (`esc`), and the keys that work on a selection. On top it would push every row away from your pointer.
@@ -248,7 +248,7 @@ To open, chat about, snooze, clear or copy several PRs at once.
 | List | `⌘.` | Open the menu of the row |
 | List | `⌫` | Clear the news of the row |
 | List | `⌘Z` | Undo the last snooze or clear, while the footer offers it |
-| List | `⇧↑` `⇧↓` | Select the rows above or below, in the same repository |
+| List | `⇧↑` `⇧↓` or `⇧K` `⇧J` | Select the rows above or below, in the same repository |
 | List | `⌘→` `⌘←` | Select the row, or unselect it |
 | List | `⌘`-click, `⇧`-click | Select a row or unselect it; select the rows up to it |
 | List, on a repository | `Space`, `←` `→` | Fold the repository, or open it again |

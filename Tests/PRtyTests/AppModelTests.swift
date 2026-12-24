@@ -103,6 +103,33 @@ final class Desk {
         #expect(desk.model.selectedRows.map(\.id) == Array(before.prefix(2)))
     }
 
+    /// From every row and heading, past both edges and back.
+    @Test func shiftWithJAndKSelectsAsWithTheArrows() {
+        let list = requests(key(1), key(2), key(3), key(4, "acme/api"))
+        /// What the list looks like after each key.
+        func walk(_ codes: [Int], _ letters: [String], _ flags: NSEvent.ModifierFlags = .shift) -> [String] {
+            Desk(list).model.stops.flatMap { start in
+                let desk = Desk(list)
+                desk.model.open()
+                desk.model.selected = start
+                // 0 is down and 1 is up.
+                return [0, 0, 0, 1, 1, 1, 1, 0].map { step in
+                    desk.press(codes[step], flags, letters[step])
+                    let model = desk.model
+                    return "\(String(describing: model.selected)) \(model.selectedRows.map(\.id)) \(model.isByKey)"
+                }
+            }
+        }
+        let arrows = walk([kVK_DownArrow, kVK_UpArrow], ["", ""])
+        #expect(Set(arrows).count > 6)
+        let codes = [kVK_ANSI_J, kVK_ANSI_K]
+        #expect(walk(codes, ["J", "K"]) == arrows)
+        #expect(walk(codes, ["J", "K"], [.shift, .capsLock]) == arrows)
+        #expect(walk(codes, ["j", "k"], [.shift, .capsLock]) == arrows)
+        // By the letter, as J and K alone: on Dvorak they are where C and V are.
+        #expect(walk([kVK_ANSI_C, kVK_ANSI_V], ["J", "K"]) == arrows)
+    }
+
     /// A check runs while you walk through the list. The next key must not act on a row you did not choose.
     @Test func theCursorStaysWhereItWasWhenACheckChangesTheList() {
         let desk = Desk(requests(key(1), key(2), key(3)))
@@ -185,10 +212,12 @@ final class Desk {
         try await wait { window.firstResponder is NSTextView }
         let text = try #require(window.firstResponder as? NSTextView, "the field has the keys")
         text.insertText("One", replacementRange: text.selectedRange())
+        press(kVK_ANSI_J, .shift, "J")
+        press(kVK_ANSI_K, .shift, "K")
         press(kVK_Return, .shift, "\r")
         text.insertText("Two", replacementRange: text.selectedRange())
-        try await wait { desk.model.feedback == "One\nTwo" }
-        #expect(desk.model.feedback == "One\nTwo")
+        try await wait { desk.model.feedback == "OneJK\nTwo" }
+        #expect(desk.model.feedback == "OneJK\nTwo")
         #expect(desk.visited.isEmpty, "a new line sends nothing")
 
         press(kVK_Return, [], "\r")

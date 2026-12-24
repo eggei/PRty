@@ -212,7 +212,7 @@ struct SettingsPage: View {
                         pair("Pin, unpin", "⌘ P")
                     }
                     GridRow {
-                        pair("Select", "⇧ ↑", "⇧ ↓")
+                        pair("Select", "⇧ ↑", "⇧ ↓", "⇧ J", "⇧ K")
                         pair("Select, unselect", "⌘ →", "⌘ ←")
                     }
                     GridRow {

@@ -816,7 +816,7 @@ final class AppModel {
         if !pick({ $0.toggle(key) }) { refuseSelection() }
     }
 
-    /// ⇧↑ ⇧↓, from the cursor to the next row of its repository.
+    /// ⇧↑ ⇧↓ or ⇧K ⇧J, from the cursor to the next row of its repository.
     private func extendSelection(_ step: Int) {
         guard let key = selected?.row, let block = block(of: key) else { return }
         guard let to = pick({ $0.extend(from: key, by: step, in: block) }) else { return refuseSelection() }
@@ -1161,9 +1161,13 @@ final class AppModel {
             }
             return true
         }
-        if flags == .shift, event.keyCode == 125 || event.keyCode == 126 {
+        if flags == .shift {
+            switch (event.keyCode, letter) {
+            case (125, _), (_, "j"): extendSelection(1)
+            case (126, _), (_, "k"): extendSelection(-1)
+            default: return false
+            }
             isTabbing = false
-            extendSelection(event.keyCode == 125 ? 1 : -1)
             return true
         }
         guard flags.isEmpty else { return false }
