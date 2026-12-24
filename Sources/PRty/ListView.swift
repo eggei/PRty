@@ -373,7 +373,7 @@ private struct ListPage: View {
                 ScrollView { allKeys.padding(.top, 11.pt) }.scrollBounceBehavior(.basedOnSize).frame(height: keysHeight)
             }
             HStack(spacing: 12.pt) {
-                Brand()
+                Brand(model: model)
                 Button {
                     model.toggleKeys()
                 } label: {

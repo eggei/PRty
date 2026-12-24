@@ -495,6 +495,12 @@ final class AppModel {
         close(forAnotherApp: true)
     }
 
+    /// The logo: the page of PRty on GitHub.
+    func openHome() {
+        guard visit(Feedback.home) else { return refuseLink() }
+        close(forAnotherApp: true)
+    }
+
     static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0" }
 
     func write() {

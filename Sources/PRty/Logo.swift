@@ -106,17 +106,25 @@ struct Drawing: Shape {
     }
 }
 
-/// The logo with the name, and the version of the app: at the bottom left of every page.
+/// The logo with the name, and the version of the app: at the bottom left of every page. A click opens PRty on GitHub.
 struct Brand: View {
+    var model: AppModel
     @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 7.pt) {
-            LogoView(height: 18.pt)
-            Text(AppModel.version).font(.system(size: 12.pt)).monospacedDigit().foregroundStyle(theme.muted).fixedSize()
+        Button {
+            model.openHome()
+        } label: {
+            HStack(spacing: 7.pt) {
+                LogoView(height: 18.pt)
+                Text(AppModel.version).font(.system(size: 12.pt)).monospacedDigit().foregroundStyle(theme.muted)
+                    .fixedSize()
+            }
+            .foregroundStyle(theme.ink).padding(.horizontal, 6.pt).frame(height: 28.pt)
         }
-        .foregroundStyle(theme.ink).accessibilityElement(children: .ignore).accessibilityLabel(
-            "PRty \(AppModel.version)")
+        .look(QuietStyle(reach: Reach(y: 6.pt))).padding(.horizontal, (-6).pt).help("Open PRty on GitHub")
+        .accessibilityLabel("PRty on GitHub. Version \(AppModel.version)").accessibilityHint("")
+        .accessibilityAddTraits(.isLink).accessibilityRemoveTraits(.isButton)
     }
 }
 

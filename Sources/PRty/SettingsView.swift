@@ -69,7 +69,7 @@ struct SettingsPage: View {
         }
 
         HStack {
-            Brand()
+            Brand(model: model)
             Spacer()
             QuitButton()
         }

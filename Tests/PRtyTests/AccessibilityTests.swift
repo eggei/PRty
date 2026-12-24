@@ -165,18 +165,20 @@ import Testing
 @MainActor @Suite struct Elements {
     private struct Element {
         var role: String, label: String, value: String, hint: String
+        /// As VoiceOver does it.
+        var press: () -> Bool
         /// A text has its words as its value.
         var said: String { label.isEmpty ? value : label }
         var all: String { [label, value, hint].joined(separator: " ") }
     }
 
-    private func elements(_ page: AppModel.Page) -> [Element] {
+    private func elements(_ page: AppModel.Page, of desk: Desk? = nil) -> [Element] {
         _ = NSApplication.shared
         // SwiftUI makes them only for someone who asks.
         for name in ["AXEnhancedUserInterface", "AXManualAccessibility"] {
             NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: name))
         }
-        let desk = Desk(requests(key(1), key(2), key(3, "acme/api")))
+        let desk = desk ?? Desk(requests(key(1), key(2), key(3, "acme/api")))
         desk.model.open()
         desk.model.page = page
         if page == .list { desk.model.toggleKeys() } else { desk.model.toggleKeyList() }
@@ -200,7 +202,12 @@ import Testing
             found.append(
                 Element(
                     role: text("accessibilityRole"), label: label, value: text("accessibilityValue"),
-                    hint: text("accessibilityHelp")))
+                    hint: text("accessibilityHelp"),
+                    // Without its window, a button does nothing.
+                    press: {
+                        withExtendedLifetime(window) { (object as AnyObject).accessibilityPerformPress?() == true }
+                    }
+                ))
             for child in get("accessibilityChildren") as? [NSObject] ?? [] { walk(child) }
         }
         walk(host)
@@ -223,12 +230,24 @@ import Testing
         ] { #expect(lines.contains(line), "\(line)") }
     }
 
+    @Test func theLogoOpensPRtyOnGitHub() throws {
+        for page in [AppModel.Page.list, .settings] {
+            let desk = Desk(requests(key(1)))
+            let logo = try #require(elements(page, of: desk).first { $0.said.hasPrefix("PRty on GitHub. Version ") })
+            #expect(logo.role == "AXLink")
+            #expect(logo.hint.isEmpty, "the tooltip says the same")
+            #expect(logo.press())
+            #expect(desk.visited.map(\.absoluteString) == ["https://github.com/eggei/PRty"])
+            #expect(!desk.model.isOpen)
+        }
+    }
+
     @Test func everythingHasANameAndNoSigns() {
         for page in [AppModel.Page.list, .settings] {
             let elements = elements(page)
             #expect(elements.count > 20)
             for element in elements {
-                if ["AXButton", "AXCheckBox", "AXMenuButton", "AXTextField"].contains(element.role) {
+                if ["AXButton", "AXLink", "AXCheckBox", "AXMenuButton", "AXTextField"].contains(element.role) {
                     #expect(!element.label.isEmpty, "\(element)")
                 }
                 #expect(!element.all.contains { "⌘⌥⌃⇧↵⌫".contains($0) }, "\(element)")
